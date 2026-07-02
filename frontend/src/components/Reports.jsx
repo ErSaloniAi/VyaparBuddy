@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import './Reports.css';
+import dailyReportUrl from '../assets/VyaparBuddy_Daily_Snapshot.html?url';
+import monthlyReportUrl from '../assets/VyaparBuddy_Monthly_Growth.html?url';
+import weeklyReportUrl from '../assets/VyaparBuddy_Weekly_Analysis.html?url';
 
 const reportCards = [
   {
@@ -27,6 +30,7 @@ const reportCards = [
       'Expense breakdown',
       'AI daily insight & tip',
     ],
+    sampleUrl: dailyReportUrl,
   },
   {
     id: 'weekly',
@@ -49,6 +53,7 @@ const reportCards = [
       'Week-over-week comparison',
       'AI recommendations',
     ],
+    sampleUrl: weeklyReportUrl,
   },
   {
     id: 'monthly',
@@ -68,6 +73,7 @@ const reportCards = [
       'Business health score',
       'AI strategy suggestions',
     ],
+    sampleUrl: monthlyReportUrl,
   },
 ];
 
@@ -158,13 +164,18 @@ function Reports() {
                   ))}
                 </ul>
 
-                <button className={`reports__card-btn reports__card-btn--${card.color}`}>
+                <a
+                  className={`reports__card-btn reports__card-btn--${card.color}`}
+                  href={card.sampleUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                     <path d="M2 8C2 4.686 4.686 2 8 2s6 2.686 6 6-2.686 6-6 6-6-2.686-6-6Z" stroke="currentColor" strokeWidth="1.5" />
                     <path d="M6.5 5.5L10 8L6.5 10.5V5.5Z" fill="currentColor" />
                   </svg>
                   View Sample
-                </button>
+                </a>
               </div>
             </div>
           ))}

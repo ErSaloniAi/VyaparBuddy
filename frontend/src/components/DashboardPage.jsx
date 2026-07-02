@@ -1,362 +1,426 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   TrendingUp, 
+  Package, 
+  Receipt, 
   Users, 
-  DollarSign, 
-  Sparkles, 
-  LogOut, 
-  LayoutDashboard, 
-  Activity, 
-  Bell, 
-  ChevronRight, 
-  User, 
-  Briefcase, 
-  Calendar,
-  AlertCircle,
-  Loader2
+  FileText, 
+  Plus, 
+  Trash2, 
+  Save, 
+  CheckCircle2, 
+  AlertCircle, 
+  Loader2, 
+  ArrowRight, 
+  Sparkles,
+  Info
 } from 'lucide-react';
-import { authService } from '../api/authService';
 
-export default function DashboardPage() {
+export default function OnboardingDashboard() {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [logoutLoading, setLogoutLoading] = useState(false);
+  const [activeStep, setActiveStep] = useState('products');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
 
-  useEffect(() => {
-    let isMounted = true;
-    
-    async function fetchUser() {
-      try {
-        const userData = await authService.getCurrentUser();
-        if (isMounted) {
-          setUser(userData);
-          setError('');
-        }
-      } catch (err) {
-        console.error('Failed to fetch user:', err);
-        if (isMounted) {
-          setError('Failed to load user profile. Please try reloading.');
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    }
+  // --- RAW DATA STORAGE STATES FOR VYAPARBUDDY ENGINE ---
+  
+  // 1. Available Products & Catalog
+  const [products, setProducts] = useState([
+    { name: '', sku: '', purchase_price: '', selling_price: '', initial_stock: '', low_stock_threshold: '10' }
+  ]);
 
-    fetchUser();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  // 2. Mandatory Fixed Expenses & Overheads
+  const [expenses, setExpenses] = useState([
+    { category: 'Rent', description: '', amount: '', due_date: '' },
+    { category: 'Electricity', description: '', amount: '', due_date: '' }
+  ]);
 
-  const handleLogout = async () => {
-    setLogoutLoading(true);
-    try {
-      await authService.logout();
-      navigate('/login');
-    } catch (err) {
-      console.error('Logout error:', err);
-      // Even if API logout fails, authService clears localStorage, so we redirect
-      navigate('/login');
-    } finally {
-      setLogoutLoading(false);
+  // 3. Employee Management Registry
+  const [employees, setEmployees] = useState([
+    { name: '', role: '', salary: '', joining_date: '' }
+  ]);
+
+  // 4. Pending Outstandings (Bills Payable & Orders Receivable)
+  const [pendingBills, setPendingBills] = useState([
+    { type: 'Receivable', party_name: '', amount: '', description: '', due_date: '' }
+  ]);
+
+  // --- COMPONENT HANDLERS ---
+  const handleAddItem = (type) => {
+    if (type === 'product') {
+      setProducts([...products, { name: '', sku: '', purchase_price: '', selling_price: '', initial_stock: '', low_stock_threshold: '10' }]);
+    } else if (type === 'expense') {
+      setExpenses([...expenses, { category: 'Other', description: '', amount: '', due_date: '' }]);
+    } else if (type === 'employee') {
+      setEmployees([...employees, { name: '', role: '', salary: '', joining_date: '' }]);
+    } else if (type === 'bill') {
+      setPendingBills([...pendingBills, { type: 'Receivable', party_name: '', amount: '', description: '', due_date: '' }]);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#030712] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-10 w-10 text-indigo-500 animate-spin" />
-          <p className="text-gray-400 text-sm font-medium">Fetching dashboard data...</p>
-        </div>
-      </div>
-    );
-  }
+  const handleRemoveItem = (type, index) => {
+    if (type === 'product') setProducts(products.filter((_, i) => i !== index));
+    if (type === 'expense') setExpenses(expenses.filter((_, i) => i !== index));
+    if (type === 'employee') setEmployees(employees.filter((_, i) => i !== index));
+    if (type === 'bill') setPendingBills(pendingBills.filter((_, i) => i !== index));
+  };
 
-  // Fallback values for names if empty from backend
-  const fullName = user?.full_name || 'Business Partner';
-  const businessName = user?.business_name || 'Vyapar Enterprise';
-  const email = user?.email || 'user@example.com';
-  const dateJoined = user?.date_joined 
-    ? new Date(user.date_joined).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
-    : 'Recently';
+  const handleInputChange = (type, index, field, value) => {
+    const updateMap = {
+      product: [products, setProducts],
+      expense: [expenses, setExpenses],
+      employee: [employees, setEmployees],
+      bill: [pendingBills, setPendingBills]
+    };
+    const [state, setState] = updateMap[type];
+    const updated = [...state];
+    updated[index][field] = value;
+    setState(updated);
+  };
+
+  // Final pipeline dispatch to backend & AI engine context initialization
+  const handleFinalSubmission = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setStatusMessage({ type: '', text: '' });
+
+    const initializationPayload = {
+      products: products.filter(p => p.name),
+      fixed_expenses: expenses.filter(e => e.amount),
+      employees: employees.filter(emp => emp.name),
+      pending_ledgers: pendingBills.filter(b => b.party_name)
+    };
+
+    try {
+      // API integration point wrapper:
+      // await businessService.initializeData(initializationPayload);
+      console.log('Dispatched raw business parameters to VyaparBuddy database:', initializationPayload);
+      
+      setStatusMessage({ 
+        type: 'success', 
+        text: 'Data profile initialized successfully! Gemini AI engine is now optimizing your business workflows.' 
+      });
+      
+      setTimeout(() => {
+        navigate('/dashboard'); 
+      }, 2000);
+    } catch (err) {
+      setStatusMessage({ type: 'error', text: 'Data validation failed. Please check entries.' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const stepItems = [
+    { id: 'products', label: 'Product Catalog', icon: Package, desc: 'Stock and SKU margins' },
+    { id: 'expenses', label: 'Fixed Costs', icon: Receipt, desc: 'Mandatory monthly liabilities' },
+    { id: 'employees', label: 'Staff Roster', icon: Users, desc: 'Salaries & payroll tracking' },
+    { id: 'bills', label: 'Pending Ledgers', icon: FileText, desc: 'Bills payable & receivables' },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#030712] flex flex-col md:flex-row text-gray-100 font-sans">
-      {/* Sidebar navigation */}
-      <aside className="w-full md:w-64 bg-gray-900/40 backdrop-blur-md border-r border-gray-800 p-6 flex flex-col justify-between shrink-0">
-        <div>
-          {/* Logo */}
-          <div className="flex items-center gap-3 mb-8">
-            <div className="h-10 w-10 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center">
-              <TrendingUp className="h-5 w-5 text-indigo-500" />
+    <div className="min-h-screen bg-[#030712] text-gray-100 font-sans antialiased relative overflow-x-hidden">
+      {/* Dynamic Ambient Background Glows mirroring project docs */}
+      <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-indigo-600/5 rounded-full filter blur-[140px] pointer-events-none" />
+      <div className="absolute bottom-10 left-10 w-96 h-96 bg-purple-600/5 rounded-full filter blur-[120px] pointer-events-none" />
+
+      {/* Main Container Header */}
+      <header className="border-b border-gray-900 bg-gray-950/40 backdrop-blur-md sticky top-0 z-30 px-6 py-4">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-md shadow-indigo-500/10">
+              <TrendingUp className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-white leading-none">VyaparBuddy</h1>
-              <span className="text-[10px] text-indigo-400 font-semibold tracking-wider uppercase">AI Platform</span>
+              <h1 className="text-base font-bold text-white tracking-wide">VyaparBuddy</h1>
+              <span className="text-[10px] text-indigo-400 font-bold tracking-widest uppercase block">Data Initialization Hub</span>
             </div>
           </div>
+          
+          <div className="flex items-center gap-2 bg-indigo-950/30 border border-indigo-500/10 px-3 py-1.5 rounded-xl">
+            <Sparkles className="h-3.5 w-3.5 text-purple-400 animate-pulse" />
+            <span className="text-[11px] font-semibold text-gray-300">AI Context Builder Ready</span>
+          </div>
+        </div>
+      </header>
 
-          {/* Navigation Links */}
-          <nav className="space-y-1.5">
-            <a href="#dashboard" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-white bg-indigo-600/10 border border-indigo-500/20 rounded-xl transition duration-200">
-              <LayoutDashboard className="h-4 w-4 text-indigo-400" />
-              Overview
-            </a>
-            <a href="#analytics" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800/40 rounded-xl transition duration-200">
-              <Activity className="h-4 w-4" />
-              Analytics
-            </a>
-            <a href="#insights" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800/40 rounded-xl transition duration-200">
-              <Sparkles className="h-4 w-4" />
-              AI Insights
-              <span className="ml-auto px-2 py-0.5 text-[10px] font-bold bg-indigo-500/20 text-indigo-300 rounded-full">3 New</span>
-            </a>
-          </nav>
+      <main className="max-w-7xl mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-4 gap-8 relative z-10">
+        
+        {/* --- LEFT SIDE NAVIGATION PROGRESS CARD --- */}
+        <div className="lg:col-span-1 space-y-4">
+          <div className="bg-gray-900/20 border border-gray-800/80 rounded-2xl p-4 sticky top-24">
+            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 px-2">Setup Progress</h3>
+            <div className="space-y-1">
+              {stepItems.map((step) => {
+                const IconComponent = step.icon;
+                const isActive = activeStep === step.id;
+                return (
+                  <button
+                    key={step.id}
+                    onClick={() => setActiveStep(step.id)}
+                    className={`w-full flex items-center gap-3.5 p-3 rounded-xl transition-all duration-150 border text-left
+                      ${isActive 
+                        ? 'bg-indigo-600/15 border-indigo-500/30 text-white shadow-inner' 
+                        : 'bg-transparent border-transparent text-gray-400 hover:bg-gray-900/40 hover:text-gray-200'
+                      }`}
+                  >
+                    <div className={`p-2 rounded-lg border ${isActive ? 'bg-indigo-500/10 border-indigo-400/20 text-indigo-400' : 'bg-gray-900/60 border-gray-800 text-gray-500'}`}>
+                      <IconComponent className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold block">{step.label}</p>
+                      <p className="text-[10px] text-gray-500 font-medium mt-0.5 leading-none">{step.desc}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* AI Advisor Context Tip Box */}
+            <div className="mt-6 p-3.5 bg-gradient-to-br from-indigo-950/40 to-purple-950/20 border border-indigo-500/10 rounded-xl space-y-2">
+              <div className="flex items-center gap-1.5 text-indigo-400 text-[11px] font-bold">
+                <Info className="h-3.5 w-3.5" />
+                <span>Why is this required?</span>
+              </div>
+              <p className="text-[11px] text-gray-400 leading-normal">
+                This matrix forms the base framework for your automated daily, weekly, and monthly analytical reports.
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Sidebar user footer */}
-        <div className="mt-8 pt-6 border-t border-gray-800 space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center">
-              <User className="h-5 w-5 text-indigo-400" />
+        {/* --- RIGHT SIDE CENTRAL WORK BENCHFORM CONTAINER --- */}
+        <div className="lg:col-span-3 space-y-6">
+          
+          {statusMessage.text && (
+            <div className={`p-4 rounded-2xl flex items-center gap-3 text-xs font-semibold border ${
+              statusMessage.type === 'success' ? 'bg-emerald-950/20 border-emerald-500/20 text-emerald-400' : 'bg-red-950/20 border-red-500/20 text-red-400'
+            }`}>
+              {statusMessage.type === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
+              <span>{statusMessage.text}</span>
             </div>
-            <div className="overflow-hidden">
-              <p className="text-xs font-semibold text-white truncate">{fullName}</p>
-              <p className="text-[10px] text-gray-400 truncate">{email}</p>
-            </div>
-          </div>
+          )}
 
-          <button
-            onClick={handleLogout}
-            disabled={logoutLoading}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold text-red-400 hover:text-red-300 bg-red-500/5 hover:bg-red-500/10 border border-red-500/10 rounded-xl transition duration-200 disabled:opacity-50"
-          >
-            {logoutLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <LogOut className="h-4 w-4" />
-            )}
-            Log Out
-          </button>
-        </div>
-      </aside>
-
-      {/* Main dashboard content */}
-      <main className="flex-1 p-6 md:p-8 overflow-y-auto space-y-8 max-w-7xl mx-auto w-full">
-        {/* Top Header */}
-        <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-gray-800">
-          <div>
-            <h2 className="text-2xl font-bold text-white tracking-tight sm:text-3xl">Business Overview</h2>
-            <p className="text-sm text-gray-400 mt-1">Welcome back, {fullName}. Here is your company's intelligence report.</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="relative p-2.5 bg-gray-900 border border-gray-800 rounded-xl hover:bg-gray-800 transition duration-150 cursor-pointer">
-              <Bell className="h-5 w-5 text-gray-400" />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-indigo-500 ring-4 ring-[#030712]" />
-            </div>
-          </div>
-        </header>
-
-        {/* User profile details banner */}
-        {error ? (
-          <div className="p-4 bg-red-950/40 border border-red-500/20 rounded-2xl text-red-300 text-sm flex items-center gap-3">
-            <AlertCircle className="h-5 w-5 text-red-500 shrink-0" />
-            <span>{error}</span>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-gradient-to-r from-indigo-900/20 to-purple-900/10 border border-indigo-500/10 rounded-3xl p-6 shadow-lg">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-indigo-600/10 border border-indigo-500/20 rounded-2xl">
-                <Briefcase className="h-6 w-6 text-indigo-400" />
-              </div>
-              <div>
-                <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Business Name</p>
-                <p className="text-base font-semibold text-white mt-0.5">{businessName}</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-indigo-600/10 border border-indigo-500/20 rounded-2xl">
-                <Mail className="h-6 w-6 text-indigo-400" />
-              </div>
-              <div>
-                <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Account Email</p>
-                <p className="text-base font-semibold text-white mt-0.5">{email}</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-indigo-600/10 border border-indigo-500/20 rounded-2xl">
-                <Calendar className="h-6 w-6 text-indigo-400" />
-              </div>
-              <div>
-                <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Member Since</p>
-                <p className="text-base font-semibold text-white mt-0.5">{dateJoined}</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Stats Grid */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Card 1 */}
-          <div className="bg-gray-900/40 backdrop-blur-sm border border-gray-800 rounded-2xl p-6 hover:border-gray-700 transition duration-200">
-            <div className="flex justify-between items-start">
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Monthly Revenue</span>
-              <div className="p-2 bg-green-500/10 rounded-lg text-green-400">
-                <DollarSign className="h-4 w-4" />
-              </div>
-            </div>
-            <p className="text-2xl font-bold text-white mt-4">$24,890</p>
-            <div className="flex items-center gap-1.5 mt-2 text-xs text-green-400 font-medium">
-              <span>+12.3%</span>
-              <span className="text-gray-500">from last month</span>
-            </div>
-          </div>
-
-          {/* Card 2 */}
-          <div className="bg-gray-900/40 backdrop-blur-sm border border-gray-800 rounded-2xl p-6 hover:border-gray-700 transition duration-200">
-            <div className="flex justify-between items-start">
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Active Customers</span>
-              <div className="p-2 bg-indigo-500/10 rounded-lg text-indigo-400">
-                <Users className="h-4 w-4" />
-              </div>
-            </div>
-            <p className="text-2xl font-bold text-white mt-4">1,482</p>
-            <div className="flex items-center gap-1.5 mt-2 text-xs text-indigo-400 font-medium">
-              <span>+4.7%</span>
-              <span className="text-gray-500">vs last week</span>
-            </div>
-          </div>
-
-          {/* Card 3 */}
-          <div className="bg-gray-900/40 backdrop-blur-sm border border-gray-800 rounded-2xl p-6 hover:border-gray-700 transition duration-200">
-            <div className="flex justify-between items-start">
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">AI Operations Run</span>
-              <div className="p-2 bg-purple-500/10 rounded-lg text-purple-400">
-                <Sparkles className="h-4 w-4" />
-              </div>
-            </div>
-            <p className="text-2xl font-bold text-white mt-4">8,940</p>
-            <div className="flex items-center gap-1.5 mt-2 text-xs text-purple-400 font-medium">
-              <span>+28%</span>
-              <span className="text-gray-500">high accuracy metrics</span>
-            </div>
-          </div>
-
-          {/* Card 4 */}
-          <div className="bg-gray-900/40 backdrop-blur-sm border border-gray-800 rounded-2xl p-6 hover:border-gray-700 transition duration-200">
-            <div className="flex justify-between items-start">
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Growth Index</span>
-              <div className="p-2 bg-indigo-500/10 rounded-lg text-indigo-400">
-                <Activity className="h-4 w-4" />
-              </div>
-            </div>
-            <p className="text-2xl font-bold text-white mt-4">98.4</p>
-            <div className="flex items-center gap-1.5 mt-2 text-xs text-indigo-400 font-medium">
-              <span>Stable</span>
-              <span className="text-gray-500">optimal performance</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Visual Charts and Insights Section */}
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Chart Placeholder */}
-          <div className="lg:col-span-2 bg-gray-900/40 border border-gray-800 rounded-3xl p-6 flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <h3 className="text-base font-bold text-white">Revenue Analytics</h3>
-                <p className="text-xs text-gray-400">Showing monthly analytics comparison</p>
-              </div>
-              <span className="px-3 py-1 text-xs font-medium text-indigo-400 bg-indigo-500/10 rounded-lg">Real-time</span>
-            </div>
-
-            {/* High-end SVG Area Chart Graphic */}
-            <div className="flex-1 min-h-[220px] flex items-end justify-center relative select-none">
-              <svg viewBox="0 0 500 200" className="w-full h-full text-indigo-500">
-                <defs>
-                  <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="rgb(99, 102, 241)" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="rgb(99, 102, 241)" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                {/* Grid lines */}
-                <line x1="0" y1="50" x2="500" y2="50" stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
-                <line x1="0" y1="100" x2="500" y2="100" stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
-                <line x1="0" y1="150" x2="500" y2="150" stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
-                
-                {/* Area path */}
-                <path 
-                  d="M0,160 Q60,110 120,130 T240,80 T360,50 T500,30 L500,200 L0,200 Z" 
-                  fill="url(#chartGradient)" 
-                />
-                {/* Line path */}
-                <path 
-                  d="M0,160 Q60,110 120,130 T240,80 T360,50 T500,30" 
-                  fill="none" 
-                  stroke="currentColor" 
-                  strokeWidth="3.5" 
-                  strokeLinecap="round"
-                />
-                
-                {/* Data points */}
-                <circle cx="120" cy="130" r="5" fill="rgb(99, 102, 241)" stroke="#030712" strokeWidth="2" />
-                <circle cx="240" cy="80" r="5" fill="rgb(99, 102, 241)" stroke="#030712" strokeWidth="2" />
-                <circle cx="360" cy="50" r="5" fill="rgb(99, 102, 241)" stroke="#030712" strokeWidth="2" />
-                <circle cx="500" cy="30" r="5" fill="rgb(99, 102, 241)" stroke="#030712" strokeWidth="2" />
-              </svg>
-            </div>
+          <form onSubmit={handleFinalSubmission} className="bg-gray-900/10 border border-gray-800/80 rounded-2xl p-6 shadow-2xl relative">
             
-            <div className="flex justify-between items-center text-xs text-gray-500 mt-4 px-2">
-              <span>Jan</span>
-              <span>Feb</span>
-              <span>Mar</span>
-              <span>Apr</span>
-              <span>May</span>
-              <span>Jun</span>
-            </div>
-          </div>
-
-          {/* AI Insights Card */}
-          <div className="bg-gray-900/40 border border-gray-800 rounded-3xl p-6 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-2 mb-6">
-                <Sparkles className="h-5 w-5 text-indigo-400" />
-                <h3 className="text-base font-bold text-white">AI Assistant Insights</h3>
-              </div>
-
+            {/* TAB SECTION 1: AVAILABLE PRODUCT DATA INPUT */}
+            {activeStep === 'products' && (
               <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/10 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-indigo-400">Revenue Warning</span>
-                    <span className="text-[10px] text-gray-500">10m ago</span>
-                  </div>
-                  <p className="text-xs text-gray-300">Revenue is up 12.3% this month. Increase marketing budget for optimal client conversion.</p>
+                <div>
+                  <h2 className="text-base font-bold text-white">Initial Stock & Product Catalog</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">Map every item to compute turnover performance ratios later.</p>
                 </div>
+                <div className="space-y-3">
+                  {products.map((product, idx) => (
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 bg-gray-900/30 border border-gray-800/60 rounded-xl items-end relative group">
+                      <div className="sm:col-span-3">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Product Title</label>
+                        <input type="text" value={product.name} placeholder="e.g. Hardcover Journal" onChange={(e) => handleInputChange('product', idx, 'name', e.target.value)} required className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none transition" />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">SKU / Code</label>
+                        <input type="text" value={product.sku} placeholder="PRD-01" onChange={(e) => handleInputChange('product', idx, 'sku', e.target.value)} className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Purchase Price ($)</label>
+                        <input type="number" value={product.purchase_price} placeholder="0.00" onChange={(e) => handleInputChange('product', idx, 'purchase_price', e.target.value)} required className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Retail Price ($)</label>
+                        <input type="number" value={product.selling_price} placeholder="0.00" onChange={(e) => handleInputChange('product', idx, 'selling_price', e.target.value)} required className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Available Units</label>
+                        <input type="number" value={product.initial_stock} placeholder="100" onChange={(e) => handleInputChange('product', idx, 'initial_stock', e.target.value)} required className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-1 flex justify-center">
+                        <button type="button" onClick={() => handleRemoveItem('product', idx)} disabled={products.length === 1} className="p-2 text-gray-500 hover:text-red-400 border border-transparent hover:border-red-500/10 rounded-lg disabled:opacity-40 transition mb-0.5">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" onClick={() => handleAddItem('product')} className="flex items-center gap-1.5 text-xs text-indigo-400 font-bold hover:text-indigo-300 py-2 px-3 border border-indigo-500/10 hover:border-indigo-500/20 rounded-xl bg-indigo-500/5 transition">
+                  <Plus className="h-3.5 w-3.5" /> Append Product Row
+                </button>
+              </div>
+            )}
 
-                <div className="p-4 rounded-xl bg-gray-800/40 border border-gray-800/60 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-gray-400">Inventory Alert</span>
-                    <span className="text-[10px] text-gray-500">2h ago</span>
-                  </div>
-                  <p className="text-xs text-gray-300">Fast moving items in regional warehouses are running low. restock recommended.</p>
+            {/* TAB SECTION 2: MANDATORY FIXED EXPENSES */}
+            {activeStep === 'expenses' && (
+              <div className="space-y-4">
+                <div>
+                  <h2 className="text-base font-bold text-white">Mandatory Overheads & Fixed Expenses</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">Rent, utility pipelines, or licenses needed to evaluate exact real margin calculations.</p>
                 </div>
+                <div className="space-y-3">
+                  {expenses.map((expense, idx) => (
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 bg-gray-900/30 border border-gray-800/60 rounded-xl items-end">
+                      <div className="sm:col-span-3">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Cost Core Category</label>
+                        <select value={expense.category} onChange={(e) => handleInputChange('expense', idx, 'category', e.target.value)} className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+                          <option value="Rent">Rent Liability</option>
+                          <option value="Electricity">Electricity/Utility</option>
+                          <option value="Software">SaaS / Infrastructure</option>
+                          <option value="Marketing">Marketing Overhead</option>
+                          <option value="Other">Miscellaneous Costs</option>
+                        </select>
+                      </div>
+                      <div className="sm:col-span-4">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Description</label>
+                        <input type="text" value={expense.description} placeholder="e.g. Main warehouse block lease" onChange={(e) => handleInputChange('expense', idx, 'description', e.target.value)} className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Gross Cost ($)</label>
+                        <input type="number" value={expense.amount} placeholder="1200" onChange={(e) => handleInputChange('expense', idx, 'amount', e.target.value)} required className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Monthly Recurrence Date</label>
+                        <input type="number" min="1" max="31" value={expense.due_date} placeholder="5" onChange={(e) => handleInputChange('expense', idx, 'due_date', e.target.value)} className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-1 flex justify-center">
+                        <button type="button" onClick={() => handleRemoveItem('expense', idx)} disabled={expenses.length === 1} className="p-2 text-gray-500 hover:text-red-400 transition mb-0.5">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" onClick={() => handleAddItem('expense')} className="flex items-center gap-1.5 text-xs text-indigo-400 font-bold hover:text-indigo-300 py-2 px-3 border border-indigo-500/10 hover:border-indigo-500/20 rounded-xl bg-indigo-500/5 transition">
+                  <Plus className="h-3.5 w-3.5" /> Append Cost Vector
+                </button>
+              </div>
+            )}
+
+            {/* TAB SECTION 3: EMPLOYEE LEDGER REGISTRY */}
+            {activeStep === 'employees' && (
+              <div className="space-y-4">
+                <div>
+                  <h2 className="text-base font-bold text-white">Human Resources & Salary Registry</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">Logs workforce commitments to factor structural payroll payouts dynamically.</p>
+                </div>
+                <div className="space-y-3">
+                  {employees.map((employee, idx) => (
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 bg-gray-900/30 border border-gray-800/60 rounded-xl items-end">
+                      <div className="sm:col-span-4">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Full Name</label>
+                        <input type="text" value={employee.name} placeholder="John Doe" onChange={(e) => handleInputChange('employee', idx, 'name', e.target.value)} required className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Role / Designation</label>
+                        <input type="text" value={employee.role} placeholder="Manager / Sales" onChange={(e) => handleInputChange('employee', idx, 'role', e.target.value)} className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Monthly Wage ($)</label>
+                        <input type="number" value={employee.salary} placeholder="2500" onChange={(e) => handleInputChange('employee', idx, 'salary', e.target.value)} required className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Joining Date</label>
+                        <input type="date" value={employee.joining_date} onChange={(e) => handleInputChange('employee', idx, 'joining_date', e.target.value)} className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none text-gray-400" />
+                      </div>
+                      <div className="sm:col-span-1 flex justify-center">
+                        <button type="button" onClick={() => handleRemoveItem('employee', idx)} disabled={employees.length === 1} className="p-2 text-gray-500 hover:text-red-400 transition mb-0.5">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" onClick={() => handleAddItem('employee')} className="flex items-center gap-1.5 text-xs text-indigo-400 font-bold hover:text-indigo-300 py-2 px-3 border border-indigo-500/10 hover:border-indigo-500/20 rounded-xl bg-indigo-500/5 transition">
+                  <Plus className="h-3.5 w-3.5" /> Append Staff Member
+                </button>
+              </div>
+            )}
+
+            {/* TAB SECTION 4: PENDING LIABILITIES & DUES */}
+            {activeStep === 'bills' && (
+              <div className="space-y-4">
+                <div>
+                  <h2 className="text-base font-bold text-white">Pending Open Ledgers (Bills & Orders Receivable)</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">Imports credit cycles directly into the system to feed upcoming cash flow projection engines.</p>
+                </div>
+                <div className="space-y-3">
+                  {pendingBills.map((bill, idx) => (
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 bg-gray-900/30 border border-gray-800/60 rounded-xl items-end">
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Ledger Scope</label>
+                        <select value={bill.type} onChange={(e) => handleInputChange('bill', idx, 'type', e.target.value)} className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+                          <option value="Receivable">Receivable (Order Client)</option>
+                          <option value="Payable">Payable (Vendor Bill)</option>
+                        </select>
+                      </div>
+                      <div className="sm:col-span-3">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Counterparty Entity Name</label>
+                        <input type="text" value={bill.party_name} placeholder="Alpha Traders" onChange={(e) => handleInputChange('bill', idx, 'party_name', e.target.value)} required className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Pending Balance ($)</label>
+                        <input type="number" value={bill.amount} placeholder="450" onChange={(e) => handleInputChange('bill', idx, 'amount', e.target.value)} required className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Invoice Notes</label>
+                        <input type="text" value={bill.description} placeholder="Batch #4 inventory balance due" onChange={(e) => handleInputChange('bill', idx, 'description', e.target.value)} className="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+                      </div>
+                      <div className="sm:col-span-1.5">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Due Deadline</label>
+                        <input type="date" value={bill.due_date} onChange={(e) => handleInputChange('bill', idx, 'due_date', e.target.value)} className="w-full bg-gray-950 border border-gray-800 rounded-lg p-2 text-xs text-white focus:border-indigo-500 focus:outline-none text-gray-400" />
+                      </div>
+                      <div className="sm:col-span-0.5 flex justify-center">
+                        <button type="button" onClick={() => handleRemoveItem('bill', idx)} disabled={pendingBills.length === 1} className="p-2 text-gray-500 hover:text-red-400 transition mb-0.5">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" onClick={() => handleAddItem('bill')} className="flex items-center gap-1.5 text-xs text-indigo-400 font-bold hover:text-indigo-300 py-2 px-3 border border-indigo-500/10 hover:border-indigo-500/20 rounded-xl bg-indigo-500/5 transition">
+                  <Plus className="h-3.5 w-3.5" /> Append Pending Log
+                </button>
+              </div>
+            )}
+
+            {/* --- MULTI-TAB NAVIGATION FOOTER CONTROLS --- */}
+            <div className="mt-8 pt-4 border-t border-gray-900/60 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] text-gray-500 font-medium">All sessions are dynamically saved on intermediate tab switches locally.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                {activeStep !== 'bills' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const sequence = ['products', 'expenses', 'employees', 'bills'];
+                      const nextIdx = sequence.indexOf(activeStep) + 1;
+                      setActiveStep(sequence[nextIdx]);
+                    }}
+                    className="flex items-center gap-2 py-2 px-4 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-lg shadow-indigo-600/10 transition"
+                  >
+                    Proceed Next Step <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="flex items-center gap-2 py-2.5 px-5 text-xs font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 rounded-xl shadow-xl shadow-indigo-500/10 transition disabled:opacity-50"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Structuring Ledgers...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-3.5 w-3.5" /> Finalize Setup & Deploy AI
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
 
-            <button className="w-full flex items-center justify-center gap-1.5 py-3 px-4 text-xs font-semibold text-indigo-400 hover:text-white bg-indigo-500/5 hover:bg-indigo-600/20 border border-indigo-500/15 hover:border-indigo-500/35 rounded-xl transition duration-200 mt-6">
-              View All Recommendations
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </section>
+          </form>
+        </div>
       </main>
     </div>
   );

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VyaparBuddy — Weekly Business Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{--ink:#1a1330;--violet:#5b2a86;--vd:#3a1860;--vl:#8a5cc4;--amber:#e8923c;--teal:#2a9d8f;--rose:#d4536b;--paper:#f7f3ee;--card:#fff;--line:#e7ddf0;--muted:#7a6f8c;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+  .hero{background:linear-gradient(135deg,#1a0a30 0%,var(--violet) 60%,#7a3aaa 100%);color:#fff;padding:40px 5vw 44px;position:relative;overflow:hidden;}
+  .hero::before{content:"";position:absolute;right:-80px;top:-80px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(42,157,143,.28),transparent 70%);}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+  .logo-box{width:44px;height:44px;border-radius:11px;background:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.28);}
+  .brand-label{font-size:12px;letter-spacing:3.5px;text-transform:uppercase;opacity:.8;}
+  .hero h1{font-family:Georgia,serif;font-size:clamp(28px,4vw,44px);line-height:1.08;margin-bottom:8px;}
+  .hero .sub{font-size:14.5px;opacity:.88;max-width:580px;margin-bottom:20px;line-height:1.6;}
+  .meta-pills{display:flex;gap:8px;flex-wrap:wrap;}
+  .pill{border:1px solid rgba(255,255,255,.3);padding:5px 13px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.09);}
+  .pill.hot{background:var(--teal);border-color:var(--teal);font-weight:700;}
+  .nav{display:flex;gap:0;background:rgba(247,243,238,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;padding:0 5vw;}
+  .nav a{text-decoration:none;color:var(--vd);font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600;padding:15px 16px;border-bottom:3px solid transparent;}
+  .nav a.active{border-bottom:3px solid var(--teal);color:var(--vd);}
+  .nav a:hover{border-bottom-color:var(--amber);}
+  .wrap{max-width:1160px;margin:0 auto;padding:44px 5vw 60px;}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:11.5px;letter-spacing:3px;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:8px;}
+  .eyebrow .dash{width:28px;height:2px;background:var(--teal);}
+  .section-title{font-family:Georgia,serif;font-size:clamp(22px,2.8vw,30px);color:var(--vd);margin-bottom:6px;}
+  .section-desc{color:var(--muted);font-size:14px;margin-bottom:26px;max-width:680px;line-height:1.6;}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:26px;}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 18px 16px;}
+  .kpi .lbl{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+  .kpi .val{font-family:Georgia,serif;font-size:28px;color:var(--vd);line-height:1;}
+  .kpi .delta{font-size:12px;margin-top:7px;} .up{color:var(--teal);} .down{color:var(--rose);}
+  .two-col{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-bottom:18px;}
+  .three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;}
+  @media(max-width:860px){.two-col,.three-col{grid-template-columns:1fr;}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;}
+  .panel h3{font-size:15px;color:var(--vd);margin-bottom:4px;}
+  .panel .ph{font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5;}
+  .chart-h{position:relative;height:250px;}
+
+  /* PROFIT MARGIN BARS */
+  .margin-bar-wrap{margin-bottom:10px;}
+  .margin-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+  .margin-label{font-size:12.5px;width:140px;flex-shrink:0;color:var(--ink);}
+  .margin-track{flex:1;background:#f0eaf6;border-radius:999px;height:14px;overflow:hidden;}
+  .margin-fill{height:100%;border-radius:999px;background:var(--violet);}
+  .margin-pct{font-size:12px;font-weight:700;color:var(--vd);width:36px;text-align:right;flex-shrink:0;}
+
+  /* PDF CARD */
+  .pdf-cta{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,#fff8ee,#fdeed7);border:1px solid #f0d6a8;border-radius:14px;padding:18px 20px;margin-bottom:24px;}
+  .pdf-icon{width:50px;height:50px;border-radius:12px;background:var(--rose);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0;}
+  .pdf-meta{flex:1;}
+  .pdf-meta b{display:block;color:var(--vd);font-size:14.5px;margin-bottom:3px;}
+  .pdf-meta span{font-size:12.5px;color:var(--muted);}
+  .pdf-btn{background:var(--vd);color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:11px 20px;border-radius:999px;white-space:nowrap;}
+
+  /* STOCK TABLE */
+  .big-table{width:100%;border-collapse:collapse;font-size:12px;}
+  .big-table th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border-bottom:1.5px solid var(--line);padding:9px 7px;text-align:left;background:var(--paper);}
+  .big-table td{padding:9px 7px;border-bottom:1px solid #f5f0fa;vertical-align:middle;}
+  .big-table tr:hover td{background:#fdf9ff;}
+  .badge{padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:700;}
+  .b-urgent{background:#fde2e2;color:#b3261e;}
+  .b-low{background:#ffe9c2;color:#a85f15;}
+  .b-reorder{background:#fff1cf;color:#9a6b00;}
+  .b-ok{background:#e1f5e9;color:#1c7a4a;}
+
+  /* SUPPLIER TABLE */
+  .sup-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .sup-table th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 8px;background:var(--paper);}
+  .sup-table td{padding:9px 8px;border-bottom:1px solid #f5f0fa;}
+  .sup-table tfoot td{background:var(--vd);color:#fff;font-weight:700;padding:10px 8px;}
+
+  /* AR AGING */
+  .aging-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .aging-table th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:8px;text-align:left;}
+  .aging-table td{padding:9px 8px;border-bottom:1px solid #f7f3ee;}
+
+  /* AI BOX */
+  .ai-box{background:linear-gradient(120deg,#f4eefb,#ede5f7);border:1px solid var(--line);border-left:4px solid var(--violet);border-radius:12px;padding:18px 20px;}
+  .ai-box .ai-tag{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--violet);font-weight:700;margin-bottom:8px;display:block;}
+  .ai-box ul{padding-left:18px;margin:0;} .ai-box li{font-size:13.5px;color:var(--ink);margin-bottom:7px;line-height:1.6;}
+
+  footer{text-align:center;padding:36px 5vw 48px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);}
+  footer b{color:var(--violet);}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="brand">
+    <div class="logo-box">VB</div>
+    <div class="brand-label">VyaparBuddy · Business Intelligence</div>
+  </div>
+  <h1>Weekly Business Analysis</h1>
+  <p class="sub">Full operational intelligence for the week — stock planning, category margins, cash flow aging, supplier procurement list and AI-driven action priorities.</p>
+  <div class="meta-pills">
+    <span class="pill hot">📋 Report 02 of 03</span>
+    <span class="pill">Saloni Textiles, Ahmedabad</span>
+    <span class="pill">Week 26 · Mon 23 Jun – Sun 29 Jun 2026</span>
+  </div>
+</div>
+
+<nav class="nav">
+  <a href="VyaparBuddy_Daily_Snapshot.html">Daily Snapshot</a>
+  <a class="active" href="#">Weekly Analysis</a>
+  <a href="VyaparBuddy_Monthly_Growth.html">Monthly Growth</a>
+</nav>
+
+<div class="wrap">
+
+  <!-- KPIs -->
+  <div class="eyebrow"><span class="dash"></span>Week-over-Week · Performance Summary</div>
+  <h2 class="section-title">This Week in Review</h2>
+  <p class="section-desc">Aggregated 7-day operational data powering stock decisions, payment follow-ups and category optimisation for the week ahead.</p>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="lbl">Total Revenue</div><div class="val">₹3.82L</div><div class="delta up">▲ 16.4% vs last week</div></div>
+    <div class="kpi"><div class="lbl">Gross Profit</div><div class="val">₹1.53L</div><div class="delta up">▲ Margin: 40.1%</div></div>
+    <div class="kpi"><div class="lbl">Total Expenses</div><div class="val">₹67,600</div><div class="delta down">▼ ₹2,200 over budget</div></div>
+    <div class="kpi"><div class="lbl">Net Profit</div><div class="val">₹85,400</div><div class="delta up">▲ 22.4% NP margin</div></div>
+    <div class="kpi"><div class="lbl">Total Orders</div><div class="val">612</div><div class="delta up">▲ 74 more orders</div></div>
+    <div class="kpi"><div class="lbl">Repeat Customer Rate</div><div class="val">63%</div><div class="delta up">▲ +4 pts vs last week</div></div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="two-col">
+    <div class="panel">
+      <h3>Daily Revenue Trend · Week 26</h3>
+      <p class="ph">Day-by-day revenue across the 7-day period with last week overlay for comparison</p>
+      <div class="chart-h"><canvas id="weeklyLine"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Category Profit Margin Comparison</h3>
+      <p class="ph">Gross margin % per product category — identifying high-value and low-value segments</p>
+      <div style="padding-top:8px;" id="marginBars"></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="panel">
+      <h3>Revenue by Category · Week Split</h3>
+      <p class="ph">Proportional weekly revenue contribution from each product segment</p>
+      <div class="chart-h"><canvas id="catWeekly"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Inventory Health Score</h3>
+      <p class="ph">Stock velocity, low-stock exposure and dead-stock risk weighted composite</p>
+      <canvas id="invRadar" style="max-height:240px;"></canvas>
+    </div>
+  </div>
+
+  <!-- PDF CTA -->
+  <div class="eyebrow"><span class="dash"></span>Master Stock Procurement · Full PDF Report</div>
+  <div class="pdf-cta">
+    <div class="pdf-icon">PDF</div>
+    <div class="pdf-meta">
+      <b>Master Stock Procurement & Reorder List · Week 26</b>
+      <span>Every SKU with current stock, out-of-stock flags, AI-predicted demand, order quantity and supplier-wise consolidated purchase values — print-ready for the shop floor.</span>
+    </div>
+    <a class="pdf-btn" href="VyaparBuddy_Weekly_Stock_Order_Sheet.pdf" download>Download PDF ↓</a>
+  </div>
+
+  <!-- STOCK TABLE — OUT OF STOCK -->
+  <div class="eyebrow"><span class="dash"></span>Section A · Stock Completely Finished (Urgent Reorder)</div>
+  <div class="panel" style="margin-bottom:18px;">
+    <h3>Out of Stock — Immediate Action Required</h3>
+    <p class="ph">Items with zero or near-zero inventory and active sales velocity. Every hour without stock = direct revenue loss.</p>
+    <div style="overflow-x:auto;">
+    <table class="big-table">
+      <thead>
+        <tr><th>Item Name</th><th>SKU</th><th>Category</th><th>Last Week Velocity</th><th>Units Missed (est.)</th><th>Supplier</th><th>Urgent Order Qty</th><th>Est. Cost (₹)</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><b>Cotton Saree — Classic</b></td><td>VB-CS-001</td><td>Sarees</td><td>85/week</td><td>~34 units</td><td>ABC Textiles, Surat</td><td><b>120 units</b></td><td>₹61,320</td><td><span class="badge b-urgent">OUT OF STOCK</span></td></tr>
+        <tr><td><b>Silk Dupatta — Embroidered</b></td><td>VB-SD-014</td><td>Dupattas</td><td>52/week</td><td>~18 units</td><td>ABC Textiles, Surat</td><td><b>70 units</b></td><td>₹28,700</td><td><span class="badge b-urgent">OUT OF STOCK</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- STOCK TABLE — CRITICAL LOW -->
+  <div class="eyebrow"><span class="dash"></span>Section B · Critical Low Stock Alerts</div>
+  <div class="panel" style="margin-bottom:18px;">
+    <h3>Low Stock — Order Before Friday</h3>
+    <p class="ph">Items approaching the safety buffer threshold. AI demand forecast for next 14 days informs the recommended purchase quantity.</p>
+    <div style="overflow-x:auto;">
+    <table class="big-table">
+      <thead>
+        <tr><th>Item Name</th><th>SKU</th><th>Current Stock</th><th>Safety Buffer</th><th>AI Demand (14 days)</th><th>Rec. Order Qty</th><th>Supplier</th><th>Est. Cost (₹)</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><b>Printed Kurti — Summer</b></td><td>VB-PK-022</td><td style="color:#a85f15;font-weight:700;">11 units</td><td>20 units</td><td>82 units</td><td><b>71 units</b></td><td>XYZ Fashion, Ahmedabad</td><td>₹31,595</td><td><span class="badge b-low">LOW STOCK</span></td></tr>
+        <tr><td><b>Embroidered Lehenga</b></td><td>VB-EL-007</td><td style="color:#a85f15;font-weight:700;">6 units</td><td>12 units</td><td>48 units</td><td><b>42 units</b></td><td>Surat Weaves Co.</td><td>₹50,400</td><td><span class="badge b-low">LOW STOCK</span></td></tr>
+        <tr><td><b>Cotton Shirt — Formal</b></td><td>VB-CT-031</td><td style="color:#a85f15;font-weight:700;">14 units</td><td>22 units</td><td>60 units</td><td><b>46 units</b></td><td>XYZ Fashion, Ahmedabad</td><td>₹16,560</td><td><span class="badge b-low">LOW STOCK</span></td></tr>
+        <tr><td><b>Block Print Stole</b></td><td>VB-BS-019</td><td style="color:#9a6b00;">20 units</td><td>18 units</td><td>38 units</td><td><b>18 units</b></td><td>Surat Weaves Co.</td><td>₹7,560</td><td><span class="badge b-reorder">REORDER SOON</span></td></tr>
+        <tr><td><b>Bandhani Dress — Short</b></td><td>VB-BD-009</td><td style="color:#9a6b00;">18 units</td><td>15 units</td><td>32 units</td><td><b>14 units</b></td><td>ABC Textiles, Surat</td><td>₹9,800</td><td><span class="badge b-reorder">REORDER SOON</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- SUPPLIER SUMMARY -->
+  <div class="eyebrow"><span class="dash"></span>Section C · Supplier-Wise Consolidated Order Summary</div>
+  <div class="panel" style="margin-bottom:18px;">
+    <h3>Supplier-Wise Order Breakdown · Week 26 Procurement</h3>
+    <p class="ph">Items grouped by vendor with location, contact context, total units and estimated INR purchase value. Place a single call per supplier to reduce transport overhead.</p>
+    <div style="overflow-x:auto;">
+    <table class="sup-table">
+      <thead>
+        <tr><th>Supplier</th><th>Location / Hub</th><th>Items Ordered</th><th>Total Units</th><th>Approx. Rate</th><th>Total Value (₹)</th><th>Payment Terms</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>ABC Textiles</b></td><td>Surat Textile Hub, Ring Road</td>
+          <td>Cotton Saree, Silk Dupatta, Bandhani Dress</td>
+          <td>204 units</td><td>Mixed</td><td><b>₹99,820</b></td><td>Net-14 · Cheque</td>
+        </tr>
+        <tr>
+          <td><b>XYZ Fashion</b></td><td>Ahmedabad Wholesale Market, Kalupur</td>
+          <td>Printed Kurti, Cotton Shirt</td>
+          <td>117 units</td><td>Mixed</td><td><b>₹48,155</b></td><td>Net-7 · UPI/NEFT</td>
+        </tr>
+        <tr>
+          <td><b>Surat Weaves Co.</b></td><td>Textile Market, Ring Road, Surat</td>
+          <td>Embroidered Lehenga, Block Print Stole</td>
+          <td>60 units</td><td>Mixed</td><td><b>₹57,960</b></td><td>Net-10 · Cheque</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr><td colspan="3">TOTAL ORDER VALUE · WEEK 26</td><td>381 units</td><td>—</td><td>₹2,05,935</td><td>—</td></tr>
+      </tfoot>
+    </table>
+    </div>
+  </div>
+
+  <!-- CASH FLOW + AR AGING -->
+  <div class="two-col">
+    <div class="panel">
+      <h3>Accounts Receivable Aging · Week 26</h3>
+      <p class="ph">Outstanding customer payments grouped by age — escalation priority increases with age</p>
+      <table class="aging-table">
+        <thead><tr><th>Customer</th><th>Amount (₹)</th><th>Age (Days)</th><th>Priority</th></tr></thead>
+        <tbody>
+          <tr><td><b>Ramesh Traders</b></td><td>₹8,200</td><td>11 days</td><td><span class="badge b-urgent">Overdue</span></td></tr>
+          <tr><td><b>Preeti Garments</b></td><td>₹5,400</td><td>7 days</td><td><span class="badge b-urgent">Overdue</span></td></tr>
+          <tr><td><b>Kiran Fashions</b></td><td>₹3,800</td><td>5 days</td><td><span class="badge b-low">Due Soon</span></td></tr>
+          <tr><td>Mehta Boutique</td><td>₹2,600</td><td>3 days</td><td><span class="badge b-reorder">Upcoming</span></td></tr>
+          <tr><td>Priya Collections</td><td>₹1,900</td><td>1 day</td><td><span class="badge b-ok">Fresh</span></td></tr>
+          <tr style="background:var(--paper);"><td><b>Total Receivables</b></td><td><b>₹21,900</b></td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h3>Cash Flow · Week 26 Projection</h3>
+      <p class="ph">Inflow vs outflow across the 7-day period with week-end cash position</p>
+      <div class="chart-h"><canvas id="cashflowBar"></canvas></div>
+    </div>
+  </div>
+
+  <!-- AI RECOMMENDATIONS -->
+  <div class="eyebrow"><span class="dash"></span>AI · Gemini-Powered Weekly Strategy</div>
+  <div class="ai-box">
+    <span class="ai-tag">🤖 VyaparBuddy AI · Weekly Strategic Recommendations</span>
+    <ul>
+      <li><b>Emergency restock (Cotton Saree + Silk Dupatta):</b> Both SKUs are fully sold out. With a combined weekly velocity of 137 units, every day of delay costs an estimated ₹8,200–₹12,000 in missed revenue. Call ABC Textiles (Surat Hub) first thing Monday morning and request same-day or next-day dispatch.</li>
+      <li><b>Slow-stock markdown strategy — Denim Jeans (VB-DJ-004):</b> 38 units on hand, only 10 sold this week. Recommend a 12% markdown to ₹948 (from ₹1,080) to accelerate sell-through. Bundling with Cotton Shirts as a "formal combo" offer could recover 6–8 units per week.</li>
+      <li><b>Category margin insight:</b> Silk & Embroidery items (Lehenga, Dupatta) carry 47–52% gross margins — highest in the catalogue. Increasing OTB (Open-to-Buy) allocation toward this segment by 20% could add ₹18,000–₹24,000 in monthly gross profit.</li>
+      <li><b>Receivables follow-up:</b> Ramesh Traders (₹8,200 / 11 days) has crossed your 10-day credit policy. Send a formal payment reminder via WhatsApp and follow up with a call by Tuesday. Risk of write-off increases beyond 15 days.</li>
+      <li><b>Festival season pre-positioning:</b> Demand signals suggest Navratri season preparation buying is starting early. Pre-book Chaniya Choli (not yet in catalogue) and increase Cotton Saree OTB by 35% for the next 3-week purchasing cycle.</li>
+    </ul>
+  </div>
+
+</div>
+
+<footer>
+  <b>VyaparBuddy v1.0</b> · Weekly Business Analysis · Saloni Textiles, Ahmedabad · Week 26 (23–29 June 2026)<br>
+  Auto-generated by Gemini AI · Stock order PDF via ReportLab · Delivered via Gmail API · Django + Celery Backend
+</footer>
+
+<script>
+const V='#5b2a86',VD='#3a1860',VL='#8a5cc4',AM='#e8923c',TL='#2a9d8f',RS='#d4536b';
+Chart.defaults.font.family="'Segoe UI',Arial,sans-serif";
+Chart.defaults.color='#5a5068';
+
+// Weekly Line — this week vs last week
+new Chart(document.getElementById('weeklyLine'),{
+  type:'line',
+  data:{
+    labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    datasets:[
+      {label:'Last Week (₹)',data:[42000,38000,45000,51000,58000,68000,44000],borderColor:'#c9b8e0',borderDash:[5,4],backgroundColor:'transparent',tension:0.35,pointRadius:3},
+      {label:'This Week (₹)',data:[49000,44000,52000,60000,68000,76000,62400],borderColor:V,backgroundColor:'rgba(91,42,134,0.1)',fill:true,tension:0.35,pointBackgroundColor:V,pointRadius:4,borderWidth:2.5}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom'}},
+    scales:{y:{grid:{color:'#f0eaf6'},ticks:{callback:v=>'₹'+v/1000+'k'}},x:{grid:{display:false}}}
+  }
+});
+
+// Category Profit Margin Bars (HTML)
+const margins = [
+  {cat:'Silk & Embroidery',pct:52,color:'#3a1860'},
+  {cat:'Sarees',pct:47,color:'#5b2a86'},
+  {cat:'Ethnic Dresses',pct:43,color:'#8a5cc4'},
+  {cat:'Kurtis',pct:39,color:'#e8923c'},
+  {cat:'Stoles & Dupattas',pct:36,color:'#2a9d8f'},
+  {cat:'Western Wear',pct:22,color:'#d4536b'},
+];
+const mb = document.getElementById('marginBars');
+margins.forEach(m=>{
+  mb.innerHTML += `<div class="margin-row">
+    <div class="margin-label">${m.cat}</div>
+    <div class="margin-track"><div class="margin-fill" style="width:${m.pct*1.92}px;background:${m.color};"></div></div>
+    <div class="margin-pct">${m.pct}%</div>
+  </div>`;
+});
+
+// Category Revenue Stacked Bar
+new Chart(document.getElementById('catWeekly'),{
+  type:'bar',
+  data:{
+    labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    datasets:[
+      {label:'Sarees',data:[18000,16000,19000,22000,26000,30000,24000],backgroundColor:VD,borderRadius:3},
+      {label:'Kurtis',data:[12000,11000,14000,15000,16000,18000,16000],backgroundColor:V,borderRadius:3},
+      {label:'Ethnic Dress',data:[8000,7000,9000,10000,11000,12000,10000],backgroundColor:VL,borderRadius:3},
+      {label:'Others',data:[11000,10000,10000,13000,15000,16000,12400],backgroundColor:AM,borderRadius:3},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},
+    scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'#f0eaf6'},ticks:{callback:v=>'₹'+v/1000+'k'}}}
+  }
+});
+
+// Inventory Health Radar
+new Chart(document.getElementById('invRadar'),{
+  type:'radar',
+  data:{
+    labels:['Fast Movers','Stock Cover','Supplier Reliability','Reorder Efficiency','Dead Stock Control'],
+    datasets:[{
+      label:'This Week',
+      data:[78,52,88,74,68],
+      backgroundColor:'rgba(42,157,143,0.2)',borderColor:TL,pointBackgroundColor:TL
+    }]
+  },
+  options:{plugins:{legend:{display:false}},scales:{r:{min:0,max:100,grid:{color:'#e7ddf0'},ticks:{display:false}}}}
+});
+
+// Cash Flow Bar
+new Chart(document.getElementById('cashflowBar'),{
+  type:'bar',
+  data:{
+    labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    datasets:[
+      {label:'Inflow (₹)',data:[49000,44000,52000,60000,68000,76000,62400],backgroundColor:TL,borderRadius:5},
+      {label:'Outflow (₹)',data:[34000,31000,37000,42000,47000,53000,43500],backgroundColor:RS,borderRadius:5}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom'}},
+    scales:{y:{grid:{color:'#f0eaf6'},ticks:{callback:v=>'₹'+v/1000+'k'}},x:{grid:{display:false}}}
+  }
+});
+</script>
+</body>
+</html>
