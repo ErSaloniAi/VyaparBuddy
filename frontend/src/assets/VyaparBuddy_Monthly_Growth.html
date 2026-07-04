@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VyaparBuddy — Monthly Growth Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{--ink:#1a1330;--violet:#5b2a86;--vd:#3a1860;--vl:#8a5cc4;--amber:#e8923c;--teal:#2a9d8f;--rose:#d4536b;--paper:#f7f3ee;--card:#fff;--line:#e7ddf0;--muted:#7a6f8c;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+  .hero{background:linear-gradient(135deg,#0e0620 0%,#2e1060 45%,var(--violet) 100%);color:#fff;padding:40px 5vw 44px;position:relative;overflow:hidden;}
+  .hero::before{content:"";position:absolute;right:-60px;top:-60px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(232,146,60,.3),transparent 70%);}
+  .hero::after{content:"";position:absolute;left:40%;bottom:-80px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(42,157,143,.18),transparent 70%);}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+  .logo-box{width:44px;height:44px;border-radius:11px;background:var(--rose);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);}
+  .brand-label{font-size:12px;letter-spacing:3.5px;text-transform:uppercase;opacity:.8;}
+  .hero h1{font-family:Georgia,serif;font-size:clamp(28px,4vw,44px);line-height:1.08;margin-bottom:8px;}
+  .hero .sub{font-size:14.5px;opacity:.88;max-width:600px;margin-bottom:20px;line-height:1.6;}
+  .meta-pills{display:flex;gap:8px;flex-wrap:wrap;}
+  .pill{border:1px solid rgba(255,255,255,.3);padding:5px 13px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.09);}
+  .pill.hot{background:var(--rose);border-color:var(--rose);font-weight:700;}
+  .nav{display:flex;gap:0;background:rgba(247,243,238,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;padding:0 5vw;}
+  .nav a{text-decoration:none;color:var(--vd);font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600;padding:15px 16px;border-bottom:3px solid transparent;}
+  .nav a.active{border-bottom:3px solid var(--rose);color:var(--vd);}
+  .nav a:hover{border-bottom-color:var(--amber);}
+  .wrap{max-width:1160px;margin:0 auto;padding:44px 5vw 60px;}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:11.5px;letter-spacing:3px;text-transform:uppercase;color:var(--rose);font-weight:700;margin-bottom:8px;margin-top:36px;}
+  .eyebrow:first-child{margin-top:0;}
+  .eyebrow .dash{width:28px;height:2px;background:var(--rose);}
+  .section-title{font-family:Georgia,serif;font-size:clamp(22px,2.8vw,30px);color:var(--vd);margin-bottom:6px;}
+  .section-desc{color:var(--muted);font-size:14px;margin-bottom:26px;max-width:700px;line-height:1.6;}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:26px;}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 18px 16px;}
+  .kpi .lbl{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+  .kpi .val{font-family:Georgia,serif;font-size:26px;color:var(--vd);line-height:1;}
+  .kpi .delta{font-size:12px;margin-top:7px;} .up{color:var(--teal);} .down{color:var(--rose);}
+  .two-col{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-bottom:18px;}
+  @media(max-width:860px){.two-col{grid-template-columns:1fr;}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;}
+  .panel h3{font-size:15px;color:var(--vd);margin-bottom:4px;}
+  .panel .ph{font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5;}
+  .chart-h{position:relative;height:250px;}
+
+  /* EXPENSE BAR CHART (ASCII-style) */
+  .exp-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+  .exp-lbl{font-size:13px;width:100px;flex-shrink:0;color:var(--ink);}
+  .exp-track{flex:1;background:#f0eaf6;border-radius:999px;height:18px;overflow:hidden;position:relative;}
+  .exp-fill{height:100%;border-radius:999px;display:flex;align-items:center;padding-left:8px;}
+  .exp-fill span{font-size:10.5px;font-weight:700;color:#fff;white-space:nowrap;}
+  .exp-amt{font-size:12.5px;font-weight:700;color:var(--vd);width:70px;text-align:right;flex-shrink:0;}
+
+  /* PROFIT TABLE */
+  .profit-breakdown{width:100%;border-collapse:collapse;font-size:13.5px;}
+  .profit-breakdown td{padding:12px 14px;border-bottom:1px solid var(--line);}
+  .profit-breakdown .row-label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;}
+  .profit-breakdown .row-val{text-align:right;font-family:Georgia,serif;font-size:18px;font-weight:700;}
+  .profit-breakdown .row-sub{font-size:11px;color:var(--muted);}
+  .profit-breakdown tr.total td{background:var(--vd);color:#fff;border-bottom:none;}
+  .profit-breakdown tr.total .row-val{color:#fff;}
+  .profit-breakdown tr.deduct td{color:var(--rose);}
+
+  /* HEALTH SCORE */
+  .health-score-big{text-align:center;padding:24px 0 16px;}
+  .health-score-big .score-num{font-family:Georgia,serif;font-size:72px;color:var(--vd);line-height:1;}
+  .health-score-big .score-denom{font-size:24px;color:var(--muted);}
+  .health-score-big .score-label{font-size:14px;color:var(--teal);margin-top:6px;font-weight:600;}
+  .health-dim-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:16px;}
+  .health-dim-table th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;}
+  .health-dim-table td{padding:9px 10px;border-bottom:1px solid #f5f0fa;}
+  .score-bar-mini{display:inline-block;height:8px;border-radius:999px;background:var(--violet);}
+
+  /* AI BOX */
+  .ai-box{background:linear-gradient(120deg,#f4eefb,#ede5f7);border:1px solid var(--line);border-left:4px solid var(--violet);border-radius:14px;padding:22px 24px;}
+  .ai-box .ai-tag{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--violet);font-weight:700;margin-bottom:12px;display:block;}
+  .ai-box ul{padding-left:0;margin:0;list-style:none;}
+  .ai-box li{font-size:13.5px;color:var(--ink);margin-bottom:10px;line-height:1.65;padding-left:22px;position:relative;}
+  .ai-box li::before{content:"▶";position:absolute;left:0;color:var(--violet);font-size:10px;top:3px;}
+
+  /* GOALS CHECKLIST */
+  .goals-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px;}
+  @media(max-width:640px){.goals-grid{grid-template-columns:1fr;}}
+  .goal-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;align-items:flex-start;gap:14px;}
+  .goal-check{width:28px;height:28px;border-radius:8px;border:2px solid var(--line);flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+  .goal-card:nth-child(1) .goal-check{border-color:var(--violet);background:var(--violet);}
+  .goal-card:nth-child(1) .goal-check::after{content:"✓";color:#fff;font-size:14px;font-weight:700;}
+  .goal-card .goal-title{font-size:14px;font-weight:700;color:var(--vd);margin-bottom:4px;}
+  .goal-card .goal-sub{font-size:12px;color:var(--muted);line-height:1.5;}
+  .goal-card .goal-target{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;color:var(--amber);background:#fff8ee;border:1px solid #f0d6a8;padding:3px 10px;border-radius:999px;}
+
+  footer{text-align:center;padding:36px 5vw 48px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);}
+  footer b{color:var(--violet);}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="brand">
+    <div class="logo-box">VB</div>
+    <div class="brand-label">VyaparBuddy · Business Intelligence</div>
+  </div>
+  <h1>Monthly Growth & Strategy Report</h1>
+  <p class="sub">Executive-level business intelligence — revenue trends, profit analysis, business health scoring, AI strategic insights and next-month goal planning.</p>
+  <div class="meta-pills">
+    <span class="pill hot">📈 Report 03 of 03</span>
+    <span class="pill"> Textiles, Ahmedabad</span>
+    <span class="pill">June 2026 · 30 Working Days</span>
+    <span class="pill">Generated: 1 July 2026</span>
+  </div>
+</div>
+
+<nav class="nav">
+  <a href="VyaparBuddy_Daily_Snapshot.html">Daily Snapshot</a>
+  <a href="VyaparBuddy_Weekly_Analysis.html">Weekly Analysis</a>
+  <a class="active" href="#">Monthly Growth</a>
+</nav>
+
+<div class="wrap">
+
+  <!-- OVERVIEW KPIs -->
+  <div class="eyebrow"><span class="dash"></span>Section 01 · Monthly Business Overview</div>
+  <h2 class="section-title">June 2026 — At a Glance</h2>
+  <p class="section-desc">Complete summary of all transactions, customer activity and financial outcomes across the 30-day period for Saloni Textiles.</p>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="lbl">Monthly Revenue</div><div class="val">₹14.52L</div><div class="delta up">▲ 20.3% vs May</div></div>
+    <div class="kpi"><div class="lbl">Net Profit</div><div class="val">₹3.84L</div><div class="delta up">▲ Margin: 26.4%</div></div>
+    <div class="kpi"><div class="lbl">Total Orders</div><div class="val">1,874</div><div class="delta up">▲ 18.2% vs May</div></div>
+    <div class="kpi"><div class="lbl">Total Customers</div><div class="val">1,248</div><div class="delta up">▲ 204 new</div></div>
+    <div class="kpi"><div class="lbl">Repeat Rate</div><div class="val">58%</div><div class="delta up">▲ +3 pts</div></div>
+    <div class="kpi"><div class="lbl">Avg. Bill Value</div><div class="val">₹775</div><div class="delta up">▲ ₹62 per bill</div></div>
+    <div class="kpi"><div class="lbl">Avg. Daily Sales</div><div class="val">₹48,400</div><div class="delta up">▲ ₹8,100/day</div></div>
+    <div class="kpi"><div class="lbl">Working Days</div><div class="val">30</div><div class="delta up">Full month</div></div>
+  </div>
+
+  <!-- GROWTH CHARTS -->
+  <div class="eyebrow"><span class="dash"></span>Section 02 · Monthly Growth Comparison</div>
+  <div class="two-col">
+    <div class="panel">
+      <h3>Revenue — June vs May 2026 by Week</h3>
+      <p class="ph">Week-by-week revenue comparison revealing where growth accelerated this month</p>
+      <div class="chart-h"><canvas id="growthCombo"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Monthly Sales Trend · Week Performance</h3>
+      <p class="ph">Best and lowest performing weeks identified for pattern analysis</p>
+      <div class="chart-h"><canvas id="weekTrend"></canvas></div>
+    </div>
+  </div>
+
+  <!-- PRODUCT ANALYSIS -->
+  <div class="eyebrow"><span class="dash"></span>Section 04 · Monthly Product Analysis</div>
+  <div class="two-col">
+    <div class="panel">
+      <h3>Top Products — Units Sold & Revenue</h3>
+      <p class="ph">Best performing SKUs ranked by monthly revenue contribution</p>
+      <div class="chart-h"><canvas id="topProducts"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Customer Growth · New vs Returning</h3>
+      <p class="ph">Week-by-week breakdown of new customer acquisition vs returning base</p>
+      <div class="chart-h"><canvas id="customerBar"></canvas></div>
+    </div>
+  </div>
+
+  <!-- SECTION 9: EXPENSE ANALYSIS -->
+  <div class="eyebrow"><span class="dash"></span>Section 09 · Monthly Expense Analysis</div>
+  <h2 class="section-title" style="font-size:22px;">Where Did The Money Go?</h2>
+  <p class="section-desc">Full breakdown of June 2026 operating costs across all fixed and variable expense categories.</p>
+
+  <div class="two-col">
+    <div class="panel">
+      <h3>Expense Distribution Chart</h3>
+      <p class="ph">Monthly allocation across 5 primary cost categories (total: ₹3,22,800)</p>
+      <div style="margin-top:8px;">
+        <div class="exp-row">
+          <div class="exp-lbl">Salary</div>
+          <div class="exp-track"><div class="exp-fill" style="width:38%;background:var(--vd);"><span>₹1,22,700 · 38%</span></div></div>
+          <div class="exp-amt">₹1,22,700</div>
+        </div>
+        <div class="exp-row">
+          <div class="exp-lbl">Rent</div>
+          <div class="exp-track"><div class="exp-fill" style="width:25%;background:var(--violet);"><span>₹80,000 · 25%</span></div></div>
+          <div class="exp-amt">₹80,000</div>
+        </div>
+        <div class="exp-row">
+          <div class="exp-lbl">Marketing</div>
+          <div class="exp-track"><div class="exp-fill" style="width:14%;background:var(--amber);"><span>₹45,200 · 14%</span></div></div>
+          <div class="exp-amt">₹45,200</div>
+        </div>
+        <div class="exp-row">
+          <div class="exp-lbl">Transport</div>
+          <div class="exp-track"><div class="exp-fill" style="width:12%;background:var(--teal);"><span>₹38,600 · 12%</span></div></div>
+          <div class="exp-amt">₹38,600</div>
+        </div>
+        <div class="exp-row">
+          <div class="exp-lbl">Other</div>
+          <div class="exp-track"><div class="exp-fill" style="width:11%;background:var(--rose);"><span>₹36,300 · 11%</span></div></div>
+          <div class="exp-amt">₹36,300</div>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px;display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:var(--vd);">
+          <span>Total Monthly Expenses</span><span>₹3,22,800</span>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Expense Category Split</h3>
+      <p class="ph">Visual proportion of each cost category across the month</p>
+      <canvas id="expPie" style="max-height:260px;"></canvas>
+    </div>
+  </div>
+
+  <!-- SECTION 10: PROFIT ANALYSIS -->
+  <div class="eyebrow"><span class="dash"></span>Section 10 · Profit Analysis</div>
+  <h2 class="section-title" style="font-size:22px;">June 2026 — Financial Breakdown</h2>
+
+  <div class="two-col">
+    <div class="panel">
+      <h3>Revenue → Profit Waterfall</h3>
+      <p class="ph">Step-by-step financial breakdown from gross revenue to final net profit</p>
+      <table class="profit-breakdown">
+        <tr>
+          <td><div class="row-label">Gross Revenue</div><div class="row-sub">1,874 orders × ₹775 avg. bill</div></td>
+          <td class="row-val" style="color:var(--teal);">+ ₹14,52,350</td>
+        </tr>
+        <tr class="deduct">
+          <td><div class="row-label">Cost of Goods Sold</div><div class="row-sub">Supplier purchase cost of all inventory sold</div></td>
+          <td class="row-val">− ₹7,45,400</td>
+        </tr>
+        <tr>
+          <td><div class="row-label" style="color:var(--teal);">Gross Profit</div><div class="row-sub">Gross Margin: 48.7%</div></td>
+          <td class="row-val" style="color:var(--teal);">= ₹7,06,950</td>
+        </tr>
+        <tr class="deduct">
+          <td><div class="row-label">Total Operating Expenses</div><div class="row-sub">Salary + Rent + Marketing + Transport + Other</div></td>
+          <td class="row-val">− ₹3,22,800</td>
+        </tr>
+        <tr class="total">
+          <td><div style="font-weight:700;font-size:14px;">Net Profit · June 2026</div><div style="font-size:11px;opacity:.75;margin-top:3px;">Net Profit Margin: 26.4%</div></td>
+          <td class="row-val" style="font-size:22px;">₹3,84,150</td>
+        </tr>
+      </table>
+      <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="background:var(--paper);border-radius:10px;padding:12px 14px;text-align:center;">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Gross Margin</div>
+          <div style="font-size:22px;font-family:Georgia,serif;color:var(--teal);">48.7%</div>
+        </div>
+        <div style="background:var(--paper);border-radius:10px;padding:12px 14px;text-align:center;">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Net Margin</div>
+          <div style="font-size:22px;font-family:Georgia,serif;color:var(--violet);">26.4%</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Profit Trend · 3-Month Window</h3>
+      <p class="ph">Net profit comparison across April, May and June 2026</p>
+      <div class="chart-h"><canvas id="profitTrend"></canvas></div>
+    </div>
+  </div>
+
+  <!-- SECTION 11: HEALTH SCORE -->
+  <div class="eyebrow"><span class="dash"></span>Section 11 · BizPulse Business Health Score</div>
+  <div class="two-col">
+    <div class="panel" style="text-align:center;">
+      <div class="health-score-big">
+        <div class="score-num">86<span class="score-denom">/100</span></div>
+        <div class="score-label">🟢 Excellent Business Health · June 2026</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">▲ +6 points vs May 2026 (Score: 80)</div>
+      </div>
+      <table class="health-dim-table">
+        <thead><tr><th>Dimension</th><th>Weight</th><th>Score</th><th>Visual</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>Sales Growth</b></td><td>25%</td><td><b>90</b></td>
+            <td><div class="score-bar-mini" style="width:90px;background:var(--teal);"></div></td>
+            <td style="color:var(--teal);font-weight:700;font-size:11px;">Excellent</td>
+          </tr>
+          <tr>
+            <td><b>Profit Margin</b></td><td>25%</td><td><b>88</b></td>
+            <td><div class="score-bar-mini" style="width:88px;background:var(--violet);"></div></td>
+            <td style="color:var(--teal);font-weight:700;font-size:11px;">Excellent</td>
+          </tr>
+          <tr>
+            <td><b>Inventory Health</b></td><td>20%</td><td><b>74</b></td>
+            <td><div class="score-bar-mini" style="width:74px;background:var(--amber);"></div></td>
+            <td style="color:var(--amber);font-weight:700;font-size:11px;">Good</td>
+          </tr>
+          <tr>
+            <td><b>Customer Retention</b></td><td>15%</td><td><b>85</b></td>
+            <td><div class="score-bar-mini" style="width:85px;background:var(--vl);"></div></td>
+            <td style="color:var(--teal);font-weight:700;font-size:11px;">Excellent</td>
+          </tr>
+          <tr>
+            <td><b>Payment Recovery</b></td><td>15%</td><td><b>82</b></td>
+            <td><div class="score-bar-mini" style="width:82px;background:var(--vd);"></div></td>
+            <td style="color:var(--teal);font-weight:700;font-size:11px;">Very Good</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h3>Health Score Radar · 5 Dimensions</h3>
+      <p class="ph">Visualising business strength and weakness across all 5 weighted health dimensions</p>
+      <canvas id="healthRadar" style="max-height:280px;"></canvas>
+    </div>
+  </div>
+
+  <!-- SECTION 12: AI INSIGHTS -->
+  <div class="eyebrow"><span class="dash"></span>Section 12 · AI Monthly Insights</div>
+  <div class="ai-box">
+    <span class="ai-tag">🤖 VyaparBuddy AI Suggestions · June 2026 Strategy Review</span>
+    <ul>
+      <li><b>Cotton Saree demand increased 35% month-over-month</b> (from 310 units in May to 418 units in June). Pre-build inventory to 600 units before the Navratri season opens in September — supplier ABC Textiles can honour a 500-unit advance booking at 8% below the standard rate if placed before 15 July.</li>
+      <li><b>Increase inventory investment in Silk & Embroidery</b> by at least 20% before the festive quarter. This category carries your highest gross margin (52%) and is the primary driver of premium ticket sizes — currently under-stocked relative to demand signals.</li>
+      <li><b>Reduce capital allocation to Western Wear</b> (Denim Jeans, Formal Trousers, Winter Jacket). Combined, these 3 SKUs represent 18% of inventory value but only 9% of monthly revenue. Mark down by 10–15% and reallocate freed capital to fast-moving ethnic categories.</li>
+      <li><b>Improve repeat customer rate from 58% to 65%+</b>. Launching a basic WhatsApp loyalty programme — "Buy 3 sarees, get ₹200 off next purchase" — could add 80–100 repeat visits per month. Estimated revenue impact: ₹62,000–₹78,000 additional monthly revenue.</li>
+      <li><b>Payment recovery focus:</b> ₹21,900 in outstanding receivables remain from June. Initiating structured follow-up (WhatsApp Day 7, call Day 10, formal notice Day 14) reduces write-off risk by ~40% based on historical pattern. Begin collection calls on 2 July.</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 13: OWNER STRATEGY -->
+  <div class="eyebrow"><span class="dash"></span>Section 13 · Monthly Owner Strategy — July 2026 Goals</div>
+  <h2 class="section-title" style="font-size:22px;">Your Action Plan for Next Month</h2>
+  <p class="section-desc">Four priority goals for July 2026 — set, tracked and revisited in the next monthly report.</p>
+
+  <div class="goals-grid">
+    <div class="goal-card">
+      <div class="goal-check"></div>
+      <div>
+        <div class="goal-title">📈 Increase Sales by 15%</div>
+        <div class="goal-sub">June revenue was ₹14.52L. July target is <b>₹16.70L</b>. Achieve via festive early-buying promotions, extended Saturday hours and WhatsApp marketing to existing customers.</div>
+        <span class="goal-target">Target: ₹16,70,000</span>
+      </div>
+    </div>
+    <div class="goal-card">
+      <div class="goal-check"></div>
+      <div>
+        <div class="goal-title">📦 Reduce Dead Stock</div>
+        <div class="goal-sub">Denim Jeans (38 units), Formal Trousers (35 units) and Winter Jackets (22 units) are stagnant. Run a clearance sale at 12–15% markdown before July 15 to free ₹48,000 in locked capital.</div>
+        <span class="goal-target">Free ₹48,000 in capital</span>
+      </div>
+    </div>
+    <div class="goal-card">
+      <div class="goal-check"></div>
+      <div>
+        <div class="goal-title">🤝 Improve Customer Retention</div>
+        <div class="goal-sub">Push repeat customer rate from 58% to 65%. Launch loyalty offer by 5 July, send re-engagement messages to 180 lapsed customers who haven't visited since April.</div>
+        <span class="goal-target">Target: 65% repeat rate</span>
+      </div>
+    </div>
+    <div class="goal-card">
+      <div class="goal-check"></div>
+      <div>
+        <div class="goal-title">💰 Clear Pending Payments</div>
+        <div class="goal-sub">Recover all ₹21,900 in June receivables by 10 July. Begin with Ramesh Traders (₹8,200, 11 days overdue) immediately. Set 10-day hard credit limit policy for all new transactions in July.</div>
+        <span class="goal-target">Recover ₹21,900</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <b>VyaparBuddy v1.0</b> · Monthly Growth Report · Saloni Textiles, Ahmedabad · June 2026<br>
+  Auto-generated by Gemini AI · Delivered via Gmail API · ReportLab PDF Engine · Django + Celery Backend
+</footer>
+
+<script>
+const V='#5b2a86',VD='#3a1860',VL='#8a5cc4',AM='#e8923c',TL='#2a9d8f',RS='#d4536b';
+Chart.defaults.font.family="'Segoe UI',Arial,sans-serif";
+Chart.defaults.color='#5a5068';
+
+// Growth Combo
+new Chart(document.getElementById('growthCombo'),{
+  data:{
+    labels:['Week 1','Week 2','Week 3','Week 4'],
+    datasets:[
+      {type:'bar',label:'May 2026',data:[280000,295000,310000,322000],backgroundColor:'#e3dced',borderRadius:6},
+      {type:'bar',label:'June 2026',data:[330000,365000,392000,435000],backgroundColor:V,borderRadius:6},
+      {type:'line',label:'Growth %',data:[17.9,23.7,26.5,35.1],yAxisID:'y1',borderColor:AM,pointBackgroundColor:AM,tension:0.35,borderWidth:2.5}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},
+    scales:{
+      y:{position:'left',grid:{color:'#f0eaf6'},ticks:{callback:v=>'₹'+v/100000+'L'}},
+      y1:{position:'right',grid:{display:false},ticks:{callback:v=>v+'%'}},
+      x:{grid:{display:false}}
+    }
+  }
+});
+
+// Week Trend Bar
+new Chart(document.getElementById('weekTrend'),{
+  type:'bar',
+  data:{
+    labels:['Week 1\n(1-7 Jun)','Week 2\n(8-14 Jun)','Week 3\n(15-21 Jun)','Week 4\n(22-29 Jun)'],
+    datasets:[{
+      data:[330000,365000,392000,435350],
+      backgroundColor:[VL,V,VD,AM],borderRadius:8
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'₹'+c.parsed.y.toLocaleString('en-IN')}}},
+    scales:{y:{grid:{color:'#f0eaf6'},ticks:{callback:v=>'₹'+v/100000+'L'}},x:{grid:{display:false}}}
+  }
+});
+
+// Top Products Horizontal
+new Chart(document.getElementById('topProducts'),{
+  type:'bar',
+  data:{
+    labels:['Cotton Saree','Printed Kurti','Embroidered Lehenga','Silk Dupatta','Block Print Stole','Bandhani Dress'],
+    datasets:[{
+      label:'Units Sold',
+      data:[418,312,186,164,132,98],
+      backgroundColor:[VD,V,VL,AM,TL,RS],borderRadius:5
+    }]
+  },
+  options:{
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#f0eaf6'}},y:{grid:{display:false}}}
+  }
+});
+
+// Customer Stacked Bar
+new Chart(document.getElementById('customerBar'),{
+  type:'bar',
+  data:{
+    labels:['Week 1','Week 2','Week 3','Week 4'],
+    datasets:[
+      {label:'Returning',data:[208,230,252,286],backgroundColor:V,borderRadius:4},
+      {label:'New',data:[54,48,58,66],backgroundColor:AM,borderRadius:4}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom'}},
+    scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'#f0eaf6'}}}
+  }
+});
+
+// Expense Pie
+new Chart(document.getElementById('expPie'),{
+  type:'doughnut',
+  data:{
+    labels:['Salary','Rent','Marketing','Transport','Other'],
+    datasets:[{data:[122700,80000,45200,38600,36300],backgroundColor:[VD,V,AM,TL,RS],borderWidth:3,borderColor:'#fff'}]
+  },
+  options:{plugins:{legend:{position:'bottom',labels:{padding:14}}}}
+});
+
+// Profit Trend
+new Chart(document.getElementById('profitTrend'),{
+  type:'line',
+  data:{
+    labels:['April 2026','May 2026','June 2026'],
+    datasets:[
+      {label:'Net Profit (₹)',data:[264000,314000,384150],borderColor:TL,backgroundColor:'rgba(42,157,143,0.12)',fill:true,tension:0.35,pointBackgroundColor:TL,pointRadius:6,borderWidth:2.5}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#f0eaf6'},ticks:{callback:v=>'₹'+v/100000+'L'}},x:{grid:{display:false}}}
+  }
+});
+
+// Health Radar
+new Chart(document.getElementById('healthRadar'),{
+  type:'radar',
+  data:{
+    labels:['Sales Growth','Profit Margin','Inventory Health','Customer Retention','Payment Recovery'],
+    datasets:[
+      {label:'May 2026',data:[72,76,68,80,74],backgroundColor:'rgba(200,180,230,0.2)',borderColor:'#c9b8e0',borderDash:[5,4]},
+      {label:'June 2026',data:[90,88,74,85,82],backgroundColor:'rgba(91,42,134,0.22)',borderColor:V,pointBackgroundColor:V}
+    ]
+  },
+  options:{
+    plugins:{legend:{position:'bottom'}},
+    scales:{r:{min:0,max:100,grid:{color:'#e7ddf0'},ticks:{display:false}}}
+  }
+});
+</script>
+</body>
+</html>
