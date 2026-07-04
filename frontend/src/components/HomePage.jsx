@@ -7,7 +7,7 @@ import AIAssistant from './AIAssistant';
 import Footer from './Footer';
 import './HomePage.css';
 
-function HomePage({ onLaunchDashboard }) {
+function HomePage({ onLogin, onRegister }) {
   return (
     <div className="homepage">
       {/* Animated background layers */}
@@ -30,9 +30,9 @@ function HomePage({ onLaunchDashboard }) {
       </div>
 
       {/* Content */}
-      <Navbar onLaunchDashboard={onLaunchDashboard} />
+      <Navbar onLogin={onLogin} onRegister={onRegister} />
       <main>
-        <Hero onLaunchDashboard={onLaunchDashboard} />
+        <Hero onLaunchDashboard={onRegister} />
         <Features />
         <HowItWorks />
         <Reports />

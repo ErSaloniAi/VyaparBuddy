@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import './Navbar.css';
 
-function Navbar({ onLaunchDashboard }) {
+function Navbar({ onLogin, onRegister }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -56,10 +56,10 @@ function Navbar({ onLaunchDashboard }) {
         </nav>
 
         <div className="navbar__actions">
-          <button onClick={onLaunchDashboard} className="navbar__btn navbar__btn--ghost" id="login-btn">
+          <button onClick={onLogin} className="navbar__btn navbar__btn--ghost" id="login-btn">
             Log In
           </button>
-          <button onClick={onLaunchDashboard} className="navbar__btn navbar__btn--primary" id="signup-btn">
+          <button onClick={onRegister} className="navbar__btn navbar__btn--primary" id="signup-btn">
             Get Started
           </button>
         </div>
@@ -89,8 +89,8 @@ function Navbar({ onLaunchDashboard }) {
             </a>
           ))}
           <div className="navbar__mobile-actions">
-            <button onClick={onLaunchDashboard} className="navbar__btn navbar__btn--ghost">Log In</button>
-            <button onClick={onLaunchDashboard} className="navbar__btn navbar__btn--primary">Get Started</button>
+            <button onClick={onLogin} className="navbar__btn navbar__btn--ghost">Log In</button>
+            <button onClick={onRegister} className="navbar__btn navbar__btn--primary">Get Started</button>
           </div>
         </div>
       )}
