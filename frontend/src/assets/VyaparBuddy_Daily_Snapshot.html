@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VyaparBuddy — Daily Business Snapshot</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#1a1330;--violet:#5b2a86;--vd:#3a1860;--vl:#8a5cc4;
+    --amber:#e8923c;--teal:#2a9d8f;--rose:#d4536b;
+    --paper:#f7f3ee;--card:#fff;--line:#e7ddf0;--muted:#7a6f8c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+
+  /* HERO */
+  .hero{background:linear-gradient(135deg,var(--vd) 0%,var(--violet) 55%,#7a3aaa 100%);color:#fff;padding:40px 5vw 44px;position:relative;overflow:hidden;}
+  .hero::before{content:"";position:absolute;right:-80px;top:-80px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(232,146,60,.3),transparent 70%);}
+  .hero::after{content:"";position:absolute;left:-40px;bottom:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.07),transparent 70%);}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+  .logo-box{width:44px;height:44px;border-radius:11px;background:var(--amber);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:var(--vd);box-shadow:0 6px 18px rgba(0,0,0,.28);}
+  .brand-label{font-size:12px;letter-spacing:3.5px;text-transform:uppercase;opacity:.8;}
+  .hero h1{font-family:Georgia,serif;font-size:clamp(28px,4vw,44px);line-height:1.08;margin-bottom:8px;}
+  .hero .sub{font-size:14.5px;opacity:.88;max-width:560px;margin-bottom:20px;line-height:1.6;}
+  .meta-pills{display:flex;gap:8px;flex-wrap:wrap;}
+  .pill{border:1px solid rgba(255,255,255,.3);padding:5px 13px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.09);}
+  .pill.hot{background:var(--amber);border-color:var(--amber);color:var(--vd);font-weight:700;}
+
+  /* NAV */
+  .nav{display:flex;gap:0;background:rgba(247,243,238,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;padding:0 5vw;}
+  .nav a{text-decoration:none;color:var(--vd);font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600;padding:15px 16px;border-bottom:3px solid transparent;}
+  .nav a.active{border-bottom:3px solid var(--amber);color:var(--violet);}
+  .nav a:hover{border-bottom-color:var(--amber);}
+
+  /* BODY */
+  .wrap{max-width:1160px;margin:0 auto;padding:44px 5vw 60px;}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:11.5px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:8px;}
+  .eyebrow .dash{width:28px;height:2px;background:var(--amber);}
+  .section-title{font-family:Georgia,serif;font-size:clamp(22px,2.8vw,30px);color:var(--vd);margin-bottom:6px;}
+  .section-desc{color:var(--muted);font-size:14px;margin-bottom:26px;max-width:640px;line-height:1.6;}
+
+  /* CARDS */
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:26px;}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 18px 16px;position:relative;overflow:hidden;}
+  .kpi::after{content:"";position:absolute;top:-18px;right:-18px;width:70px;height:70px;border-radius:50%;background:var(--accent,var(--violet));opacity:.07;}
+  .kpi .lbl{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+  .kpi .val{font-family:Georgia,serif;font-size:28px;color:var(--vd);line-height:1;}
+  .kpi .delta{font-size:12px;margin-top:7px;display:flex;align-items:center;gap:4px;}
+  .up{color:var(--teal);} .down{color:var(--rose);}
+
+  /* PANELS */
+  .two-col{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;margin-bottom:18px;}
+  .three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;}
+  @media(max-width:860px){.two-col,.three-col{grid-template-columns:1fr;}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;}
+  .panel h3{font-size:15px;color:var(--vd);margin-bottom:4px;}
+  .panel .ph{font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5;}
+
+  /* HOURLY CHART PANEL */
+  .chart-wrap{position:relative;height:240px;}
+
+  /* ALERT BOX */
+  .alert{display:flex;gap:12px;align-items:flex-start;background:#fff8ee;border:1px solid #f0d6a8;border-left:4px solid var(--amber);border-radius:12px;padding:14px 16px;margin-bottom:14px;}
+  .alert .icon{font-size:18px;flex-shrink:0;margin-top:2px;}
+  .alert b{color:#a85f15;display:block;font-size:13px;margin-bottom:3px;}
+  .alert p{font-size:12.5px;color:var(--ink);line-height:1.55;}
+  .alert-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
+  @media(max-width:700px){.alert-grid{grid-template-columns:1fr;}}
+
+  /* AI BOX */
+  .ai-box{background:linear-gradient(120deg,#f4eefb,#ede5f7);border:1px solid var(--line);border-left:4px solid var(--violet);border-radius:12px;padding:18px 20px;}
+  .ai-box .ai-tag{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--violet);font-weight:700;margin-bottom:8px;display:block;}
+  .ai-box ul{padding-left:18px;margin:0;}
+  .ai-box li{font-size:13.5px;color:var(--ink);margin-bottom:6px;line-height:1.55;}
+
+  /* EXPENSE TABLE */
+  .exp-table{width:100%;border-collapse:collapse;font-size:13px;}
+  .exp-table th{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;}
+  .exp-table td{padding:9px 8px;border-bottom:1px solid #f0eaf6;}
+  .exp-bar{height:7px;border-radius:999px;background:var(--violet);display:inline-block;}
+
+  /* STOCK ALERT TABLE */
+  .stk-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .stk-table th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;}
+  .stk-table td{padding:8px 6px;border-bottom:1px solid #f7f3ee;}
+  .badge{padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;}
+  .b-urgent{background:#fde2e2;color:#b3261e;}
+  .b-low{background:#ffe9c2;color:#a85f15;}
+  .b-ok{background:#e1f5e9;color:#1c7a4a;}
+
+  footer{text-align:center;padding:36px 5vw 48px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);}
+  footer b{color:var(--violet);}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="brand">
+    <div class="logo-box">VB</div>
+    <div class="brand-label">VyaparBuddy · Business Intelligence</div>
+  </div>
+  <h1>Daily Business Snapshot</h1>
+  <p class="sub">Your complete 24-hour operational pulse — revenue, profit, inventory alerts, expenses and AI commentary, auto-generated at day close.</p>
+  <div class="meta-pills">
+    <span class="pill hot">📅 Report 01 of 03</span>
+    <span class="pill">Textiles, Ahmedabad</span>
+    <span class="pill">Sunday, 29 June 2026</span>
+    <span class="pill">Generated: 11:58 PM</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="active" href="#">Daily Snapshot</a>
+  <a href="VyaparBuddy_Weekly_Analysis.html">Weekly Analysis</a>
+  <a href="VyaparBuddy_Monthly_Growth.html">Monthly Growth</a>
+</nav>
+
+<div class="wrap">
+
+  <!-- KPIs -->
+  <div class="eyebrow"><span class="dash"></span>Core KPIs · Today vs Yesterday</div>
+  <h2 class="section-title">Today at a Glance</h2>
+  <p class="section-desc">A real-time summary of every transaction, stock movement, payment and expense recorded in the last 24 hours at Textiles.</p>
+
+  <div class="kpi-grid">
+    <div class="kpi" style="--accent:var(--violet);">
+      <div class="lbl">Gross Revenue</div>
+      <div class="val">₹62,400</div>
+      <div class="delta up">▲ 18.3% vs yesterday (₹52,740)</div>
+    </div>
+    <div class="kpi" style="--accent:var(--teal);">
+      <div class="lbl">Net Profit</div>
+      <div class="val">₹24,960</div>
+      <div class="delta up">▲ 12.1% margin · 40.0%</div>
+    </div>
+    <div class="kpi" style="--accent:var(--amber);">
+      <div class="lbl">Total Orders</div>
+      <div class="val">97</div>
+      <div class="delta up">▲ 11 more than yesterday</div>
+    </div>
+    <div class="kpi" style="--accent:var(--rose);">
+      <div class="lbl">Avg. Transaction</div>
+      <div class="val">₹643</div>
+      <div class="delta up">▲ ₹38 per bill</div>
+    </div>
+    <div class="kpi" style="--accent:var(--muted);">
+      <div class="lbl">Items Sold</div>
+      <div class="val">214</div>
+      <div class="delta up">▲ 2.2 items / order</div>
+    </div>
+    <div class="kpi" style="--accent:var(--rose);">
+      <div class="lbl">Pending Collections</div>
+      <div class="val">₹18,500</div>
+      <div class="delta down">▼ 3 overdue customers</div>
+    </div>
+  </div>
+
+  <!-- HOURLY SALES + GAUGE -->
+  <div class="two-col">
+    <div class="panel">
+      <h3>Hourly Sales Velocity</h3>
+      <p class="ph">Revenue earned per hour — identifying peak selling windows across the full business day</p>
+      <div class="chart-wrap"><canvas id="hourlyChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Business Health Score · Today</h3>
+      <p class="ph">Composite daily score from 5 weighted operational dimensions</p>
+      <canvas id="gaugeChart" style="max-height:190px;"></canvas>
+      <div style="text-align:center;margin-top:-10px;">
+        <span style="font-family:Georgia,serif;font-size:32px;color:var(--vd);">82</span>
+        <span style="font-size:14px;color:var(--muted);">&nbsp;/ 100</span>
+        <div style="font-size:12px;color:var(--teal);margin-top:4px;">▲ +4 pts from yesterday</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP PRODUCT + PAYMENT -->
+  <div class="two-col">
+    <div class="panel">
+      <h3>Revenue by Product Category</h3>
+      <p class="ph">Today's revenue contribution split across active categories</p>
+      <canvas id="catDonut" style="max-height:240px;"></canvas>
+    </div>
+    <div class="panel">
+      <h3>🏆 Top Performer · Cotton Saree</h3>
+      <p class="ph">SKU VB-CS-001 · ABC Textiles, Surat</p>
+      <div style="display:grid;gap:10px;margin-bottom:16px;">
+        <div style="background:var(--paper);border-radius:10px;padding:12px 14px;">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Units Sold Today</div>
+          <div style="font-size:22px;font-family:Georgia,serif;color:var(--vd);">38</div>
+        </div>
+        <div style="background:var(--paper);border-radius:10px;padding:12px 14px;">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Revenue Generated</div>
+          <div style="font-size:22px;font-family:Georgia,serif;color:var(--vd);">₹19,380</div>
+        </div>
+        <div style="background:var(--paper);border-radius:10px;padding:12px 14px;">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Demand Signal</div>
+          <div style="font-size:16px;color:var(--teal);font-weight:700;">🔥 Very High — Stock at Risk</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVENTORY ALERTS -->
+  <div class="eyebrow" style="margin-top:10px;"><span class="dash"></span>Inventory · Critical Alerts Triggered Today</div>
+  <h2 class="section-title" style="font-size:22px;margin-bottom:14px;">Stock Alerts</h2>
+  <div class="panel" style="margin-bottom:18px;">
+    <table class="stk-table">
+      <thead>
+        <tr><th>Product</th><th>SKU</th><th>Current Stock</th><th>Daily Sold</th><th>Days Until Stockout</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><b>Cotton Saree</b></td><td>VB-CS-001</td><td style="color:#b3261e;font-weight:700;">4 units</td><td>38</td><td style="color:#b3261e;font-weight:700;">~0.1 days</td><td><span class="badge b-urgent">⚠ Urgent</span></td></tr>
+        <tr><td><b>Silk Dupatta</b></td><td>VB-SD-014</td><td style="color:#b3261e;font-weight:700;">3 units</td><td>14</td><td style="color:#b3261e;font-weight:700;">~0.2 days</td><td><span class="badge b-urgent">⚠ Urgent</span></td></tr>
+        <tr><td><b>Printed Kurti</b></td><td>VB-PK-022</td><td style="color:#a85f15;font-weight:700;">11 units</td><td>18</td><td style="color:#a85f15;">~0.6 days</td><td><span class="badge b-low">Low Stock</span></td></tr>
+        <tr><td><b>Embroidered Lehenga</b></td><td>VB-EL-007</td><td style="color:#a85f15;font-weight:700;">6 units</td><td>9</td><td style="color:#a85f15;">~0.7 days</td><td><span class="badge b-low">Low Stock</span></td></tr>
+        <tr><td>Denim Jeans</td><td>VB-DJ-004</td><td>38 units</td><td>5</td><td>~7.6 days</td><td><span class="badge b-ok">Sufficient</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- EXPENSE BREAKDOWN -->
+  <div class="eyebrow"><span class="dash"></span>Expenses · Today's Cost Breakdown</div>
+  <div class="two-col">
+    <div class="panel">
+      <h3>Daily Expense Breakdown</h3>
+      <p class="ph">All variable and fixed costs allocated to today's operating session</p>
+      <table class="exp-table">
+        <thead><tr><th>Category</th><th>Amount (₹)</th><th>% of Revenue</th><th>Distribution</th></tr></thead>
+        <tbody>
+          <tr><td>Staff Wages</td><td>₹3,800</td><td>6.1%</td><td><div class="exp-bar" style="width:61%;background:var(--violet);"></div></td></tr>
+          <tr><td>Shop Rent (daily)</td><td>₹2,667</td><td>4.3%</td><td><div class="exp-bar" style="width:43%;background:var(--vl);"></div></td></tr>
+          <tr><td>Transport / Delivery</td><td>₹1,200</td><td>1.9%</td><td><div class="exp-bar" style="width:19%;background:var(--amber);"></div></td></tr>
+          <tr><td>Electricity & Utilities</td><td>₹680</td><td>1.1%</td><td><div class="exp-bar" style="width:11%;background:var(--teal);"></div></td></tr>
+          <tr><td>Marketing / Ads</td><td>₹900</td><td>1.4%</td><td><div class="exp-bar" style="width:14%;background:var(--rose);"></div></td></tr>
+          <tr><td>Packaging Materials</td><td>₹420</td><td>0.7%</td><td><div class="exp-bar" style="width:7%;background:var(--muted);"></div></td></tr>
+          <tr style="background:var(--paper);"><td><b>Total Expenses</b></td><td><b>₹9,667</b></td><td><b>15.5%</b></td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h3>Expense Distribution</h3>
+      <p class="ph">Visual split of where today's operating budget was spent</p>
+      <canvas id="expenseDonut" style="max-height:250px;"></canvas>
+    </div>
+  </div>
+
+  <!-- AI COMMENTARY -->
+  <div class="eyebrow"><span class="dash"></span>AI · Gemini-Powered Daily Commentary</div>
+  <div class="ai-box">
+    <span class="ai-tag">🤖 VyaparBuddy AI · Daily Strategy Commentary</span>
+    <ul>
+      <li><b>Stockout Emergency:</b> Cotton Saree (VB-CS-001) has only 4 units remaining against a daily velocity of 38 units — you are already losing sales tonight. Contact ABC Textiles (Surat Hub) first thing tomorrow morning and place an emergency order for at least 120 units at quoted rate ₹511/unit.</li>
+      <li><b>Silk Dupatta Critical:</b> 3 units remaining with a 14-unit/day velocity means this SKU is effectively out of stock by morning. Escalate order to ABC Textiles in the same call — bundle minimum 60 units to qualify for the wholesale price break.</li>
+      <li><b>Revenue peak window identified:</b> Sales surged 47% between 5 PM–8 PM (Evening Peak). Consider extending staff shift by 1 hour during this window — estimated revenue gain: ₹4,200–₹6,000/day.</li>
+      <li><b>Cash flow note:</b> ₹18,500 in receivables are overdue — Ramesh Traders (₹8,200, 11 days) and Preeti Garments (₹5,400, 7 days) should be contacted by SMS reminder today. Every day of delay increases collection risk.</li>
+      <li><b>Sunday premium:</b> Today's 97 orders mark the highest Sunday count in 3 weeks. Festival season pre-buying appears to be starting early — increase weekend staffing and stock depth for next weekend.</li>
+    </ul>
+  </div>
+
+</div>
+
+<footer>
+  <b>VyaparBuddy v1.0</b> · Daily Snapshot · Textiles, Ahmedabad · 29 June 2026<br>
+  Auto-generated by Gemini AI · Delivered via Gmail API · ReportLab PDF Engine · Django + Celery Backend
+</footer>
+
+<script>
+const V='#5b2a86',VD='#3a1860',VL='#8a5cc4',AM='#e8923c',TL='#2a9d8f',RS='#d4536b';
+Chart.defaults.font.family="'Segoe UI',Arial,sans-serif";
+Chart.defaults.color='#5a5068';
+
+// Hourly Sales
+new Chart(document.getElementById('hourlyChart'),{
+  type:'line',
+  data:{
+    labels:['9AM','10AM','11AM','12PM','1PM','2PM','3PM','4PM','5PM','6PM','7PM','8PM','9PM'],
+    datasets:[{
+      label:'Revenue (₹)',
+      data:[1800,3200,4700,5100,3800,4200,5600,6400,9200,11800,8600,5400,2400],
+      borderColor:V,backgroundColor:'rgba(91,42,134,0.13)',fill:true,tension:0.42,
+      pointBackgroundColor:V,pointRadius:4,pointHoverRadius:7,borderWidth:2.5
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'₹'+c.parsed.y.toLocaleString('en-IN')}}},
+    scales:{
+      y:{grid:{color:'#f0eaf6'},ticks:{callback:v=>'₹'+v/1000+'k'}},
+      x:{grid:{display:false}}
+    }
+  }
+});
+
+// Gauge
+new Chart(document.getElementById('gaugeChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Score','Remaining'],
+    datasets:[{data:[82,18],backgroundColor:[AM,'#f0eaf6'],borderWidth:0,borderRadius:6}]
+  },
+  options:{circumference:180,rotation:270,cutout:'74%',plugins:{legend:{display:false},tooltip:{enabled:false}}}
+});
+
+// Category Donut
+new Chart(document.getElementById('catDonut'),{
+  type:'doughnut',
+  data:{
+    labels:['Cotton Saree','Kurti','Silk Dupatta','Lehenga','Jeans','Others'],
+    datasets:[{data:[31,22,14,12,8,13],backgroundColor:[VD,V,VL,AM,TL,'#c9b8e0'],borderWidth:3,borderColor:'#fff'}]
+  },
+  options:{plugins:{legend:{position:'bottom',labels:{padding:14,font:{size:12}}}}}
+});
+
+// Expense Donut
+new Chart(document.getElementById('expenseDonut'),{
+  type:'doughnut',
+  data:{
+    labels:['Staff Wages','Rent','Transport','Electricity','Marketing','Packaging'],
+    datasets:[{data:[3800,2667,1200,680,900,420],backgroundColor:[VD,V,AM,TL,RS,'#c9b8e0'],borderWidth:3,borderColor:'#fff'}]
+  },
+  options:{plugins:{legend:{position:'bottom',labels:{padding:12,font:{size:12}}}}}
+});
+</script>
+</body>
+</html>
