@@ -110,7 +110,8 @@ export const authService = {
       saveSession(data);
       return data.user;
     } catch (error) {
-      throw new Error(getErrorMessage(error, 'Unable to create account.'));
+      const msg = getErrorMessage(error, 'Unable to create account.');
+      throw new Error(msg, { cause: error });
     }
   },
 
@@ -120,7 +121,8 @@ export const authService = {
       saveSession(data);
       return data.user;
     } catch (error) {
-      throw new Error(getErrorMessage(error, 'Invalid email or password.'));
+      const msg = getErrorMessage(error, 'Invalid email or password.');
+      throw new Error(msg, { cause: error });
     }
   },
 
@@ -142,7 +144,8 @@ export const authService = {
       localStorage.setItem(USER_KEY, JSON.stringify(data));
       return data;
     } catch (error) {
-      throw new Error(getErrorMessage(error, 'Unable to load user profile.'));
+      const msg = getErrorMessage(error, 'Unable to load user profile.');
+      throw new Error(msg, { cause: error });
     }
   },
 

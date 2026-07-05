@@ -1,4 +1,4 @@
-import './LandingPage.css'
+import './LandingPage.css';
 
 const stats = [
   { value: '10K+', label: 'Businesses' },
