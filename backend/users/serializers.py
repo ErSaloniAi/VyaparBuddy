@@ -7,7 +7,10 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
+from .models import BusinessProfile
+
 User = get_user_model()
+
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -37,5 +40,11 @@ class RegisterSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ("id", "email", "full_name", "business_name", "date_joined")
+        fields = ("id", "email", "full_name", "business_name", "created_at")
         read_only_fields = fields
+
+class BusinessProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BusinessProfile
+        fields = "__all__"
+        read_only_fields = ["id", "business_id", "created_at", "updated_at"]

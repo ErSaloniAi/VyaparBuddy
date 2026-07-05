@@ -1,5 +1,9 @@
-from django.urls import path
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from .views import BusinessProfileViewSet
 
+router = DefaultRouter()
+router.register("business", BusinessProfileViewSet)
 from .views import CustomTokenRefreshView, LoginView, LogoutView, MeView, RegisterView
 
 urlpatterns = [
@@ -8,4 +12,5 @@ urlpatterns = [
     path("token/refresh/", CustomTokenRefreshView.as_view(), name="token_refresh"),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("me/", MeView.as_view(), name="me"),
+    path("", include(router.urls)),
 ]

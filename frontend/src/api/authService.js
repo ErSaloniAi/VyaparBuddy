@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
+
 const ACCESS_TOKEN_KEY = 'vyaparbuddy_access_token';
 const REFRESH_TOKEN_KEY = 'vyaparbuddy_refresh_token';
 const USER_KEY = 'vyaparbuddy_user';
@@ -65,29 +66,42 @@ api.interceptors.response.use(
 );
 
 function getErrorMessage(error, fallback) {
-  const data = error.response?.data;
+  const data = error?.response?.data;
 
-  if (!data) {
-    return fallback;
+  if (!data) return fallback;
+
+  // DRF commonly returns: { detail: "..." }
+  if (typeof data.detail === 'string') return data.detail;
+
+  // Or field errors: { field: ["msg1", "msg2"] }
+  // Or non_field_errors: ["msg"]
+  const takeFirstMessage = (value) => {
+    if (typeof value === 'string') return value;
+    if (Array.isArray(value)) return value.find(v => typeof v === 'string') ?? value[0];
+    if (value && typeof value === 'object') {
+      const nestedKeys = Object.keys(value);
+      for (const k of nestedKeys) {
+        const nestedMsg = takeFirstMessage(value[k]);
+        if (typeof nestedMsg === 'string') return nestedMsg;
+      }
+    }
+    return undefined;
+  };
+
+  // Prefer common keys first
+  if (data.non_field_errors) {
+    const msg = takeFirstMessage(data.non_field_errors);
+    if (typeof msg === 'string') return msg;
   }
 
-  if (typeof data.detail === 'string') {
-    return data.detail;
-  }
-
-  const firstField = Object.keys(data)[0];
-  const firstValue = data[firstField];
-
-  if (Array.isArray(firstValue)) {
-    return firstValue[0];
-  }
-
-  if (typeof firstValue === 'string') {
-    return firstValue;
-  }
+  // Generic: first key message
+  const firstKey = Object.keys(data)[0];
+  const msg = takeFirstMessage(data[firstKey]);
+  if (typeof msg === 'string') return msg;
 
   return fallback;
 }
+
 
 export const authService = {
   async register(payload) {

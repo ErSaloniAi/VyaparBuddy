@@ -7,7 +7,9 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-
+from rest_framework import viewsets
+from .models import BusinessProfile
+from .serializers import BusinessProfileSerializer
 from .serializers import RegisterSerializer, UserSerializer
 from .throttles import LoginRateThrottle, RegisterRateThrottle, TokenRefreshRateThrottle
 
@@ -24,6 +26,13 @@ class RegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+
+        # Automatically create a BusinessProfile for the new user
+        BusinessProfile.objects.create(
+            user=user,
+            name=user.business_name,
+            owner_name=user.full_name,
+        )
 
         refresh = RefreshToken.for_user(user)
         return Response(
@@ -81,3 +90,7 @@ class MeView(generics.RetrieveAPIView):
 
     def get_object(self):
         return self.request.user
+    
+class BusinessProfileViewSet(viewsets.ModelViewSet):
+    queryset = BusinessProfile.objects.all()
+    serializer_class = BusinessProfileSerializer
