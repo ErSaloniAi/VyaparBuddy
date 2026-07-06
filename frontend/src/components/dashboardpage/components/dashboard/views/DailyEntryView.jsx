@@ -3,8 +3,35 @@ import { fmtINR } from "../../../utils/format";
 
 /* Daily Entry — tabs (Sales / Expenses / Fixed Expenses) instead of one long
    scroll, matching the "hide advanced details behind expandable sections" goal. */
-export default function DailyEntryView({ todayStr, todaySales, todayExp, todayRevenue, todayOrders, avgBill, todayExpAmt, pendingAmt, fixedExpenses, updateFixed, onOpenModal, onRemove }) {
-  const [activeTab, setActiveTab] = useState(0);
+export default function DailyEntryView({
+  todayStr,
+  todaySales,
+  todayExp,
+  todayRevenue,
+  todayOrders,
+  avgBill,
+  todayExpAmt,
+  pendingAmt,
+  fixedExpenses,
+  updateFixed,
+  onOpenModal,
+  onRemove,
+}) {
+  const [activeTab, setActiveTab] = useState(0)
+
+  const safeTodaySales = Array.isArray(todaySales) ? todaySales : []
+  const safeTodayExp = Array.isArray(todayExp) ? todayExp : []
+  const safeFixedExpenses = fixedExpenses && typeof fixedExpenses === 'object' ? fixedExpenses : {}
+  const safePendingAmt = typeof pendingAmt === 'number' ? pendingAmt : Number(pendingAmt || 0)
+  const safeTodayRevenue = typeof todayRevenue === 'number' ? todayRevenue : Number(todayRevenue || 0)
+  const safeTodayOrders = typeof todayOrders === 'number' ? todayOrders : Number(todayOrders || 0)
+  const safeAvgBill = typeof avgBill === 'number' ? avgBill : Number(avgBill || 0)
+  const safeTodayExpAmt = typeof todayExpAmt === 'number' ? todayExpAmt : Number(todayExpAmt || 0)
+
+  const safeOnOpenModal = typeof onOpenModal === 'function' ? onOpenModal : () => {}
+  const safeUpdateFixed = typeof updateFixed === 'function' ? updateFixed : () => {}
+  const safeOnRemove = typeof onRemove === 'function' ? onRemove : () => {}
+
 
   return (
     <>
@@ -12,16 +39,19 @@ export default function DailyEntryView({ todayStr, todaySales, todayExp, todayRe
       <div className="section-header">
         <div className="section-title">Daily Entry</div>
         <div style={{ display: "flex", gap: 10 }}>
-          <button className="btn btn-secondary btn-sm" onClick={() => onOpenModal("addExpense")}>+ Expense</button>
-          <button className="btn btn-primary btn-sm" onClick={() => onOpenModal("quickSale")}>+ Sale</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => safeOnOpenModal("addExpense")}>+ Expense</button>
+            <button className="btn btn-primary btn-sm" onClick={() => safeOnOpenModal("quickSale")}>+ Sale</button>
+
         </div>
       </div>
 
-      {pendingAmt > 0 && (
+      {safePendingAmt > 0 && (
         <div className="alert-banner warn">
+
           <span className="ab-icon">⚠️</span>
           <div className="ab-text">
-            <b>Pending Collections: {fmtINR(pendingAmt)}</b>
+            <b>Pending Collections: {fmtINR(safePendingAmt)}</b>
+
             <p>You have outstanding receivables. Go to Payments to follow up.</p>
           </div>
         </div>
@@ -39,17 +69,20 @@ export default function DailyEntryView({ todayStr, todaySales, todayExp, todayRe
         <div className="panel">
           <div className="panel-head">
             <div className="panel-title">Sales — {todayStr}</div>
-            <button className="btn btn-primary btn-sm" onClick={() => onOpenModal("quickSale")}>+ Add Sale</button>
+            <button className="btn btn-primary btn-sm" onClick={() => safeOnOpenModal("quickSale")}>+ Add Sale</button>
+
           </div>
           <div className="panel-sub">
-            Revenue: <b>{fmtINR(todayRevenue)}</b> · Orders: <b>{todayOrders}</b> · Avg bill: <b>{fmtINR(avgBill)}</b>
+            Revenue: <b>{fmtINR(safeTodayRevenue)}</b> · Orders: <b>{safeTodayOrders}</b> · Avg bill: <b>{fmtINR(safeAvgBill)}</b>
           </div>
-          {todaySales.length === 0 ? (
+          {safeTodaySales.length === 0 ? (
+
             <div className="empty-state">
               <div className="empty-icon">🛍️</div>
               <div className="empty-title">No sales recorded today</div>
               <div className="empty-sub">Click "Add Sale" to record your first transaction.</div>
-              <button className="btn btn-primary" onClick={() => onOpenModal("quickSale")}>+ Record First Sale</button>
+              <button className="btn btn-primary" onClick={() => safeOnOpenModal("quickSale")}>+ Record First Sale</button>
+
             </div>
           ) : (
             <div style={{ overflowX: "auto" }}>
@@ -58,7 +91,8 @@ export default function DailyEntryView({ todayStr, todaySales, todayExp, todayRe
                   <tr><th>Product</th><th>Category</th><th>Qty</th><th>Selling ₹</th><th>Cost ₹</th><th>Revenue</th><th>Profit</th><th>Customer</th><th>Mode</th><th></th></tr>
                 </thead>
                 <tbody>
-                  {todaySales.map((s) => (
+                  {safeTodaySales.map((s) => (
+
                     <tr key={s.id}>
                       <td className="td-bold">{s.product}</td>
                       <td><span className="badge badge-info">{s.category}</span></td>
@@ -71,7 +105,7 @@ export default function DailyEntryView({ todayStr, todaySales, todayExp, todayRe
                       </td>
                       <td>{s.customer || "Walk-in"}</td>
                       <td><span className="badge badge-neutral">{s.payMode}</span></td>
-                      <td><button className="btn btn-danger btn-sm" onClick={() => onRemove("sales", s.id)} aria-label={`Delete sale of ${s.product}`}>✕</button></td>
+                      <td><button className="btn btn-danger btn-sm" onClick={() => safeOnRemove("sales", s.id)} aria-label={`Delete sale of ${s.product}`}>✕</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -85,10 +119,13 @@ export default function DailyEntryView({ todayStr, todaySales, todayExp, todayRe
         <div className="panel">
           <div className="panel-head">
             <div className="panel-title">Expenses — {todayStr}</div>
-            <button className="btn btn-secondary btn-sm" onClick={() => onOpenModal("addExpense")}>+ Add Expense</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => safeOnOpenModal("addExpense")}>+ Add Expense</button>
+
           </div>
-          <div className="panel-sub">Total today: <b style={{ color: "var(--rose)" }}>{fmtINR(todayExpAmt)}</b></div>
-          {todayExp.length === 0 ? (
+          <div className="panel-sub">Total today: <b style={{ color: "var(--rose)" }}>{fmtINR(safeTodayExpAmt)}</b></div>
+
+          {safeTodayExp.length === 0 ? (
+
             <div className="empty-state">
               <div className="empty-icon">💸</div>
               <div className="empty-title">No expenses recorded today</div>
@@ -98,13 +135,15 @@ export default function DailyEntryView({ todayStr, todaySales, todayExp, todayRe
             <table className="vb-table">
               <thead><tr><th>Category</th><th>Amount</th><th>Description</th><th>Payment Mode</th><th></th></tr></thead>
               <tbody>
-                {todayExp.map((e) => (
+                {safeTodayExp.map((e) => (
+
                   <tr key={e.id}>
                     <td><span className="badge badge-warn">{e.category}</span></td>
                     <td className="delta-down td-bold">{fmtINR(e.amount)}</td>
                     <td style={{ color: "var(--muted)" }}>{e.description || "—"}</td>
                     <td>{e.payMode || "Cash"}</td>
-                    <td><button className="btn btn-danger btn-sm" onClick={() => onRemove("expenses", e.id)} aria-label="Delete expense">✕</button></td>
+                    <td><button className="btn btn-danger btn-sm" onClick={() => safeOnRemove("expenses", e.id)} aria-label="Delete expense">✕</button></td>
+
                   </tr>
                 ))}
               </tbody>
@@ -120,18 +159,19 @@ export default function DailyEntryView({ todayStr, todaySales, todayExp, todayRe
           <div className="form-row" style={{ marginBottom: 14 }}>
             <div className="form-group">
               <label className="form-label">Shop Rent (Monthly) <span className="required">*</span></label>
-              <input className="form-input" type="number" placeholder="e.g. 80000" value={fixedExpenses.rent || ""} onChange={(e) => updateFixed({ rent: e.target.value })} />
+              <input className="form-input" type="number" placeholder="e.g. 80000" value={safeFixedExpenses.rent || ""} onChange={(e) => safeUpdateFixed({ rent: e.target.value })} />
+
               <div className="form-hint">Your monthly shop/office rent amount</div>
             </div>
             <div className="form-group">
               <label className="form-label">Total Salary Payout (Monthly) <span className="required">*</span></label>
-              <input className="form-input" type="number" placeholder="e.g. 120000" value={fixedExpenses.salary || ""} onChange={(e) => updateFixed({ salary: e.target.value })} />
+              <input className="form-input" type="number" placeholder="e.g. 120000" value={safeFixedExpenses.salary || ""} onChange={(e) => safeUpdateFixed({ salary: e.target.value })} />
               <div className="form-hint">Total wages paid to all staff this month</div>
             </div>
           </div>
           <div style={{ padding: "14px 16px", background: "var(--paper)", borderRadius: 10, fontSize: 13 }}>
             Total fixed overhead this month:{" "}
-            <b style={{ color: "var(--rose)" }}>{fmtINR(Number(fixedExpenses.rent || 0) + Number(fixedExpenses.salary || 0))}</b>
+            <b style={{ color: "var(--rose)" }}>{fmtINR(Number(safeFixedExpenses.rent || 0) + Number(safeFixedExpenses.salary || 0))}</b>
           </div>
         </div>
       )}

@@ -3,6 +3,7 @@ import "./dashboardpage.css";
 import { ToastProvider } from "../../dashboardpage/context/ToastContext";
 import useVyaparData from "../../dashboardpage/hooks/useVyaparDataImpl.real.js";
 
+
 import Sidebar from "../../dashboardpage/components/dashboard/Sidebar";
 import DashboardHeader from "../../dashboardpage/components/dashboard/DashboardHeader";
 import ModalHost from "../../dashboardpage/components/dashboard/ModalHost";
@@ -78,19 +79,20 @@ function DashboardPageInner() {
           {view === "daily" && (
             <DailyEntryView
               todayStr={kpis.todayStr}
-              todaySales={kpis.todaySales}
-              todayExp={kpis.todayExp}
-              todayRevenue={kpis.todayRevenue}
-              todayOrders={kpis.todayOrders}
-              avgBill={kpis.avgBill}
-              todayExpAmt={kpis.todayExpAmt}
-              pendingAmt={kpis.pendingAmt}
-              fixedExpenses={data.fixedExpenses}
-              updateFixed={updateFixed}
-              onOpenModal={setModal}
-              onRemove={remove}
+              todaySales={kpis.todaySales ?? []}
+              todayExp={kpis.todayExp ?? []}
+              todayRevenue={kpis.todayRevenue ?? 0}
+              todayOrders={kpis.todayOrders ?? 0}
+              avgBill={kpis.avgBill ?? 0}
+              todayExpAmt={kpis.todayExpAmt ?? 0}
+              pendingAmt={kpis.pendingAmt ?? 0}
+              fixedExpenses={data.fixedExpenses ?? {}}
+              updateFixed={updateFixed ?? (() => {})}
+              onOpenModal={setModal ?? (() => {})}
+              onRemove={remove ?? (() => {})}
             />
           )}
+
 
           {view === "stock" && (
             <InventoryView products={data.products} onOpenModal={setModal} onRemove={remove} />
