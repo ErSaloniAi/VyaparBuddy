@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authService } from '../api/authService';
+import { setupStatusService } from '../services/setupStatusService';
 import './AuthPage.css';
 
 function LoginPage() {
@@ -22,11 +23,19 @@ function LoginPage() {
     setLoading(true);
 
     try {
-      await authService.login({
+      const user = await authService.login({
         email: form.email.trim().toLowerCase(),
         password: form.password,
       });
-      navigate('/dashboard', { replace: true });
+      // Check if onboarding draft exists (incomplete onboarding)
+      const status = setupStatusService.getSetupStatus();
+      if (status.setupCompleted) {
+        navigate('/dashboard', { replace: true });
+      } else if (!status.businessInfoCompleted) {
+        navigate('/onboarding', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } catch (err) {
       setError(err.message);
     } finally {

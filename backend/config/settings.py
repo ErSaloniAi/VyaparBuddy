@@ -46,10 +46,16 @@ INSTALLED_APPS = [
 
     # Local apps
     "users",
-    "sales",
-    "inventory",
-    "reports",
-    "ai_engine",
+    
+    'products',
+    'customers',
+    'suppliers',
+    'transactions',
+    'dashboard',
+    'reports',
+    'ai_engine',
+    'audit',
+    
 ]
 
 MIDDLEWARE = [
@@ -115,9 +121,12 @@ USE_TZ = True
 
 # --- CORS (env-driven, no wildcard) --------------------------------------------
 
-CORS_ALLOWED_ORIGINS = [
-    o.strip() for o in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()
-]
+if DEBUG:
+    CORS_ALLOW_ALL_ORIGINS = True  # any localhost port works during development
+else:
+    CORS_ALLOWED_ORIGINS = [
+        o.strip() for o in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()
+    ]
 CORS_ALLOW_CREDENTIALS = True
 
 # --- DRF + JWT + throttling -----------------------------------------------------

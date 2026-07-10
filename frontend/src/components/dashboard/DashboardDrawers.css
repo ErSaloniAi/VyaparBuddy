@@ -1,0 +1,226 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   VyaparBuddy — Dashboard Slide Drawer Styles
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.db-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.db-drawer {
+  width: min(100%, 460px);
+  height: 100vh;
+  background: #0F1123;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -10px 0 40px rgba(0, 0, 0, 0.5);
+}
+
+.db-drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.01);
+}
+
+.db-drawer-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.db-drawer-icon {
+  font-size: 24px;
+}
+
+.db-drawer h3 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: #FFF;
+  margin: 0;
+}
+
+.db-drawer-close {
+  background: none;
+  border: none;
+  color: #64748B;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  transition: color 0.15s ease;
+}
+
+.db-drawer-close:hover {
+  color: #FFF;
+}
+
+.db-drawer-form {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.db-drawer-fields {
+  flex-grow: 1;
+  padding: 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.db-drawer-footer {
+  padding: 20px 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.01);
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.db-drawer-footer .ob-btn {
+  padding: 10px 20px;
+  font-size: 13px;
+}
+
+/* Animations */
+@keyframes ob-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-right {
+  animation: ob-slide-in-right 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ─── Wide Drawer Layout & Item Grids ───────────────────────────────────── */
+
+.db-drawer--wide {
+  width: min(100%, 800px) !important;
+}
+
+.db-form-row {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+.db-items-section {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 8px;
+}
+
+.db-items-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.db-items-section-header h4 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 0;
+}
+
+.db-add-item-btn {
+  background: rgba(139, 92, 246, 0.1);
+  border: 1px dashed rgba(139, 92, 246, 0.4);
+  color: #A78BFA;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.db-add-item-btn:hover {
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgba(139, 92, 246, 0.7);
+  color: #C4B5FD;
+}
+
+.db-items-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.db-item-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.db-item-row-del {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #F87171;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.db-item-row-del:hover {
+  background: rgba(239, 68, 68, 0.3);
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #FFA1A1;
+}
+
+.db-totals-box {
+  background: rgba(6, 214, 160, 0.05);
+  border: 1px solid rgba(6, 214, 160, 0.18);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-top: 14px;
+}
+
+.db-totals-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.db-totals-line span {
+  font-size: 13px;
+  color: #94A3B8;
+  font-weight: 500;
+}
+
+.db-totals-line strong {
+  font-family: 'Outfit', sans-serif;
+  font-size: 20px;
+  color: #06D6A0;
+  font-weight: 800;
+}
+

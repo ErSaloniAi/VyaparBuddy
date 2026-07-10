@@ -92,5 +92,20 @@ class MeView(generics.RetrieveAPIView):
         return self.request.user
     
 class BusinessProfileViewSet(viewsets.ModelViewSet):
-    queryset = BusinessProfile.objects.all()
     serializer_class = BusinessProfileSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return BusinessProfile.objects.filter(user=self.request.user)
+
+    def get_object(self):
+        if self.kwargs.get("pk") == "me":
+            profile, _ = BusinessProfile.objects.get_or_create(
+                user=self.request.user,
+                defaults={
+                    "name": self.request.user.business_name,
+                    "owner_name": self.request.user.full_name
+                }
+            )
+            return profile
+        return super().get_object()

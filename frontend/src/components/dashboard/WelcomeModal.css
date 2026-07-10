@@ -1,0 +1,284 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   VyaparBuddy — Dashboard Welcome Modal Styles
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.ob-welcome-modal-overlay {
+  z-index: 200 !important; /* Above any other overlays */
+}
+
+.ob-welcome-modal {
+  width: min(100%, 720px) !important;
+  padding: 0 !important;
+  background: #0F1123 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6) !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ob-welcome-modal__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.ob-welcome-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: #FFF;
+}
+
+.ob-welcome-brand span {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #8B5CF6, #06D6A0);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: #FFF;
+}
+
+.ob-welcome-modal__close {
+  background: none;
+  border: none;
+  color: #64748B;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  transition: color 0.15s ease;
+}
+
+.ob-welcome-modal__close:hover {
+  color: #FFF;
+}
+
+.ob-welcome-modal__body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-height: 75vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* ─── AI Banner ───────────────────────────────────────────────────────────── */
+
+.ob-welcome-ai-banner {
+  display: flex;
+  gap: 16px;
+  padding: 16px 20px;
+  background: rgba(139, 92, 246, 0.06);
+  border: 1px solid rgba(139, 92, 246, 0.15);
+  border-radius: 12px;
+  align-items: center;
+  text-align: left;
+}
+
+.ob-welcome-ai-avatar {
+  font-size: 32px;
+  width: 48px;
+  height: 48px;
+  background: rgba(139, 92, 246, 0.15);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ob-welcome-ai-text h4 {
+  font-size: 15px;
+  font-weight: 800;
+  color: #FFF;
+  margin: 0 0 4px 0;
+}
+
+.ob-welcome-ai-text p {
+  font-size: 12px;
+  color: #94A3B8;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ─── Grid Columns ────────────────────────────────────────────────────────── */
+
+.ob-welcome-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+}
+
+.ob-welcome-sec-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Quick Actions Cards */
+.ob-welcome-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.ob-welcome-action-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 18px 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ob-welcome-action-card:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  transform: translateY(-2px);
+}
+
+.ob-welcome-action-icon {
+  font-size: 24px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.ob-welcome-action-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #E2E8F0;
+}
+
+/* Highlight AI Action Card */
+.ob-welcome-action-card--ai {
+  border-color: rgba(6, 214, 160, 0.25) !important;
+  background: rgba(6, 214, 160, 0.04) !important;
+}
+
+.ob-welcome-action-card--ai:hover {
+  background: rgba(6, 214, 160, 0.08) !important;
+  box-shadow: 0 4px 15px rgba(6, 214, 160, 0.08);
+}
+
+.ob-welcome-action-card--ai .ob-welcome-action-label {
+  color: #06D6A0;
+}
+
+/* Setup Checklist */
+.ob-welcome-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ob-checklist-pending-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: rgba(245, 158, 11, 0.15);
+  color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.ob-checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+.ob-checklist-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.ob-checklist-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  font-size: 8px;
+  color: #64748B;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.ob-checklist-item--completed {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.ob-checklist-item--completed .ob-checklist-checkbox {
+  background: rgba(6, 214, 160, 0.1);
+  border-color: #06D6A0;
+  color: #06D6A0;
+}
+
+.ob-checklist-item--completed .ob-checklist-label {
+  text-decoration: line-through;
+  color: #64748B;
+}
+
+.ob-checklist-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #E2E8F0;
+  flex-grow: 1;
+}
+
+.ob-checklist-action-arrow {
+  font-size: 14px;
+  color: #64748B;
+  font-weight: 700;
+}
+
+/* ─── Footer ───────────────────────────────────────────────────────────────── */
+
+.ob-welcome-modal__footer {
+  display: flex;
+  justify-content: center;
+  padding: 16px 24px;
+  background: rgba(255, 255, 255, 0.01);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.ob-welcome-modal__footer .ob-btn {
+  width: 100%;
+}
+
+/* ─── Responsive ───────────────────────────────────────────────────────────── */
+
+@media (max-width: 680px) {
+  .ob-welcome-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}

@@ -1,18 +1,16 @@
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import HomePage from './components/HomePage'
-import DashboardPage from './components/DashboardPage'
 import LoginPage from './components/LoginPage'
 import RegisterPage from './components/RegisterPage'
-import { authService } from './api/authService'
+import OnboardingPage from './components/onboarding/OnboardingPage'
+import ImportPage from './components/onboarding/ImportPage'
+import BuildBusinessPage from './components/onboarding/manual/BuildBusinessPage'
+import PreferencesPage from './components/onboarding/preferences/PreferencesPage'
+import CongratulationsPage from './components/onboarding/congratulations/CongratulationsPage'
+import DashboardPage from './components/dashboard/DashboardPage'
+import SmartRouteGuard from './components/onboarding/SmartRouteGuard'
 import './App.css'
 
-function ProtectedRoute({ children }) {
-  if (!authService.isAuthenticated()) {
-    return <Navigate to="/login" replace />
-  }
-
-  return children
-}
 
 function App() {
   const navigate = useNavigate()
@@ -32,11 +30,51 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route
+          path="/onboarding"
+          element={
+            <SmartRouteGuard type="onboarding">
+              <OnboardingPage />
+            </SmartRouteGuard>
+          }
+        />
+        <Route
+          path="/onboarding/import"
+          element={
+            <SmartRouteGuard type="onboarding">
+              <ImportPage />
+            </SmartRouteGuard>
+          }
+        />
+        <Route
+          path="/onboarding/build"
+          element={
+            <SmartRouteGuard type="onboarding">
+              <BuildBusinessPage />
+            </SmartRouteGuard>
+          }
+        />
+        <Route
+          path="/onboarding/preferences"
+          element={
+            <SmartRouteGuard type="onboarding">
+              <PreferencesPage />
+            </SmartRouteGuard>
+          }
+        />
+        <Route
+          path="/onboarding/complete"
+          element={
+            <SmartRouteGuard type="onboarding">
+              <CongratulationsPage />
+            </SmartRouteGuard>
+          }
+        />
+        <Route
           path="/dashboard"
           element={
-            <ProtectedRoute>
+            <SmartRouteGuard type="dashboard">
               <DashboardPage />
-            </ProtectedRoute>
+            </SmartRouteGuard>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

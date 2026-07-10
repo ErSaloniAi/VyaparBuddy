@@ -3,7 +3,7 @@ from rest_framework.routers import DefaultRouter
 from .views import BusinessProfileViewSet
 
 router = DefaultRouter()
-router.register("business", BusinessProfileViewSet)
+router.register("business", BusinessProfileViewSet, basename="business")
 from .views import CustomTokenRefreshView, LoginView, LogoutView, MeView, RegisterView
 
 urlpatterns = [

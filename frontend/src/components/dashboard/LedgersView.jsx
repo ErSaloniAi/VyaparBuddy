@@ -1,0 +1,278 @@
+import React, { useState, useEffect } from 'react';
+import { manualDataService } from '../../services/manualDataService';
+import { dashboardService } from '../../services/dashboardService';
+
+export default function LedgersView({ tab, onAddClick, showToast }) {
+  const [records, setRecords] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const isSales = tab === 'sales';
+  const isPurchases = tab === 'purchases';
+  const isProducts = tab === 'products';
+  const isCustomers = tab === 'customers';
+  const isSuppliers = tab === 'suppliers';
+  const isExpenses = tab === 'expenses';
+
+  const loadData = () => {
+    if (isProducts || isCustomers || isSuppliers || isExpenses) {
+      setRecords(manualDataService.getRecords(tab));
+    } else {
+      // Sales/Purchases transactions
+      const entries = dashboardService.getTodayEntries();
+      setRecords(entries.filter((e) => e.type === (isSales ? 'sale' : 'purchase')));
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [tab]);
+
+  const handleDelete = (id) => {
+    if (window.confirm('Are you sure you want to delete this record?')) {
+      if (isProducts || isCustomers || isSuppliers || isExpenses) {
+        manualDataService.deleteRecord(tab, id);
+      } else {
+        dashboardService.deleteEntry(id);
+      }
+      showToast('Record deleted successfully.');
+      loadData();
+    }
+  };
+
+  const filteredRecords = records.filter((rec) => {
+    const term = searchTerm.toLowerCase();
+    if (isProducts) {
+      return (
+        rec.product_name?.toLowerCase().includes(term) ||
+        rec.sku?.toLowerCase().includes(term) ||
+        rec.category?.toLowerCase().includes(term)
+      );
+    }
+    if (isCustomers) {
+      return (
+        rec.customer_name?.toLowerCase().includes(term) ||
+        rec.phone?.toLowerCase().includes(term) ||
+        rec.email?.toLowerCase().includes(term)
+      );
+    }
+    if (isSuppliers) {
+      return (
+        rec.supplier_name?.toLowerCase().includes(term) ||
+        rec.phone?.toLowerCase().includes(term)
+      );
+    }
+    if (isExpenses) {
+      return (
+        rec.category?.toLowerCase().includes(term) ||
+        rec.notes?.toLowerCase().includes(term)
+      );
+    }
+    // Sales/Purchases entries
+    return rec.description?.toLowerCase().includes(term);
+  });
+
+  const getTitle = () => {
+    if (isSales) return 'Sales Ledger';
+    if (isPurchases) return 'Purchases Ledger';
+    if (isProducts) return 'Product Catalog';
+    if (isCustomers) return 'Customers Directory';
+    if (isSuppliers) return 'Suppliers Directory';
+    if (isExpenses) return 'Expenses Log';
+    return 'Ledger';
+  };
+
+  return (
+    <div className="dp-ledger-view">
+      <div className="dp-ledger-header">
+        <div>
+          <h2 className="dp-ledger-title">{getTitle()}</h2>
+          <p className="dp-ledger-subtitle">
+            Manage your details, view entries, search, and delete records instantly.
+          </p>
+        </div>
+        <button
+          className="ob-btn ob-btn--primary"
+          onClick={() => onAddClick(
+            isSales ? 'sale' :
+            isPurchases ? 'purchase' :
+            isProducts ? 'product' :
+            isCustomers ? 'customer' :
+            isSuppliers ? 'supplier' : 'expense'
+          )}
+        >
+          + Add New {
+            isSales ? 'Sale Invoice' :
+            isPurchases ? 'Purchase' :
+            isProducts ? 'Product' :
+            isCustomers ? 'Customer' :
+            isSuppliers ? 'Supplier' : 'Expense'
+          }
+        </button>
+      </div>
+
+      {/* Search Bar */}
+      <div className="dp-ledger-actions-bar">
+        <div className="dp-ledger-search">
+          <span>🔍</span>
+          <input
+            type="text"
+            placeholder="Search records..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* Data Table */}
+      <div className="dp-bi-table-card">
+        <div className="dp-bi-table-wrapper">
+          <table className="dp-bi-table">
+            <thead>
+              {isProducts && (
+                <tr>
+                  <th>Product Name</th>
+                  <th>SKU</th>
+                  <th>Category</th>
+                  <th>Cost Price</th>
+                  <th>Selling Price</th>
+                  <th>Stock Qty</th>
+                  <th>Min Stock</th>
+                  <th>Actions</th>
+                </tr>
+              )}
+              {isCustomers && (
+                <tr>
+                  <th>Customer Name</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th>City</th>
+                  <th>GSTIN</th>
+                  <th>Outstanding Dues</th>
+                  <th>Actions</th>
+                </tr>
+              )}
+              {isSuppliers && (
+                <tr>
+                  <th>Supplier Name</th>
+                  <th>Phone</th>
+                  <th>City</th>
+                  <th>GSTIN</th>
+                  <th>Outstanding Payable</th>
+                  <th>Actions</th>
+                </tr>
+              )}
+              {isExpenses && (
+                <tr>
+                  <th>Category</th>
+                  <th>Voucher #</th>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Payment Mode</th>
+                  <th>Cost Type</th>
+                  <th>Notes</th>
+                  <th>Actions</th>
+                </tr>
+              )}
+              {(isSales || isPurchases) && (
+                <tr>
+                  <th>Description</th>
+                  <th>Amount</th>
+                  <th>Time Recorded</th>
+                  <th>Actions</th>
+                </tr>
+              )}
+            </thead>
+            <tbody>
+              {filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan="8" className="text-center py-6 text-slate-500">
+                    No matching records in this catalog yet. Click the Add button to record one.
+                  </td>
+                </tr>
+              ) : (
+                filteredRecords.map((rec) => (
+                  <tr key={rec.id}>
+                    {isProducts && (
+                      <>
+                        <td><strong>{rec.product_name}</strong></td>
+                        <td>{rec.sku}</td>
+                        <td>{rec.category || 'General'}</td>
+                        <td>₹{rec.cost_price || '0.00'}</td>
+                        <td>₹{rec.selling_price}</td>
+                        <td>
+                          <span className={`font-semibold ${parseFloat(rec.stock_quantity) <= parseFloat(rec.min_stock) ? 'text-red-400' : 'text-emerald-400'}`}>
+                            {rec.stock_quantity || 0} {rec.unit || 'pcs'}
+                          </span>
+                        </td>
+                        <td>{rec.min_stock || 5}</td>
+                      </>
+                    )}
+                    {isCustomers && (
+                      <>
+                        <td><strong>{rec.customer_name}</strong></td>
+                        <td>{rec.phone || '—'}</td>
+                        <td>{rec.email || '—'}</td>
+                        <td>{rec.city || '—'}</td>
+                        <td>{rec.gstin || '—'}</td>
+                        <td><span className="text-red-400 font-semibold">₹{rec.opening_balance || 0}</span></td>
+                      </>
+                    )}
+                    {isSuppliers && (
+                      <>
+                        <td><strong>{rec.supplier_name}</strong></td>
+                        <td>{rec.phone || '—'}</td>
+                        <td>{rec.city || '—'}</td>
+                        <td>{rec.gstin || '—'}</td>
+                        <td><span className="text-red-400 font-semibold">₹{rec.opening_balance || 0}</span></td>
+                      </>
+                    )}
+                    {isExpenses && (
+                      <>
+                        <td><strong>{rec.category}</strong></td>
+                        <td>{rec.voucher_number || '—'}</td>
+                        <td>{rec.date || '—'}</td>
+                        <td><span className="text-red-400 font-semibold">₹{rec.amount}</span></td>
+                        <td>{rec.payment_mode?.toUpperCase()}</td>
+                        <td>{rec.type === 'fixed' ? 'Fixed' : 'Variable'}</td>
+                        <td>{rec.notes || '—'}</td>
+                      </>
+                    )}
+                    {(isSales || isPurchases) && (
+                      <>
+                        <td><strong>{rec.description}</strong></td>
+                        <td>
+                          <span className={`font-bold ${isSales ? 'text-emerald-400' : 'text-red-400'}`}>
+                            ₹{rec.amount.toLocaleString('en-IN')}
+                          </span>
+                        </td>
+                        <td>{rec.time}</td>
+                      </>
+                    )}
+                    <td>
+                      <div className="flex gap-2">
+                        {isCustomers && rec.opening_balance > 0 && (
+                          <button
+                            className="ob-btn ob-btn--ghost text-xs py-1 px-2"
+                            onClick={() => window.open(`https://wa.me/91${rec.phone}?text=Dear%20customer,%20your%20pending%20dues%20on%20VyaparBuddy%20are%20Rs.%20${rec.opening_balance}.%20Please%20settle%20soon.`)}
+                          >
+                            💬 Remind
+                          </button>
+                        )}
+                        <button
+                          className="ob-btn ob-btn--ghost text-xs text-red-400 py-1 px-2 hover:bg-red-500/20"
+                          onClick={() => handleDelete(rec.id)}
+                        >
+                          🗑️ Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

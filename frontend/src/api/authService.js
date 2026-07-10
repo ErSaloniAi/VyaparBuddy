@@ -2,29 +2,26 @@ import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
 
-const ACCESS_TOKEN_KEY = 'vyaparbuddy_access_token';
+const ACCESS_TOKEN_KEY  = 'vyaparbuddy_access_token';
 const REFRESH_TOKEN_KEY = 'vyaparbuddy_refresh_token';
-const USER_KEY = 'vyaparbuddy_user';
+const USER_KEY          = 'vyaparbuddy_user';
+
+// ── These endpoints are public — never retry or clear session on their 401s ──
+const PUBLIC_ENDPOINTS = ['/auth/login/', '/auth/register/', '/auth/token/refresh/', '/auth/logout/'];
+
+// ─── Axios instance ───────────────────────────────────────────────────────────
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
 });
 
+// ─── Session helpers ──────────────────────────────────────────────────────────
+
 function saveSession(data) {
-  if (data.access) {
-    localStorage.setItem(ACCESS_TOKEN_KEY, data.access);
-  }
-
-  if (data.refresh) {
-    localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh);
-  }
-
-  if (data.user) {
-    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-  }
+  if (data.access)  localStorage.setItem(ACCESS_TOKEN_KEY,  data.access);
+  if (data.refresh) localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh);
+  if (data.user)    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
 }
 
 function clearSession() {
@@ -33,85 +30,97 @@ function clearSession() {
   localStorage.removeItem(USER_KEY);
 }
 
+/**
+ * Clear ALL VyaparBuddy app state from localStorage.
+ * Called before registration so a new account always starts fresh.
+ */
+function clearAllAppState() {
+  clearSession();
+  const keysToRemove = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith('vyaparbuddy_')) keysToRemove.push(key);
+  }
+  keysToRemove.forEach((k) => localStorage.removeItem(k));
+}
+
+// ─── Request interceptor — attach Bearer token ────────────────────────────────
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(ACCESS_TOKEN_KEY);
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
+
+// ─── Response interceptor — handle 401 / token refresh ───────────────────────
 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const original = error.config;
+    const isPublic = PUBLIC_ENDPOINTS.some((u) => original?.url?.includes(u));
+
+    // Never retry public auth endpoints — wrong credentials ≠ expired token.
+    if (isPublic) return Promise.reject(error);
+
     const refresh = localStorage.getItem(REFRESH_TOKEN_KEY);
 
-    if (error.response?.status === 401 && refresh && !originalRequest._retry) {
-      originalRequest._retry = true;
-
+    if (error.response?.status === 401 && refresh && !original._retry) {
+      original._retry = true;
       try {
         const { data } = await axios.post(`${API_BASE_URL}/auth/token/refresh/`, { refresh });
         saveSession(data);
-        originalRequest.headers.Authorization = `Bearer ${data.access}`;
-        return api(originalRequest);
-      } catch (refreshError) {
+        original.headers.Authorization = `Bearer ${data.access}`;
+        return api(original);
+      } catch {
         clearSession();
-        return Promise.reject(refreshError);
+        return Promise.reject(error);
       }
     }
+
+    // 401 with no valid refresh — clear session silently
+    if (error.response?.status === 401) clearSession();
 
     return Promise.reject(error);
   }
 );
 
+// ─── Error message parser ─────────────────────────────────────────────────────
+
 function getErrorMessage(error, fallback) {
   const data = error?.response?.data;
-
   if (!data) return fallback;
-
-  // DRF commonly returns: { detail: "..." }
   if (typeof data.detail === 'string') return data.detail;
 
-  // Or field errors: { field: ["msg1", "msg2"] }
-  // Or non_field_errors: ["msg"]
-  const takeFirstMessage = (value) => {
-    if (typeof value === 'string') return value;
-    if (Array.isArray(value)) return value.find(v => typeof v === 'string') ?? value[0];
-    if (value && typeof value === 'object') {
-      const nestedKeys = Object.keys(value);
-      for (const k of nestedKeys) {
-        const nestedMsg = takeFirstMessage(value[k]);
-        if (typeof nestedMsg === 'string') return nestedMsg;
-      }
+  const pick = (v) => {
+    if (typeof v === 'string') return v;
+    if (Array.isArray(v)) return v.find((x) => typeof x === 'string') ?? String(v[0]);
+    if (v && typeof v === 'object') {
+      for (const k of Object.keys(v)) { const m = pick(v[k]); if (m) return m; }
     }
     return undefined;
   };
 
-  // Prefer common keys first
-  if (data.non_field_errors) {
-    const msg = takeFirstMessage(data.non_field_errors);
-    if (typeof msg === 'string') return msg;
-  }
-
-  // Generic: first key message
-  const firstKey = Object.keys(data)[0];
-  const msg = takeFirstMessage(data[firstKey]);
-  if (typeof msg === 'string') return msg;
-
+  if (data.non_field_errors) { const m = pick(data.non_field_errors); if (m) return m; }
+  const first = Object.keys(data)[0];
+  const m = pick(data[first]);
+  if (m) return m;
   return fallback;
 }
 
+// ─── Auth service ─────────────────────────────────────────────────────────────
 
 export const authService = {
+
   async register(payload) {
+    // Always wipe ALL previous app state so new account starts completely clean.
+    clearAllAppState();
     try {
       const { data } = await api.post('/auth/register/', payload);
       saveSession(data);
       return data.user;
     } catch (error) {
-      const msg = getErrorMessage(error, 'Unable to create account.');
-      throw new Error(msg, { cause: error });
+      throw new Error(getErrorMessage(error, 'Unable to create account. Please try again.'), { cause: error });
     }
   },
 
@@ -121,37 +130,26 @@ export const authService = {
       saveSession(data);
       return data.user;
     } catch (error) {
-      const msg = getErrorMessage(error, 'Invalid email or password.');
-      throw new Error(msg, { cause: error });
+      throw new Error(getErrorMessage(error, 'Invalid email or password.'), { cause: error });
     }
   },
 
-  async logout() {
+  logout() {
+    // Clear local session immediately — server invalidation is fire-and-forget.
     const refresh = localStorage.getItem(REFRESH_TOKEN_KEY);
-
-    try {
-      if (refresh) {
-        await api.post('/auth/logout/', { refresh });
-      }
-    } finally {
-      clearSession();
-    }
-  },
-
-  async getCurrentUser() {
-    try {
-      const { data } = await api.get('/auth/me/');
-      localStorage.setItem(USER_KEY, JSON.stringify(data));
-      return data;
-    } catch (error) {
-      const msg = getErrorMessage(error, 'Unable to load user profile.');
-      throw new Error(msg, { cause: error });
+    clearSession();
+    if (refresh) {
+      axios.post(`${API_BASE_URL}/auth/logout/`, { refresh }).catch(() => {});
     }
   },
 
   getStoredUser() {
-    const user = localStorage.getItem(USER_KEY);
-    return user ? JSON.parse(user) : null;
+    try {
+      const raw = localStorage.getItem(USER_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
   },
 
   isAuthenticated() {

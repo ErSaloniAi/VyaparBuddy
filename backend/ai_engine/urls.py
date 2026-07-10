@@ -1,11 +1,3 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-from .views import AIChatHistoryViewSet
+from django.urls import path
 
-router = DefaultRouter()
-
-router.register("chat-history", AIChatHistoryViewSet)
-
-urlpatterns = [
-    path("", include(router.urls)),
-]
+urlpatterns = []

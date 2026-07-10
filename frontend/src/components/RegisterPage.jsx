@@ -41,7 +41,7 @@ function RegisterPage() {
         password: form.password,
         confirm_password: form.confirm_password,
       });
-      navigate('/dashboard', { replace: true });
+      navigate('/onboarding', { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {

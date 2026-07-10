@@ -1,8 +1,3 @@
-from rest_framework import viewsets
-from .models import AIChatHistory
-from .serializers import AIChatHistorySerializer
+from django.shortcuts import render
 
-
-class AIChatHistoryViewSet(viewsets.ModelViewSet):
-    queryset = AIChatHistory.objects.all()
-    serializer_class = AIChatHistorySerializer
+# Create your views here.
