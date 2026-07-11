@@ -11,7 +11,7 @@ const PUBLIC_ENDPOINTS = ['/auth/login/', '/auth/register/', '/auth/token/refres
 
 // ─── Axios instance ───────────────────────────────────────────────────────────
 
-const api = axios.create({
+export const api = axios.create({
   baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 });

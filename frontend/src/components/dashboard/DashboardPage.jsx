@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { authService } from '../../api/authService';
 import { setupStatusService } from '../../services/setupStatusService';
 import { dashboardService } from '../../services/dashboardService';
+import { syncService } from '../../services/syncService';
 
 // Sub-components
 import TodayView from './TodayView';
@@ -69,7 +70,14 @@ export default function DashboardPage() {
     const bannerDismissed = localStorage.getItem('vyaparbuddy_setup_banner_dismissed') === 'true';
     setSetupBannerDismissed(bannerDismissed);
 
-    refreshData();
+    // Sync localStorage state with actual PostgreSQL backend on dashboard load
+    syncService.syncFromBackend().then((success) => {
+      if (!success && !authService.isAuthenticated()) {
+        navigate('/login', { replace: true });
+      } else {
+        refreshData();
+      }
+    });
   }, []);
 
   const refreshData = () => {

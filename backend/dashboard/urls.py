@@ -1,3 +1,6 @@
 from django.urls import path
+from .views import TodayKPIsView
 
-urlpatterns = []
+urlpatterns = [
+    path('kpis/', TodayKPIsView.as_view(), name='today-kpis'),
+]

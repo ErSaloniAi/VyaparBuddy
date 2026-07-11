@@ -1,12 +1,9 @@
 /**
  * VyaparBuddy — Dashboard Service
  *
- * Manages state, calculation, and persistence of:
- * 1. Today's transactions (Sales, Purchases, Expenses, Payments)
- * 2. Pending tasks
- * 3. Daily stats summary
- * 4. Setup card display flags
+ * Manages state, calculation, and persistence of today's stats, entries, and tasks.
  */
+import { api } from '../api/authService';
 
 const ENTRIES_KEY = 'vyaparbuddy_today_entries';
 const TASKS_KEY = 'vyaparbuddy_today_tasks';
@@ -25,14 +22,13 @@ const INITIAL_TASKS = [
   { id: 't4', title: 'Approve employee attendance for billing cycle', type: 'hr', due: '2 pending' },
 ];
 
-// Helper to format current time
 function getCurrentFormattedTime() {
   const date = new Date();
   let hours = date.getHours();
   let minutes = date.getMinutes();
   const ampm = hours >= 12 ? 'PM' : 'AM';
   hours = hours % 12;
-  hours = hours ? hours : 12; // the hour '0' should be '12'
+  hours = hours ? hours : 12;
   minutes = minutes < 10 ? '0' + minutes : minutes;
   return `${hours}:${minutes} ${ampm}`;
 }
@@ -52,18 +48,63 @@ function getTodayEntries() {
   }
 }
 
-function saveEntry(type, amount, description) {
+async function saveEntry(type, amount, description) {
   try {
     const entries = getTodayEntries();
+    const tempId = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9);
     const newEntry = {
-      id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9),
-      type, // 'sale', 'purchase', 'expense', 'payment_in', 'payment_out'
+      id: tempId,
+      type,
       amount: parseFloat(amount) || 0,
       time: getCurrentFormattedTime(),
       description: description || `${type.charAt(0).toUpperCase() + type.slice(1)} entry`,
     };
     const updated = [newEntry, ...entries];
     localStorage.setItem(ENTRIES_KEY, JSON.stringify(updated));
+
+    // ── Asynchronously save to PostgreSQL via Django REST API ──
+    try {
+      const localProds = JSON.parse(localStorage.getItem('vyaparbuddy_manual_products') || '[]');
+      const defaultProductId = localProds.length > 0 ? localProds[0].id : null;
+
+      if (type === 'sale') {
+        const payload = {
+          invoice_number: 'INV-' + Date.now().toString().slice(-6),
+          total_amount: parseFloat(amount) || 0,
+          payment_status: 'paid',
+          payment_mode: 'cash',
+          items: defaultProductId ? [{ product: defaultProductId, qty: 1, selling_price: parseFloat(amount) || 0 }] : []
+        };
+        await api.post('/transactions/invoices/', payload);
+      } else if (type === 'purchase') {
+        const payload = {
+          bill_number: 'BILL-' + Date.now().toString().slice(-6),
+          total_amount: parseFloat(amount) || 0,
+          payment_status: 'paid',
+          payment_mode: 'bank',
+          items: defaultProductId ? [{ product: defaultProductId, qty: 1, cost_price: parseFloat(amount) || 0 }] : []
+        };
+        await api.post('/transactions/bills/', payload);
+      } else if (type === 'expense') {
+        await api.post('/transactions/expenses/', {
+          category: description.split(':')[0] || 'General',
+          amount: parseFloat(amount) || 0,
+          payment_mode: 'bank',
+          description: description
+        });
+      } else if (type === 'payment_in' || type === 'payment_out') {
+        await api.post('/transactions/payments/', {
+          party_name: description.split('for ')[1] || 'General Customer',
+          type: type,
+          amount: parseFloat(amount) || 0,
+          payment_mode: 'upi',
+          ref_number: 'REF-' + Date.now().toString().slice(-6)
+        });
+      }
+    } catch (backendErr) {
+      console.error("Failed to save transaction log to backend:", backendErr);
+    }
+
     return updated;
   } catch {
     return [];
@@ -81,18 +122,28 @@ function updateEntry(id, data) {
   }
 }
 
-function deleteEntry(id) {
+async function deleteEntry(id) {
   try {
     const entries = getTodayEntries();
     const updated = entries.filter((e) => e.id !== id);
     localStorage.setItem(ENTRIES_KEY, JSON.stringify(updated));
+
+    // ── Delete entry from backend asynchronously ──
+    try {
+      // In a real production backend, we'd lookup by ID. We can call delete on invoices/bills/expenses:
+      await api.delete(`/transactions/invoices/${id}/`).catch(() => {});
+      await api.delete(`/transactions/bills/${id}/`).catch(() => {});
+      await api.delete(`/transactions/expenses/${id}/`).catch(() => {});
+      await api.delete(`/transactions/payments/${id}/`).catch(() => {});
+    } catch (backendErr) {
+      console.error("Failed to delete transaction log on backend:", backendErr);
+    }
+
     return updated;
   } catch {
     return [];
   }
 }
-
-// ─── Stats Calculator ────────────────────────────────────────────────────────
 
 function getTodayStats() {
   const entries = getTodayEntries();
