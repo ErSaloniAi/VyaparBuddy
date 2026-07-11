@@ -192,3 +192,37 @@ class BusinessProfile(TimeStampedModel):
     @property
     def is_gst_registered(self):
         return bool(self.gstin)
+
+
+class Employee(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    business = models.ForeignKey(BusinessProfile, on_delete=models.CASCADE, related_name="employees")
+    employee_name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=20, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["employee_name"]
+
+    def __str__(self):
+        return self.employee_name
+
+
+class EmployeeLog(models.Model):
+    ATTENDANCE_CHOICES = [
+        ('Present', 'Present'),
+        ('Absent', 'Absent'),
+        ('Leave', 'Leave'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    business = models.ForeignKey(BusinessProfile, on_delete=models.CASCADE, related_name="employee_logs")
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="logs")
+    date = models.DateField(auto_now_add=True, db_index=True)
+    attendance = models.CharField(max_length=20, choices=ATTENDANCE_CHOICES)
+    salary_paid = models.DecimalField(max_digits=15, decimal_places=4, default=0.0000)
+    incentives = models.DecimalField(max_digits=15, decimal_places=4, default=0.0000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date"]

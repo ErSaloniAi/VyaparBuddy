@@ -1,3 +1,10 @@
-from django.urls import path
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from .views import SupplierViewSet
 
-urlpatterns = []
+router = DefaultRouter()
+router.register(r'', SupplierViewSet, basename='supplier')
+
+urlpatterns = [
+    path('', include(router.urls)),
+]
