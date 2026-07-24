@@ -59,7 +59,8 @@ function createInitialState(prefilledData) {
     currentStep: saved?.currentStep ?? 0,
     direction: 1,
     data: {
-      ...(saved?.data ?? { ...defaultData }),
+      ...defaultData,
+      ...(saved?.data ?? {}),
       // Merge registration data if no draft exists yet
       ...(prefilledData && !saved
         ? {

@@ -1,54 +1,66 @@
-from rest_framework import viewsets, status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework import status, viewsets
 from rest_framework.response import Response
 from rest_framework.decorators import action
+from users.views import TenantScopedViewSet
 from .models import Category, Brand, Product, InventoryStock
 from .serializers import CategorySerializer, BrandSerializer, ProductSerializer, InventoryStockSerializer
 from .services import InventoryService
 
-class BaseTenantViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
-
-    def get_queryset(self):
-        return self.queryset.filter(business=self.request.user.business_profile)
-
-
-class CategoryViewSet(BaseTenantViewSet):
+class CategoryViewSet(TenantScopedViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
 
-class BrandViewSet(BaseTenantViewSet):
+class BrandViewSet(TenantScopedViewSet):
     queryset = Brand.objects.all()
     serializer_class = BrandSerializer
 
 
-class ProductViewSet(BaseTenantViewSet):
-    queryset = Product.objects.all()
+class ProductViewSet(TenantScopedViewSet):
+    queryset = Product.objects.all().select_related('category', 'brand', 'inventory_stock')
     serializer_class = ProductSerializer
 
+    # Layer 1 Application Layer Security: Inherits IsBusinessMember and filters by request.auth['business_id']
     @action(detail=True, methods=['post'], url_path='adjust-stock')
-    def adjust_stock(self, request, pk=None):
+    def adjust_stock(self, request, uuid=None):
+        # Product is retrieved securely by its uuid field after TenantScopedViewSet's get_queryset filters by active business_id
         product = self.get_object()
-        qty = request.data.get("qty_changed")
-        move_type = request.data.get("movement_type", "Corrected")
-        reason = request.data.get("reason", "Manual adjustment")
+        
+        qty_changed = request.data.get('qty_changed')
+        movement_type = request.data.get('movement_type', 'Corrected')
+        reason = request.data.get('reason', 'Manual Adjustment')
 
-        if qty is None:
-            return Response({"error": "qty_changed is required"}, status=status.HTTP_400_BAD_REQUEST)
+        if qty_changed is None:
+            return Response(
+                {"success": False, "message": "qty_changed is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         try:
-            stock, _ = InventoryService.adjust_stock(
-                product.id, qty, move_type, reason, request.user
+            stock, movement = InventoryService.adjust_stock(
+                product_id=product.id,
+                qty_changed=qty_changed,
+                movement_type=movement_type,
+                reason=reason,
+                user=request.user
             )
             return Response({
-                "message": "Stock adjusted successfully",
-                "new_stock": stock.stock_quantity
+                "success": True,
+                "message": "Stock adjusted successfully.",
+                "stock_quantity": float(stock.stock_quantity)
             })
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except ValueError as val_err:
+            return Response(
+                {"success": False, "message": str(val_err)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        except Exception as err:
+            return Response(
+                {"success": False, "message": "Failed to adjust stock due to system error."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
-class InventoryStockViewSet(BaseTenantViewSet):
-    queryset = InventoryStock.objects.all()
+class InventoryStockViewSet(TenantScopedViewSet):
+    queryset = InventoryStock.objects.all().select_related('product')
     serializer_class = InventoryStockSerializer

@@ -1,20 +1,27 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { preferencesService } from '../../../../services/preferencesService';
 
-const HELP_AREAS = [
-  { id: 'sales', label: 'Sales Growth', icon: '📈', desc: 'Predict customer demand & top products' },
-  { id: 'inventory', label: 'Inventory Control', icon: '📦', desc: 'Alert low stock & identify dead inventory' },
-  { id: 'expenses', label: 'Expense Optimization', icon: '💸', desc: 'Spot spending leaks & cost savings' },
-  { id: 'customers', label: 'Customer Retention', icon: '👥', desc: 'Find loyal buyers & credit defaults' },
-  { id: 'cash_flow', label: 'Cash Flow Forecasts', icon: '💵', desc: 'Forecast daily balances & requirements' },
-  { id: 'marketing', label: 'Marketing Insights', icon: '📣', desc: 'Generate seasonal deals & coupon codes' },
-];
-
-const LANGUAGES = ['English', 'Hindi', 'Gujarati'];
-const REPORT_FREQ = ['Daily', 'Weekly', 'Monthly', 'Never'];
-
 export default function AiPrefsStep({ onBack, onNext }) {
+  const { t } = useTranslation();
   const initialData = preferencesService.getAiPrefs();
+
+  const HELP_AREAS = [
+    { id: 'sales', label: t('settings.ai.sales_growth', 'Sales Growth'), icon: '📈', desc: t('settings.ai.sales_growth_desc', 'Predict customer demand & top products') },
+    { id: 'inventory', label: t('settings.ai.inventory_control', 'Inventory Control'), icon: '📦', desc: t('settings.ai.inventory_control_desc', 'Alert low stock & identify dead inventory') },
+    { id: 'expenses', label: t('settings.ai.expense_opt', 'Expense Optimization'), icon: '💸', desc: t('settings.ai.expense_opt_desc', 'Spot spending leaks & cost savings') },
+    { id: 'customers', label: t('settings.ai.customer_retention', 'Customer Retention'), icon: '👥', desc: t('settings.ai.customer_retention_desc', 'Find loyal buyers & credit defaults') },
+    { id: 'cash_flow', label: t('settings.ai.cash_flow', 'Cash Flow Forecasts'), icon: '💵', desc: t('settings.ai.cash_flow_desc', 'Forecast daily balances & requirements') },
+    { id: 'marketing', label: t('settings.ai.marketing', 'Marketing Insights'), icon: '📣', desc: t('settings.ai.marketing_desc', 'Generate seasonal deals & coupon codes') },
+  ];
+
+  const LANGUAGES = ['English', 'Hindi', 'Gujarati'];
+  const REPORT_FREQ = [
+    { id: 'Daily', label: t('settings.ai.daily', 'Daily') },
+    { id: 'Weekly', label: t('settings.ai.weekly', 'Weekly') },
+    { id: 'Monthly', label: t('settings.ai.monthly', 'Monthly') },
+    { id: 'Never', label: t('settings.ai.never', 'Never') },
+  ];
 
   // Local state for options
   const [selectedAreas, setSelectedAreas] = useState(initialData.helpAreas || []);
@@ -45,16 +52,16 @@ export default function AiPrefsStep({ onBack, onNext }) {
   return (
     <form className="ob-pref-step animate-fade-in" onSubmit={handleSubmit}>
       <div className="ob-step-header">
-        <h2 className="ob-step-header__title">AI Assistant Preferences</h2>
+        <h2 className="ob-step-header__title">{t('settings.tabs.ai', 'AI Assistant Preferences')}</h2>
         <p className="ob-step-header__desc">
-          Customize how the future VyaparBuddy AI assistant will assist you with reporting and alerts.
+          {t('settings.ai.subtitle', 'Customize how the future VyaparBuddy AI assistant will assist you with reporting and alerts.')}
         </p>
       </div>
 
       <div className="ob-pref-sections">
         {/* Help Areas Multi-select */}
         <div className="ob-pref-section">
-          <h3 className="ob-pref-section-title">🎯 Which business areas need the most help?</h3>
+          <h3 className="ob-pref-section-title">🎯 {t('settings.ai.which_areas', 'Which business areas need the most help?')}</h3>
           <div className="ob-pref-help-grid">
             {HELP_AREAS.map((area) => {
               const isSelected = selectedAreas.includes(area.id);
@@ -86,7 +93,7 @@ export default function AiPrefsStep({ onBack, onNext }) {
 
         {/* Report Language Radio selection */}
         <div className="ob-pref-section">
-          <h3 className="ob-pref-section-title">🌐 Preferred Report Language</h3>
+          <h3 className="ob-pref-section-title">🌐 {t('settings.ai.pref_lang', 'Preferred Report Language')}</h3>
           <div className="ob-pref-radio-group">
             {LANGUAGES.map((lang) => {
               const isSelected = language === lang;
@@ -107,19 +114,19 @@ export default function AiPrefsStep({ onBack, onNext }) {
 
         {/* Report Frequency Selector */}
         <div className="ob-pref-section">
-          <h3 className="ob-pref-section-title">📊 Receive AI Insights Reports</h3>
+          <h3 className="ob-pref-section-title">📊 {t('settings.ai.receive_reports', 'Receive AI Insights Reports')}</h3>
           <div className="ob-pref-radio-group">
             {REPORT_FREQ.map((freq) => {
-              const isSelected = frequency === freq;
+              const isSelected = frequency === freq.id;
               return (
                 <button
-                  key={freq}
+                  key={freq.id}
                   type="button"
                   className={`ob-pref-radio ${isSelected ? 'ob-pref-radio--active' : ''}`}
-                  onClick={() => setFrequency(freq)}
+                  onClick={() => setFrequency(freq.id)}
                 >
                   <span className="ob-pref-radio__dot" />
-                  <span>{freq}</span>
+                  <span>{freq.label}</span>
                 </button>
               );
             })}
@@ -128,12 +135,12 @@ export default function AiPrefsStep({ onBack, onNext }) {
 
         {/* Toggles */}
         <div className="ob-pref-section">
-          <h3 className="ob-pref-section-title">🔔 Smart Reminders</h3>
+          <h3 className="ob-pref-section-title">🔔 {t('settings.ai.smart_reminders', 'Smart Reminders')}</h3>
           <div className="ob-pref-toggles">
             <div className="ob-pref-toggle-row">
               <div className="ob-pref-toggle-info">
-                <span className="ob-pref-toggle-title">Receive Inventory Alerts</span>
-                <span className="ob-pref-toggle-desc">Get notified when products drop below safety stock levels.</span>
+                <span className="ob-pref-toggle-title">{t('features.items.smart_alerts', 'Receive Inventory Alerts')}</span>
+                <span className="ob-pref-toggle-desc">{t('features.items.smart_alerts_desc', 'Get notified when products drop below safety stock levels.')}</span>
               </div>
               <button
                 type="button"
@@ -150,8 +157,8 @@ export default function AiPrefsStep({ onBack, onNext }) {
 
             <div className="ob-pref-toggle-row">
               <div className="ob-pref-toggle-info">
-                <span className="ob-pref-toggle-title">Receive Payment Reminders</span>
-                <span className="ob-pref-toggle-desc">Alerts for overdue credit bills from customers.</span>
+                <span className="ob-pref-toggle-title">{t('features.items.payment_tracker', 'Receive Payment Reminders')}</span>
+                <span className="ob-pref-toggle-desc">{t('features.items.payment_tracker_desc', 'Alerts for overdue credit bills from customers.')}</span>
               </div>
               <button
                 type="button"
@@ -174,10 +181,10 @@ export default function AiPrefsStep({ onBack, onNext }) {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
             <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          Back
+          {t('common.back')}
         </button>
         <button type="submit" className="ob-btn ob-btn--primary">
-          Continue
+          {t('common.continue')}
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
             <path d="M6 3L11 8L6 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

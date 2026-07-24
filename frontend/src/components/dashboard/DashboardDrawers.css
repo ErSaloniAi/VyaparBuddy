@@ -224,3 +224,31 @@
   font-weight: 800;
 }
 
+/* Responsive Overrides */
+@media (max-width: 520px) {
+  .db-form-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .db-item-row {
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 12px;
+    gap: 10px;
+  }
+  /* Stacking selects and inputs */
+  .db-item-row > select,
+  .db-item-row > input,
+  .db-item-row > div {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+  }
+  .db-item-row-del {
+    width: 100% !important;
+    height: 36px;
+    margin-top: 8px;
+  }
+}
+

@@ -1,56 +1,14 @@
 import React, { useState, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
 import { manualDataService } from '../../services/manualDataService';
 import { dashboardService } from '../../services/dashboardService';
 import './ImportPage.css';
 
-const STEPS = [
-  {
-    id: 'products',
-    title: 'Import Products & Inventory',
-    desc: 'Understand what items you sell. This configures your stock levels and price book catalog.',
-    time: '1 minute',
-    icon: '📦',
-    fields: [
-      { key: 'product_name', label: 'Product Name', required: true, type: 'text' },
-      { key: 'category', label: 'Category', required: false, type: 'text', defaultValue: 'General' },
-      { key: 'selling_price', label: 'Selling Price (₹)', required: true, type: 'number' },
-      { key: 'cost_price', label: 'Purchase Cost (₹)', required: true, type: 'number' },
-      { key: 'unit', label: 'Unit', required: false, type: 'text', defaultValue: 'pcs' },
-      { key: 'stock_quantity', label: 'Current Stock', required: false, type: 'number', defaultValue: 0 },
-    ]
-  },
-  {
-    id: 'sales',
-    title: 'Import Today\'s Sales Logs',
-    desc: 'Generate your cockpit performance stats and daily profit margins instantly.',
-    time: '1 minute',
-    icon: '🧾',
-    fields: [
-      { key: 'date', label: 'Invoice Date', required: true, type: 'date', defaultValue: new Date().toISOString().substring(0,10) },
-      { key: 'product_name', label: 'Product Name', required: true, type: 'text' },
-      { key: 'qty', label: 'Quantity Sold', required: true, type: 'number', defaultValue: 1 },
-      { key: 'selling_price', label: 'Selling Rate (₹)', required: true, type: 'number' },
-      { key: 'payment_mode', label: 'Payment Method', required: true, type: 'select', options: ['cash', 'upi', 'bank'] },
-    ]
-  },
-  {
-    id: 'expenses',
-    title: 'Import Today\'s Expenses',
-    desc: 'Calculate today\'s actual shop rent, salary, utilities, and logistics costs.',
-    time: '30 seconds',
-    icon: '💸',
-    fields: [
-      { key: 'date', label: 'Date', required: true, type: 'date', defaultValue: new Date().toISOString().substring(0,10) },
-      { key: 'category', label: 'Expense Category', required: true, type: 'select', options: ['Rent', 'Salary', 'Electricity', 'Internet', 'Transport', 'Marketing', 'Packaging', 'Other'] },
-      { key: 'amount', label: 'Amount (₹)', required: true, type: 'number' },
-    ]
-  }
-];
-
 export default function ImportPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [currentStepIdx, setCurrentStepIdx] = useState(0); // 0: Products, 1: Sales, 2: Expenses
   const [importMethod, setImportMethod] = useState(null); // 'upload', 'manual'
@@ -69,6 +27,51 @@ export default function ImportPage() {
   const [formErrors, setFormErrors] = useState({});
 
   const fileInputRef = useRef(null);
+
+  const STEPS = [
+    {
+      id: 'products',
+      title: t('importhub.items.products', 'Import Products & Inventory'),
+      desc: t('importhub.items.products_desc', 'Understand what items you sell. This configures your stock levels and price book catalog.'),
+      time: '1 min',
+      icon: '📦',
+      fields: [
+        { key: 'product_name', label: t('onboarding.business_info.name_label', 'Product Name'), required: true, type: 'text' },
+        { key: 'category', label: t('settings.profile.category', 'Category'), required: false, type: 'text', defaultValue: 'General' },
+        { key: 'selling_price', label: t('common.selling_price', 'Selling Price (₹)'), required: true, type: 'number' },
+        { key: 'cost_price', label: t('common.cost_price', 'Purchase Cost (₹)'), required: true, type: 'number' },
+        { key: 'unit', label: t('common.unit', 'Unit'), required: false, type: 'text', defaultValue: 'pcs' },
+        { key: 'stock_quantity', label: t('common.stock', 'Current Stock'), required: false, type: 'number', defaultValue: 0 },
+      ]
+    },
+    {
+      id: 'sales',
+      title: t('importhub.items.sales', "Import Today's Sales Logs"),
+      desc: t('importhub.items.sales_desc', 'Generate your cockpit performance stats and daily profit margins instantly.'),
+      time: '1 min',
+      icon: '🧾',
+      fields: [
+        { key: 'date', label: t('common.date', 'Invoice Date'), required: true, type: 'date', defaultValue: new Date().toISOString().substring(0,10) },
+        { key: 'product_name', label: t('onboarding.business_info.name_label', 'Product Name'), required: true, type: 'text' },
+        { key: 'qty', label: t('common.qty', 'Quantity Sold'), required: true, type: 'number', defaultValue: 1 },
+        { key: 'selling_price', label: t('common.selling_price', 'Selling Rate (₹)'), required: true, type: 'number' },
+        { key: 'payment_mode', label: t('settings.financials.default_mode', 'Payment Method'), required: true, type: 'select', options: ['cash', 'upi', 'bank'] },
+      ]
+    },
+    {
+      id: 'expenses',
+      title: t('importhub.items.expenses', "Import Today's Expenses"),
+      desc: t('importhub.items.expenses_desc', "Calculate today's actual shop rent, salary, utilities, and logistics costs."),
+      time: '30 sec',
+      icon: '💸',
+      fields: [
+        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date', defaultValue: new Date().toISOString().substring(0,10) },
+        { key: 'category', label: t('settings.profile.category', 'Expense Category'), required: true, type: 'select', options: ['Rent', 'Salary', 'Electricity', 'Internet', 'Transport', 'Marketing', 'Packaging', 'Other'] },
+        { key: 'amount', label: t('common.amount', 'Amount (₹)'), required: true, type: 'number' },
+      ]
+    }
+  ];
+
   const activeStep = STEPS[currentStepIdx];
 
   // Set manual form defaults when step changes
@@ -264,12 +267,12 @@ export default function ImportPage() {
         
         {/* Progress header bar */}
         <div className="ob-wizard-header">
-          <span className="ob-wizard-subtitle">Business Setup</span>
-          <span className="ob-wizard-steps-lbl">Step {currentStepIdx + 1} of 3</span>
+          <span className="ob-wizard-subtitle">{t('common.manage', 'Business Setup')}</span>
+          <span className="ob-wizard-steps-lbl">{t('common.step', 'Step')} {currentStepIdx + 1} {t('settings.profile.state', 'of')} 3</span>
           <div className="ob-wizard-progress-bar-wrap">
             <div className="ob-wizard-progress-bar-fill" style={{ width: `${progressPct || 10}%` }} />
           </div>
-          <span className="ob-wizard-pct-lbl">{progressPct}% Complete</span>
+          <span className="ob-wizard-pct-lbl">{progressPct}% {t('common.complete', 'Complete')}</span>
         </div>
 
         {/* Dynamic Step Panel card */}
@@ -288,20 +291,20 @@ export default function ImportPage() {
             <div className="ob-wizard-methods">
               <div className="ob-method-card" onClick={() => triggerBrowse('csv')}>
                 <span className="ob-method-card-icon">📄</span>
-                <h3>Upload CSV File</h3>
-                <p>Import columns from standard comma-separated text sheets.</p>
+                <h3>{t('importhub.upload_csv', 'Upload CSV File')}</h3>
+                <p>{t('importhub.upload_csv_desc', 'Import columns from standard comma-separated text sheets.')}</p>
               </div>
 
               <div className="ob-method-card" onClick={() => triggerBrowse('excel')}>
                 <span className="ob-method-card-icon">📊</span>
-                <h3>Upload Excel Sheet</h3>
-                <p>Import columns from .xlsx or .xls spreadsheets.</p>
+                <h3>{t('importhub.upload_excel', 'Upload Excel Sheet')}</h3>
+                <p>{t('importhub.upload_excel_desc', 'Import columns from .xlsx or .xls spreadsheets.')}</p>
               </div>
 
               <div className="ob-method-card" onClick={() => setImportMethod('manual')}>
                 <span className="ob-method-card-icon">✍️</span>
-                <h3>Enter Details Manually</h3>
-                <p>Type the fields directly in a simple, fast manual setup form.</p>
+                <h3>{t('importhub.enter_manual', 'Enter Details Manually')}</h3>
+                <p>{t('importhub.enter_manual_desc', 'Type the fields directly in a simple, fast manual setup form.')}</p>
               </div>
             </div>
           ) : (
@@ -310,8 +313,8 @@ export default function ImportPage() {
               {/* Upload column mapping overlay */}
               {importMethod === 'upload' && (
                 <div className="ob-upload-workspace">
-                  <h4>Confirm spreadsheet header columns</h4>
-                  <p className="text-xs text-slate-400 mb-4">We matched fields automatically. Re-map columns if needed.</p>
+                  <h4>{t('importhub.confirm_headers', 'Confirm spreadsheet header columns')}</h4>
+                  <p className="text-xs text-slate-400 mb-4">{t('importhub.confirm_headers_desc', 'We matched fields automatically. Re-map columns if needed.')}</p>
 
                   <div className="ob-mapping-grid mb-6">
                     {activeStep.fields.map(f => (
@@ -330,9 +333,9 @@ export default function ImportPage() {
                   </div>
 
                   <div className="flex justify-end gap-3">
-                    <button className="ob-btn ob-btn--ghost" onClick={() => setImportMethod(null)}>Cancel</button>
+                    <button className="ob-btn ob-btn--ghost" onClick={() => setImportMethod(null)}>{t('common.cancel')}</button>
                     <button className="ob-btn ob-btn--primary" onClick={handleValidateAndCommit} disabled={submitting}>
-                      {submitting ? 'Saving...' : 'Validate & Import →'}
+                      {submitting ? t('common.saving') : t('common.verify_save', 'Validate & Import')}
                     </button>
                   </div>
                 </div>
@@ -368,8 +371,8 @@ export default function ImportPage() {
                   </div>
 
                   <div className="flex justify-end gap-3">
-                    <button type="button" className="ob-btn ob-btn--ghost" onClick={() => setImportMethod(null)}>Cancel</button>
-                    <button type="submit" className="ob-btn ob-btn--primary">Save Entry &amp; Proceed →</button>
+                    <button type="button" className="ob-btn ob-btn--ghost" onClick={() => setImportMethod(null)}>{t('common.cancel')}</button>
+                    <button type="submit" className="ob-btn ob-btn--primary">{t('common.save', 'Save Entry & Proceed')}</button>
                   </div>
                 </form>
               )}
@@ -389,11 +392,11 @@ export default function ImportPage() {
           {/* Step Footer Actions */}
           <div className="ob-wizard-footer mt-6 flex justify-between items-center border-t border-slate-800/60 pt-4">
             <button className="ob-btn ob-btn--ghost" onClick={advanceStep}>
-              Skip this step for now
+              {t('onboarding.welcome.skip_btn', 'Skip this step for now')}
             </button>
             {currentStepIdx > 0 && !importMethod && (
               <button className="ob-btn ob-btn--ghost" onClick={() => setCurrentStepIdx(c => c - 1)}>
-                ← Back
+                ← {t('common.back')}
               </button>
             )}
           </div>

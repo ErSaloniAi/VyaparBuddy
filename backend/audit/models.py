@@ -1,10 +1,7 @@
-import uuid
 from django.db import models
-from users.models import BusinessProfile, User
+from users.models import TenantScopedModel, User
 
-class AuditLog(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    business = models.ForeignKey(BusinessProfile, on_delete=models.CASCADE, related_name="audit_logs")
+class AuditLog(TenantScopedModel):
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="audit_logs")
     action = models.CharField(max_length=50)
     table_name = models.CharField(max_length=50)

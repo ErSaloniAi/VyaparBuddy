@@ -1,26 +1,28 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { manualDataService } from '../../../services/manualDataService';
 import { preferencesService } from '../../../services/preferencesService';
 import { authService } from '../../../api/authService';
 import { setupStatusService } from '../../../services/setupStatusService';
 import './CongratulationsPage.css';
 
-const STEPS_LIST = [
-  { id: 'business_info', label: 'Business Info', desc: 'Name, location & contact details' },
-  { id: 'business_type', label: 'Business Type', desc: 'Personalized industry modules' },
-  { id: 'configuration', label: 'Configuration', desc: 'Features & toggles set up' },
-  { id: 'products', label: 'Products', desc: 'Items & SKU catalog' },
-  { id: 'customers', label: 'Customers', desc: 'Customer contact book' },
-  { id: 'suppliers', label: 'Suppliers', desc: 'Supplier database' },
-  { id: 'employees', label: 'Employees', desc: 'Staff rosters & salaries' },
-  { id: 'financials', label: 'Financial Setup', desc: 'Opening cash, bank & costs' },
-  { id: 'ai_prefs', label: 'AI Preferences', desc: 'Report languages & goals' },
-  { id: 'notifications', label: 'Notifications', desc: 'Email schedules & timings' },
-];
-
 export default function CongratulationsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+
+  const STEPS_LIST = [
+    { id: 'business_info', label: t('onboarding.business_info.title', 'Business Info'), desc: t('onboarding.business_info.subtitle', 'Name, location & contact details') },
+    { id: 'business_type', label: t('onboarding.business_type.title', 'Business Type'), desc: t('onboarding.business_type.subtitle', 'Personalized industry modules') },
+    { id: 'configuration', label: t('onboarding.config.title', 'Configuration'), desc: t('onboarding.config.subtitle', 'Features & toggles set up') },
+    { id: 'products', label: t('manual.modules.products.label', 'Products'), desc: t('manual.modules.products.desc', 'Items & SKU catalog') },
+    { id: 'customers', label: t('manual.modules.customers.label', 'Customers'), desc: t('manual.modules.customers.desc', 'Customer contact book') },
+    { id: 'suppliers', label: t('manual.modules.suppliers.label', 'Suppliers'), desc: t('manual.modules.suppliers.desc', 'Supplier database') },
+    { id: 'employees', label: t('manual.modules.employees.label', 'Employees'), desc: t('manual.modules.employees.desc', 'Staff rosters & salaries') },
+    { id: 'financials', label: t('settings.tabs.financials', 'Financial Setup'), desc: t('manual.modules.pending_supplier_payments.desc', 'Opening cash, bank & costs') },
+    { id: 'ai_prefs', label: t('settings.tabs.ai', 'AI Preferences'), desc: t('settings.ai.title', 'Report languages & goals') },
+    { id: 'notifications', label: t('today.timeline.notifications', 'Notifications'), desc: t('settings.system.title', 'Email schedules & timings') },
+  ];
 
   // Load data from services
   const user = authService.getStoredUser() || {};
@@ -106,10 +108,10 @@ export default function CongratulationsPage() {
     const expenseRatio = setupStats.monthlyExpenses > 0 ? 1 : 0;
     const score = cashRatio + stockRatio + expenseRatio;
 
-    if (score === 3) return { grade: 'Healthy', desc: 'Your assets, cash drawer and operational cost profiles are fully mapped.', color: '#06D6A0' };
+    if (score === 3) return { grade: t('today.timeline.healthy', 'Healthy'), desc: 'Your assets, cash drawer and operational cost profiles are fully mapped.', color: '#06D6A0' };
     if (score >= 1) return { grade: 'Moderate', desc: 'Balances set up. Track sales and purchases regularly to forecast cash flow.', color: '#FBBF24' };
     return { grade: 'Not Mapped', desc: 'Add balances to view cash flow forecasts and insights.', color: '#EF4444' };
-  }, [setupStats]);
+  }, [setupStats, t]);
 
   const handleLaunch = () => {
     // Set a flag to display the Welcome Modal on dashboard mount
@@ -144,10 +146,10 @@ export default function CongratulationsPage() {
 
       <div className="ob-page__content ob-congrats-content animate-fade-in">
         <div className="ob-step-header">
-          <span className="ob-congrats-badge">🎉 Congratulations!</span>
-          <h1 className="ob-step-header__title">Your Business Is Ready</h1>
+          <span className="ob-congrats-badge">{t('onboarding.complete.title', 'Congratulations! 🎉')}</span>
+          <h1 className="ob-step-header__title">{t('onboarding.ready.title', 'Your Business Is Ready')}</h1>
           <p className="ob-step-header__desc">
-            You have successfully configured the workspace structure for <strong>{onboardingData.businessName || user.business_name || 'your business'}</strong>.
+            {t('onboarding.complete.subtitle', 'You have successfully configured the workspace structure for your business.')}
           </p>
         </div>
 
@@ -170,17 +172,17 @@ export default function CongratulationsPage() {
               </svg>
               <div className="ob-progress-text">
                 <span className="ob-progress-pct">{stepCompletion.percentage}%</span>
-                <span className="ob-progress-label">Complete</span>
+                <span className="ob-progress-label">{t('common.complete', 'Complete')}</span>
               </div>
             </div>
             <div className="ob-progress-detail">
-              <span>{stepCompletion.completedCount} of {stepCompletion.totalSteps} setup modules completed</span>
+              <span>{stepCompletion.completedCount} {t('settings.profile.state', 'of')} {stepCompletion.totalSteps} {t('landing.hero.businesses', 'modules')}</span>
             </div>
           </div>
 
           {/* Business Health Card */}
           <div className="ob-congrats-health-card">
-            <h3 className="ob-congrats-health-title">Business Profile Health</h3>
+            <h3 className="ob-congrats-health-title">{t('today.kpis.stock_health', 'Business Profile Health')}</h3>
             <div className="ob-congrats-health-badge" style={{ backgroundColor: `${businessHealth.color}15`, color: businessHealth.color, borderColor: `${businessHealth.color}30` }}>
               {businessHealth.grade}
             </div>
@@ -190,7 +192,7 @@ export default function CongratulationsPage() {
 
         {/* Cards mapping step status */}
         <div className="ob-congrats-cards">
-          <h3 className="ob-congrats-section-title">Setup Summary Checklist</h3>
+          <h3 className="ob-congrats-section-title">{t('onboarding.welcome.progress_lbl', 'Setup Checklist')}</h3>
           <div className="ob-congrats-grid">
             {STEPS_LIST.map((step) => {
               const isCompleted = stepCompletion.completedMap[step.id];
@@ -217,38 +219,38 @@ export default function CongratulationsPage() {
 
         {/* Business Stats values */}
         <div className="ob-congrats-stats">
-          <h3 className="ob-congrats-section-title">Setup Summary Metrics</h3>
+          <h3 className="ob-congrats-section-title">{t('landing.reports_section.title', 'Setup Summary Metrics')}</h3>
           <div className="ob-congrats-stats-grid">
             <div className="ob-congrats-stat">
-              <span className="ob-congrats-stat-label">Products</span>
-              <span className="ob-congrats-stat-value">{setupStats.productsCount} added</span>
+              <span className="ob-congrats-stat-label">{t('manual.modules.products.label', 'Products')}</span>
+              <span className="ob-congrats-stat-value">{setupStats.productsCount} {t('common.loading', 'added')}</span>
             </div>
             <div className="ob-congrats-stat">
-              <span className="ob-congrats-stat-label">Contacts</span>
+              <span className="ob-congrats-stat-label">{t('manual.modules.customers.label', 'Contacts')}</span>
               <span className="ob-congrats-stat-value">{setupStats.customersCount + setupStats.suppliersCount} profiles</span>
             </div>
             <div className="ob-congrats-stat">
-              <span className="ob-congrats-stat-label">Employees</span>
+              <span className="ob-congrats-stat-label">{t('manual.modules.employees.label', 'Employees')}</span>
               <span className="ob-congrats-stat-value">{setupStats.employeesCount} staff</span>
             </div>
             <div className="ob-congrats-stat">
-              <span className="ob-congrats-stat-label">Available Cash</span>
+              <span className="ob-congrats-stat-label">{t('today.kpis.cash', 'Available Cash')}</span>
               <span className="ob-congrats-stat-value">₹{setupStats.totalCash.toLocaleString('en-IN')}</span>
             </div>
             <div className="ob-congrats-stat">
-              <span className="ob-congrats-stat-label">Inventory Value</span>
+              <span className="ob-congrats-stat-label">{t('settings.profile.gstin', 'Inventory Value')}</span>
               <span className="ob-congrats-stat-value">₹{setupStats.inventory.toLocaleString('en-IN')}</span>
             </div>
             <div className="ob-congrats-stat">
-              <span className="ob-congrats-stat-label">Receivables</span>
+              <span className="ob-congrats-stat-label">{t('today.kpis.pending', 'Receivables')}</span>
               <span className="ob-congrats-stat-value">₹{setupStats.receivables.toLocaleString('en-IN')}</span>
             </div>
             <div className="ob-congrats-stat">
-              <span className="ob-congrats-stat-label">Payables</span>
+              <span className="ob-congrats-stat-label">{t('today.timeline.supplier_due', 'Payables')}</span>
               <span className="ob-congrats-stat-value">₹{setupStats.payables.toLocaleString('en-IN')}</span>
             </div>
             <div className="ob-congrats-stat">
-              <span className="ob-congrats-stat-label">Monthly Expenses</span>
+              <span className="ob-congrats-stat-label">{t('today.kpis.expenses', 'Monthly Expenses')}</span>
               <span className="ob-congrats-stat-value">₹{setupStats.monthlyExpenses.toLocaleString('en-IN')}</span>
             </div>
           </div>
@@ -257,13 +259,13 @@ export default function CongratulationsPage() {
         {/* Navigation Buttons */}
         <div className="ob-congrats-footer">
           <button className="ob-btn ob-btn--ghost" onClick={handleEdit}>
-            Edit Setup
+            {t('common.edit')}
           </button>
           <button className="ob-btn ob-btn--ghost" onClick={handleSkip}>
-            Skip Setup
+            {t('onboarding.welcome.skip_btn')}
           </button>
           <button className="ob-btn ob-btn--primary ob-btn--lg" onClick={handleLaunch}>
-            Launch Dashboard
+            {t('onboarding.complete.dashboard_btn', 'Launch Dashboard')}
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
               <path d="M4 9H14M14 9L9.5 4.5M14 9L9.5 13.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>

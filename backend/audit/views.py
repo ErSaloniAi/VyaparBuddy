@@ -1,11 +1,8 @@
-from rest_framework import viewsets
-from rest_framework.permissions import IsAuthenticated
+from users.views import TenantScopedViewSet
 from .models import AuditLog
 from .serializers import AuditLogSerializer
 
-class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
-    permission_classes = [IsAuthenticated]
+class AuditLogViewSet(TenantScopedViewSet):
+    queryset = AuditLog.objects.all().select_related('user')
     serializer_class = AuditLogSerializer
-
-    def get_queryset(self):
-        return AuditLog.objects.filter(business=self.request.user.business_profile)
+    http_method_names = ['get', 'head', 'options']  # Read-only operations for AuditLog

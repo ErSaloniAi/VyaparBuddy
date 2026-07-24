@@ -9,18 +9,24 @@ class InventoryService:
     def adjust_stock(product_id, qty_changed, movement_type, reason="Manual adjustment", user=None):
         """
         Atomically adjusts stock quantity and writes a StockMovement record.
+        Uses select_for_update to block concurrent threads and avoid overselling.
         """
         product = Product.objects.get(id=product_id)
-        stock, _ = InventoryStock.objects.get_or_create(
+        
+        # Get and lock or create and lock the stock record
+        stock, created = InventoryStock.objects.select_for_update().get_or_create(
             business=product.business,
             product=product,
             defaults={"stock_quantity": Decimal('0.000')}
         )
 
-        stock.stock_quantity += Decimal(str(qty_changed))
-        # Enforce check constraint for non-negative stock quantity
-        if stock.stock_quantity < 0:
-            stock.stock_quantity = Decimal('0.000')
+        new_qty = stock.stock_quantity + Decimal(str(qty_changed))
+        
+        # Enforce check constraint for non-negative stock quantity to prevent overselling
+        if new_qty < 0:
+            raise ValueError(f"Overselling not allowed for {product.product_name}. Available: {stock.stock_quantity}, requested correction: {qty_changed}")
+            
+        stock.stock_quantity = new_qty
         stock.save()
 
         movement = StockMovement.objects.create(

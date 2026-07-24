@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { authService } from '../api/authService';
 import { setupStatusService } from '../services/setupStatusService';
+import logoImg from '../assets/logo.png';
 import './AuthPage.css';
 
 function LoginPage() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
@@ -45,22 +48,44 @@ function LoginPage() {
 
   return (
     <div className="auth-page">
+      {/* Absolute language switcher at top right of Auth page */}
+      <div style={{ position: 'absolute', top: '16px', right: '16px', display: 'flex', gap: '8px' }}>
+        {['en', 'hi', 'gu'].map((lng) => {
+          const isSelected = i18n.language === lng;
+          return (
+            <button
+              key={lng}
+              type="button"
+              className={`ob-btn ${isSelected ? 'ob-btn--primary' : 'ob-btn--ghost'}`}
+              style={{ padding: '4px 10px', fontSize: '11px', minWidth: 'auto' }}
+              onClick={() => {
+                i18n.changeLanguage(lng);
+                localStorage.setItem('vyaparbuddy_language', lng);
+                window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
+              }}
+            >
+              {lng === 'en' ? 'English' : lng === 'hi' ? 'हिंदी' : 'ગુજરાતી'}
+            </button>
+          );
+        })}
+      </div>
+
       <section className="auth-panel">
-        <Link to="/" className="auth-brand">
-          <span>VB</span>
-          VyaparBuddy
+        <Link to="/" className="auth-brand" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <img src={logoImg} alt="VyaparBuddy Logo" style={{ width: '36px', height: '36px', borderRadius: '6px' }} />
+          <span>VyaparBuddy</span>
         </Link>
 
         <div className="auth-heading">
-          <h1>Log in to your dashboard</h1>
-          <p>Use the email and password connected to your VyaparBuddy account.</p>
+          <h1>{t('auth.login.title')}</h1>
+          <p>{t('auth.login.subtitle')}</p>
         </div>
 
         <form className="auth-form" onSubmit={handleSubmit}>
           {error && <div className="auth-error">{error}</div>}
 
           <div className="auth-field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t('auth.login.email_label')}</label>
             <input
               id="email"
               name="email"
@@ -73,7 +98,7 @@ function LoginPage() {
           </div>
 
           <div className="auth-field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t('auth.login.password_label')}</label>
             <input
               id="password"
               name="password"
@@ -86,12 +111,12 @@ function LoginPage() {
           </div>
 
           <button className="auth-submit" type="submit" disabled={loading}>
-            {loading ? 'Logging in...' : 'Log In'}
+            {loading ? t('common.saving') : t('auth.login.submit_btn')}
           </button>
         </form>
 
         <p className="auth-switch">
-          New to VyaparBuddy? <Link to="/register">Create an account</Link>
+          {t('auth.login.no_account')} <Link to="/register">{t('auth.login.register_link')}</Link>
         </p>
       </section>
     </div>

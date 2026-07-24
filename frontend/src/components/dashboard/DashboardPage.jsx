@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { authService } from '../../api/authService';
 import { setupStatusService } from '../../services/setupStatusService';
 import { dashboardService } from '../../services/dashboardService';
@@ -12,36 +13,16 @@ import ReportsView from './ReportsView';
 import ImportHub from './ImportHub';
 import DashboardDrawers from './DashboardDrawers';
 import SettingsView from './SettingsView';
+import ContextualNav from './ContextualNav';
+import TodayEntryForm from './TodayEntryForm';
+import logoImg from '../../assets/logo.png';
+import luxuryBgImg from '../../assets/luxury_background.png';
 import './DashboardPage.css';
 
-// ─── Sidebar Config ───────────────────────────────────────────────────────────
-const SIDEBAR_ITEMS = [
-  { id: 'dashboard', label: 'Today', icon: '🏠' },
-  { id: 'sales', label: 'Sales', icon: '🧾' },
-  { id: 'purchases', label: 'Purchases', icon: '🛒' },
-  { id: 'products', label: 'Products', icon: '📦' },
-  { id: 'customers', label: 'Customers', icon: '👥' },
-  { id: 'suppliers', label: 'Suppliers', icon: '🚚' },
-  { id: 'expenses', label: 'Expenses', icon: '💸' },
-  { id: 'reports', label: 'BI Reports', icon: '📈' },
-  { id: 'import', label: 'Import Hub', icon: '📂' },
-  { id: 'settings', label: 'Settings', icon: '⚙️' },
-];
-
-function getGreeting(name) {
-  const h = new Date().getHours();
-  const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  return `${greet}, ${name}! 👋`;
-}
-
-function todayLabel() {
-  return new Date().toLocaleDateString('en-IN', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  });
-}
-
 export default function DashboardPage() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [user, setUser]                   = useState({});
   const [businessName, setBusinessName]   = useState('My Business');
@@ -54,7 +35,43 @@ export default function DashboardPage() {
   const [sidebarTab, setSidebarTab]       = useState('dashboard');
   const [importSkipped, setImportSkipped] = useState(false);
   const [setupBannerDismissed, setSetupBannerDismissed] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isWorkspaceOpen, setIsWorkspaceOpen]   = useState(false);
+  const [isProfileOpen, setIsProfileOpen]       = useState(false);
+  const [langTick, setLangTick]                 = useState(0);
+
+  // Dynamic greeting generator
+  const getGreeting = (name) => {
+    const h = new Date().getHours();
+    if (h < 12) return t('today.greeting_morning', { name: name || 'Owner' });
+    if (h < 17) return t('today.greeting_afternoon', { name: name || 'Owner' });
+    return t('today.greeting_evening', { name: name || 'Owner' });
+  };
+
+  const todayLabel = () => {
+    const lang = i18n.language || 'en';
+    const localeCode = lang.startsWith('hi') ? 'hi-IN' : lang.startsWith('gu') ? 'gu-IN' : 'en-IN';
+    return new Date().toLocaleDateString(localeCode, {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    });
+  };
+
+  // Sync tab with URL parameter
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const tabParam = searchParams.get('tab');
+    if (tabParam) {
+      setSidebarTab(tabParam);
+    }
+  }, [location.search]);
+
+  // Handle global language changes
+  useEffect(() => {
+    const handleLangChange = () => {
+      setLangTick((prev) => prev + 1);
+    };
+    window.addEventListener('vyaparbuddy_lang_changed', handleLangChange);
+    return () => window.removeEventListener('vyaparbuddy_lang_changed', handleLangChange);
+  }, []);
 
   // ─── Boot ────────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -161,68 +178,204 @@ export default function DashboardPage() {
             navigate={navigate}
           />
         );
+      case 'entry':
+        return (
+          <TodayEntryForm
+            onCancel={() => setSidebarTab('dashboard')}
+            onSuccess={(msg) => {
+              showToast(msg);
+              setSidebarTab('dashboard');
+            }}
+          />
+        );
       default:
         return <div>Tab not found</div>;
     }
   };
 
+  // ─── Keyboard Shortcuts ───────────────────────────────────────────────────────
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const activeEl = document.activeElement;
+      const isTyping = activeEl && (
+        activeEl.tagName === 'INPUT' || 
+        activeEl.tagName === 'TEXTAREA' || 
+        activeEl.tagName === 'SELECT' ||
+        activeEl.isContentEditable
+      );
+
+      if (e.key === 'Escape') {
+        setActiveDrawer(null);
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        document.getElementById('global-search-input')?.focus();
+        return;
+      }
+
+      if (isTyping) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'n') { e.preventDefault(); setActiveDrawer('sale'); }
+      else if (key === 'p') { e.preventDefault(); setActiveDrawer('purchase'); }
+      else if (key === 'e') { e.preventDefault(); setActiveDrawer('expense'); }
+      else if (key === 'i') { e.preventDefault(); setSidebarTab('products'); }
+      else if (key === 'c') { e.preventDefault(); setSidebarTab('customers'); }
+      else if (key === 's') { e.preventDefault(); setSidebarTab('suppliers'); }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const setupProgressPct = setupStatus ? setupStatus.overallSetupPercentage : 0;
+
   return (
-    <div className={`dp-shell ${sidebarCollapsed ? 'dp-shell--collapsed' : ''}`}>
+    <div className={`dp-shell dp-shell--no-sidebar ${sidebarTab === 'entry' ? 'dp-shell--immersive' : ''}`}>
 
-      {/* ── 1. Sidebar ─────────────────────────────────────────────────────── */}
-      <aside className="dp-sidebar" aria-label="Sidebar Navigation">
-        <div className="dp-sidebar-top">
-          <div className="dp-logo" onClick={() => setSidebarCollapsed(c => !c)}>
-            <div className="dp-logo-mark">VB</div>
-            {!sidebarCollapsed && <span className="dp-logo-wordmark">VyaparBuddy</span>}
-          </div>
+      {/* ── Context-Aware Navigation (Desktop & Mobile) ── */}
+      {sidebarTab !== 'entry' && (
+        <ContextualNav
+          sidebarTab={sidebarTab}
+          setSidebarTab={setSidebarTab}
+          setupProgressPct={setupProgressPct}
+          onSignOut={() => {
+            authService.logout();
+            navigate('/login');
+          }}
+          user={user}
+        />
+      )}
 
-          <nav className="dp-nav" role="navigation" aria-label="Main Navigation">
-            {SIDEBAR_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                className={`dp-nav-item ${sidebarTab === item.id ? 'dp-nav-item--active' : ''}`}
-                onClick={() => setSidebarTab(item.id)}
-                title={sidebarCollapsed ? item.label : undefined}
-              >
-                <span className="dp-nav-icon">{item.icon}</span>
-                {!sidebarCollapsed && <span className="dp-nav-label">{item.label}</span>}
-              </button>
-            ))}
-          </nav>
+      {/* ── Main Panel ── */}
+      <div
+        className="dp-main"
+        style={{
+          paddingBottom: sidebarTab === 'entry' ? 0 : '80px',
+        }}
+      >
+        {/* Decorative Global Ambient Glowing Orbs Background */}
+        <div className="dp-ambient-glow">
+          <div className="dp-glow-orb orb-1"></div>
+          <div className="dp-glow-orb orb-2"></div>
+          <div className="dp-glow-orb orb-3"></div>
         </div>
 
-        <div className="dp-sidebar-bottom">
-          <button
-            className="dp-nav-item dp-signout-btn"
-            onClick={() => { authService.logout(); navigate('/login'); }}
-          >
-            <span className="dp-nav-icon">🚪</span>
-            {!sidebarCollapsed && <span className="dp-nav-label">Sign Out</span>}
-          </button>
+        {/* Global Floating Particles (Matching HomePage theme) */}
+        <div className="dp-particles">
+          <div className="dp-particle" />
+          <div className="dp-particle" />
+          <div className="dp-particle" />
+          <div className="dp-particle" />
+          <div className="dp-particle" />
+          <div className="dp-particle" />
+          <div className="dp-particle" />
+          <div className="dp-particle" />
         </div>
-      </aside>
 
-      {/* ── 2. Main Panel ──────────────────────────────────────────────────── */}
-      <div className="dp-main">
 
-        {/* ─── Top Header Bar ─────────────────────────────────────────────── */}
-        <header className="dp-topbar">
-          <div className="dp-topbar-left">
-            <span className="dp-topbar-biz">{businessName}</span>
-            <span className="dp-topbar-date">{todayLabel()}</span>
-          </div>
-          <div className="dp-topbar-right">
-            <div className="dp-avatar-pill">
-              <div className="dp-avatar">{(user.full_name || 'O').charAt(0).toUpperCase()}</div>
-              <span className="dp-avatar-name">{user.full_name?.split(' ')[0] || 'Owner'}</span>
+
+        {/* Top Header Bar - hidden in immersive entry mode */}
+        {sidebarTab !== 'entry' && (
+          <header className="dp-topbar">
+            {/* Logo and Workspace Switcher */}
+            <div className="dp-topbar-left">
+              <div className="dp-brand-box">
+                <img src={logoImg} alt="VyaparBuddy Logo" className="dp-header-logo" />
+                <div className="dp-workspace-switcher" onClick={() => setIsWorkspaceOpen(!isWorkspaceOpen)}>
+                  <div className="dp-workspace-info">
+                    <span className="dp-workspace-name">{businessName}</span>
+                    <span className="dp-workspace-tag">Primary Workspace</span>
+                  </div>
+                  <span className="dp-switcher-chevron">▼</span>
+                  
+                  {isWorkspaceOpen && (
+                    <div className="dp-switcher-dropdown animate-scale-in">
+                      <div className="dp-dropdown-header">Workspaces</div>
+                      <button type="button" className="dp-dropdown-item active">
+                        🏢 {businessName} <span className="active-dot">●</span>
+                      </button>
+                      <button type="button" className="dp-dropdown-item" onClick={() => alert('Multiple workspaces is a premium enterprise feature.')}>
+                        🏢 Secondary Retail Shop
+                      </button>
+                      <div className="dp-dropdown-divider"></div>
+                      <button type="button" className="dp-dropdown-item action" onClick={() => alert('New workspace initialization...')}>
+                        ➕ Create Workspace
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        </header>
 
-        {/* ─── Scrollable Body ────────────────────────────────────────────── */}
-        <main className="dp-body">
+            {/* Global Search */}
+            <div className="dp-global-search">
+              <span className="dp-search-icon">🔍</span>
+              <input
+                id="global-search-input"
+                type="text"
+                placeholder="Search ledgers, products, queries (Ctrl+F)..."
+                className="dp-search-input"
+              />
+            </div>
 
+            {/* Notification and Profile controls */}
+            <div className="dp-topbar-right">
+              <div className="dp-header-greeting-box">
+                <span className="dp-header-greeting">{getGreeting(user.full_name?.split(' ')[0] || 'Owner')}</span>
+                <span className="dp-header-date">{todayLabel()}</span>
+              </div>
+
+              {/* Notification Bell */}
+              <button 
+                type="button" 
+                className="dp-notification-bell" 
+                onClick={() => alert('You have no new notifications.')}
+                title="Notifications"
+              >
+                🔔
+                <span className="dp-bell-badge">2</span>
+              </button>
+
+              {/* Profile Menu Dropdown */}
+              <div className="dp-profile-menu-container">
+                <div className="dp-avatar-pill" onClick={() => setIsProfileOpen(!isProfileOpen)}>
+                  <div className="dp-avatar">{(user.full_name || 'O').charAt(0).toUpperCase()}</div>
+                  <span className="dp-avatar-name">{user.full_name?.split(' ')[0] || 'Owner'}</span>
+                  <span className="dp-profile-chevron">▼</span>
+                </div>
+
+                {isProfileOpen && (
+                  <div className="dp-profile-dropdown animate-scale-in">
+                    <div className="dp-profile-dropdown-header">
+                      <strong>{user.full_name || 'Owner'}</strong>
+                      <span>{user.email || 'owner@vyaparbuddy.com'}</span>
+                    </div>
+                    <div className="dp-dropdown-divider"></div>
+                    <button type="button" className="dp-dropdown-item" onClick={() => { setIsProfileOpen(false); setSidebarTab('settings'); }}>
+                      ⚙️ Account Settings
+                    </button>
+                    <button type="button" className="dp-dropdown-item" onClick={() => { setIsProfileOpen(false); setSidebarTab('settings'); }}>
+                      🔧 Preferences
+                    </button>
+                    <div className="dp-dropdown-divider"></div>
+                    <button
+                      type="button"
+                      className="dp-dropdown-item text-danger"
+                      onClick={() => { authService.logout(); navigate('/login'); }}
+                    >
+                      🚪 Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+        )}
+
+        {/* Scrollable Body */}
+        <main className={`dp-body ${sidebarTab === 'entry' ? 'dp-body--immersive' : ''}`}>
           {/* Toast */}
           {toast && (
             <div className="dp-toast animate-slide-up">
@@ -231,25 +384,15 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* ── Welcome Row (Only render on Dashboard tab) ─────────────────── */}
-          {sidebarTab === 'dashboard' && (
-            <div className="dp-welcome-row">
-              <div>
-                <h1 className="dp-greeting">{getGreeting(user.full_name?.split(' ')[0] || 'Owner')}</h1>
-                <p className="dp-greeting-sub">
-                  Your SME cash flow looks healthy. Tap BI Reports to view deep analytics.
-                </p>
-              </div>
-            </div>
-          )}
 
-          {/* ── Setup Nudge Banner (Only render on Dashboard tab) ───────────── */}
+
+          {/* Setup Nudge Banner */}
           {sidebarTab === 'dashboard' && importSkipped && !setupBannerDismissed && (
             <div className="dp-nudge-banner animate-fade-in">
               <div className="dp-nudge-banner__icon">🚀</div>
               <div className="dp-nudge-banner__body">
                 <strong>You skipped importing old data</strong> — that's totally fine!
-                Add products &amp; customers as you go, or import sheets from the Import Hub link on the sidebar.
+                Add products &amp; customers as you go, or import sheets from the Import Hub.
               </div>
               <div className="dp-nudge-banner__actions">
                 <button className="dp-nudge-btn dp-nudge-btn--outline" onClick={() => setSidebarTab('import')}>
@@ -264,7 +407,6 @@ export default function DashboardPage() {
 
           {/* Render Tab Contents */}
           {renderTabContent()}
-
         </main>
       </div>
 

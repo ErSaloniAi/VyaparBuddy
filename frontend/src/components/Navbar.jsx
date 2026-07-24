@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import './Navbar.css';
 
 function Navbar({ onLogin, onRegister }) {
+  const { t, i18n } = useTranslation();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -14,10 +16,10 @@ function Navbar({ onLogin, onRegister }) {
   }, []);
 
   const navLinks = [
-    { label: 'Features', href: '#features' },
-    { label: 'How It Works', href: '#how-it-works' },
-    { label: 'Reports', href: '#reports' },
-    { label: 'AI Assistant', href: '#ai-assistant' },
+    { label: t('landing.nav.features'), href: '#features' },
+    { label: t('landing.nav.how_it_works'), href: '#how-it-works' },
+    { label: t('landing.nav.reports'), href: '#reports' },
+    { label: t('landing.nav.ai_assistant'), href: '#ai-assistant' },
   ];
 
   return (
@@ -56,11 +58,33 @@ function Navbar({ onLogin, onRegister }) {
         </nav>
 
         <div className="navbar__actions">
+          {/* Language selection pills */}
+          <div style={{ display: 'flex', gap: '4px', marginRight: '8px' }}>
+            {['en', 'hi', 'gu'].map((lng) => {
+              const isSelected = i18n.language === lng;
+              return (
+                <button
+                  key={lng}
+                  type="button"
+                  className={`ob-btn ${isSelected ? 'ob-btn--primary' : 'ob-btn--ghost'}`}
+                  style={{ padding: '4px 8px', fontSize: '9px', minWidth: 'auto', height: '24px' }}
+                  onClick={() => {
+                    i18n.changeLanguage(lng);
+                    localStorage.setItem('vyaparbuddy_language', lng);
+                    window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
+                  }}
+                >
+                  {lng === 'en' ? 'EN' : lng === 'hi' ? 'HI' : 'GU'}
+                </button>
+              );
+            })}
+          </div>
+
           <button onClick={onLogin} className="navbar__btn navbar__btn--ghost" id="login-btn">
-            Log In
+            {t('landing.nav.login')}
           </button>
           <button onClick={onRegister} className="navbar__btn navbar__btn--primary" id="signup-btn">
-            Get Started
+            {t('landing.nav.get_started')}
           </button>
         </div>
 
@@ -89,8 +113,30 @@ function Navbar({ onLogin, onRegister }) {
             </a>
           ))}
           <div className="navbar__mobile-actions">
-            <button onClick={onLogin} className="navbar__btn navbar__btn--ghost">Log In</button>
-            <button onClick={onRegister} className="navbar__btn navbar__btn--primary">Get Started</button>
+            {/* Language Selector in Mobile Menu */}
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', margin: '8px 0' }}>
+              {['en', 'hi', 'gu'].map((lng) => {
+                const isSelected = i18n.language === lng;
+                return (
+                  <button
+                    key={lng}
+                    type="button"
+                    className={`ob-btn ${isSelected ? 'ob-btn--primary' : 'ob-btn--ghost'}`}
+                    style={{ padding: '6px 12px', fontSize: '11px', minWidth: 'auto' }}
+                    onClick={() => {
+                      i18n.changeLanguage(lng);
+                      localStorage.setItem('vyaparbuddy_language', lng);
+                      window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
+                      setMobileMenuOpen(false);
+                    }}
+                  >
+                    {lng === 'en' ? 'English' : lng === 'hi' ? 'हिंदी' : 'ગુજરાતી'}
+                  </button>
+                );
+              })}
+            </div>
+            <button onClick={() => { onLogin(); setMobileMenuOpen(false); }} className="navbar__btn navbar__btn--ghost">{t('landing.nav.login')}</button>
+            <button onClick={() => { onRegister(); setMobileMenuOpen(false); }} className="navbar__btn navbar__btn--primary">{t('landing.nav.get_started')}</button>
           </div>
         </div>
       )}

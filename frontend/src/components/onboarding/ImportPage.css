@@ -873,4 +873,17 @@
   gap: 16px;
 }
 
+@media (max-width: 768px) {
+  .ob-wizard-methods {
+    grid-template-columns: 1fr !important;
+  }
+  .ob-wizard-card-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ob-wizard-card-time {
+    margin-left: 0 !important;
+  }
+}
+
 

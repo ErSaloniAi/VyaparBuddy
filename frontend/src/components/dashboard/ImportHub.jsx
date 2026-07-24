@@ -1,185 +1,208 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
 import { manualDataService } from '../../services/manualDataService';
 import { dashboardService } from '../../services/dashboardService';
 
-// ─── 12 Import Modules Configuration ──────────────────────────────────────────
-const SCHEMAS = {
-  products: {
-    label: 'Products & Inventory',
-    icon: '📦',
-    desc: 'Import product catalog, SKUs, barcodes, selling prices, tax rates, reorder thresholds, and location details.',
-    fields: [
-      { key: 'product_name', label: 'Product Name', required: true, type: 'text' },
-      { key: 'sku', label: 'SKU Code', required: true, type: 'text' },
-      { key: 'barcode', label: 'Barcode', required: false, type: 'text' },
-      { key: 'category', label: 'Category', required: false, type: 'text', defaultValue: 'General' },
-      { key: 'brand', label: 'Brand', required: false, type: 'text' },
-      { key: 'unit', label: 'Unit', required: false, type: 'text', defaultValue: 'pcs' },
-      { key: 'cost_price', label: 'Purchase Cost (₹)', required: true, type: 'number' },
-      { key: 'selling_price', label: 'Selling Price (₹)', required: true, type: 'number' },
-      { key: 'stock_quantity', label: 'Opening Stock', required: false, type: 'number', defaultValue: 0 },
-      { key: 'min_stock', label: 'Min Stock Level', required: false, type: 'number', defaultValue: 5 },
-      { key: 'supplier', label: 'Preferred Supplier', required: false, type: 'text' },
-      { key: 'location', label: 'Warehouse / Shelf Location', required: false, type: 'text' },
-    ]
-  },
-  sales: {
-    label: 'Daily Sales Ledger',
-    icon: '🧾',
-    desc: 'Import transaction invoices, item counts, billing summaries, payment modes, and customer credit logs.',
-    fields: [
-      { key: 'date', label: 'Invoice Date', required: true, type: 'date' },
-      { key: 'invoice_number', label: 'Invoice Number', required: true, type: 'text' },
-      { key: 'customer_name', label: 'Customer Name', required: true, type: 'text', defaultValue: 'Cash Sale' },
-      { key: 'product_name', label: 'Product Sold', required: true, type: 'text' },
-      { key: 'qty', label: 'Quantity Sold', required: true, type: 'number' },
-      { key: 'selling_price', label: 'Selling Rate (₹)', required: true, type: 'number' },
-      { key: 'discount', label: 'Discount Amount (₹)', required: false, type: 'number', defaultValue: 0 },
-      { key: 'tax_rate', label: 'GST Tax %', required: false, type: 'number', defaultValue: 18 },
-      { key: 'payment_mode', label: 'Payment Mode', required: true, type: 'select', options: ['cash', 'upi', 'bank'] },
-      { key: 'total_amount', label: 'Total Paid (₹)', required: true, type: 'number' },
-    ]
-  },
-  expenses: {
-    label: 'Today\'s Expenses Log',
-    icon: '💸',
-    desc: 'Import recurring costs (rent, wages, transport, bills) to reconcile your profit margins.',
-    fields: [
-      { key: 'date', label: 'Expense Date', required: true, type: 'date' },
-      { key: 'category', label: 'Expense Category', required: true, type: 'select', options: ['Rent', 'Salary', 'Electricity', 'Internet', 'Transport', 'Marketing', 'Packaging', 'Other'] },
-      { key: 'description', label: 'Description', required: true, type: 'text' },
-      { key: 'amount', label: 'Amount (₹)', required: true, type: 'number' },
-      { key: 'payment_mode', label: 'Payment Mode', required: true, type: 'select', options: ['cash', 'upi', 'bank'] },
-    ]
-  },
-  purchases: {
-    label: 'Purchase Bills Ledger',
-    icon: '🛒',
-    desc: 'Import stock procurement, vendor raw material bills, shipping charges, and GST tax codes.',
-    fields: [
-      { key: 'supplier_name', label: 'Supplier Name', required: true, type: 'text' },
-      { key: 'date', label: 'Purchase Date', required: true, type: 'date' },
-      { key: 'bill_number', label: 'Bill/Invoice Number', required: true, type: 'text' },
-      { key: 'product_name', label: 'Product Purchased', required: true, type: 'text' },
-      { key: 'qty', label: 'Quantity Purchased', required: true, type: 'number' },
-      { key: 'cost_price', label: 'Purchase Price (₹)', required: true, type: 'number' },
-      { key: 'gst_rate', label: 'GST Tax %', required: false, type: 'number', defaultValue: 18 },
-      { key: 'total_amount', label: 'Total Paid (₹)', required: true, type: 'number' },
-    ]
-  },
-  customers: {
-    label: 'Customer Ledger',
-    icon: '👥',
-    desc: 'Import customer directories, addresses, GSTIN numbers, outstanding dues, and credit limits.',
-    fields: [
-      { key: 'customer_name', label: 'Customer Name', required: true, type: 'text' },
-      { key: 'phone', label: 'Mobile Number', required: true, type: 'text' },
-      { key: 'email', label: 'Email Address', required: false, type: 'text' },
-      { key: 'address', label: 'Billing Address', required: false, type: 'text' },
-      { key: 'gstin', label: 'GST Number', required: false, type: 'text' },
-      { key: 'credit_limit', label: 'Credit Limit (₹)', required: false, type: 'number' },
-      { key: 'opening_balance', label: 'Outstanding Balance (₹)', required: false, type: 'number', defaultValue: 0 },
-    ]
-  },
-  suppliers: {
-    label: 'Suppliers Ledger',
-    icon: '🚚',
-    desc: 'Import preferred vendors, contact records, tax codes, and outstanding payable balances.',
-    fields: [
-      { key: 'supplier_name', label: 'Supplier Name', required: true, type: 'text' },
-      { key: 'phone', label: 'Contact Phone', required: true, type: 'text' },
-      { key: 'gstin', label: 'GST Number', required: false, type: 'text' },
-      { key: 'email', label: 'Email Address', required: false, type: 'text' },
-      { key: 'address', label: 'Address', required: false, type: 'text' },
-      { key: 'opening_balance', label: 'Outstanding Payable (₹)', required: false, type: 'number', defaultValue: 0 },
-    ]
-  },
-  payments: {
-    label: 'Payments & Collections',
-    icon: '💳',
-    desc: 'Import daily collections, due accounts clearing, supplier payouts, and partial payments.',
-    fields: [
-      { key: 'date', label: 'Payment Date', required: true, type: 'date' },
-      { key: 'party_name', label: 'Party/Person Name', required: true, type: 'text' },
-      { key: 'type', label: 'Payment Type', required: true, type: 'select', options: ['payment_in', 'payment_out'] },
-      { key: 'amount', label: 'Amount (₹)', required: true, type: 'number' },
-      { key: 'payment_mode', label: 'Payment Mode', required: true, type: 'select', options: ['upi', 'cash', 'bank'] },
-      { key: 'ref_number', label: 'Ref/Receipt Number', required: false, type: 'text' },
-    ]
-  },
-  stock_movements: {
-    label: 'Inventory Stock Movement',
-    icon: '🔄',
-    desc: 'Import stock changes due to returns, damages, shelf expiration, or manual inventory corrections.',
-    fields: [
-      { key: 'date', label: 'Movement Date', required: true, type: 'date' },
-      { key: 'sku', label: 'Product SKU', required: true, type: 'text' },
-      { key: 'type', label: 'Movement Type', required: true, type: 'select', options: ['Sold', 'Returned', 'Damaged', 'Expired', 'Corrected'] },
-      { key: 'qty', label: 'Quantity Change (+/-)', required: true, type: 'number' },
-      { key: 'reason', label: 'Reason/Remarks', required: false, type: 'text' },
-    ]
-  },
-  cashflow: {
-    label: 'Daily Cash Flow Logs',
-    icon: '💵',
-    desc: 'Import daily bank deposits, UPI collections, drawer cash balances, and closing figures.',
-    fields: [
-      { key: 'date', label: 'Date', required: true, type: 'date' },
-      { key: 'opening_cash', label: 'Opening Cash (₹)', required: true, type: 'number' },
-      { key: 'cash_in', label: 'Cash In (₹)', required: true, type: 'number' },
-      { key: 'cash_out', label: 'Cash Out (₹)', required: true, type: 'number' },
-      { key: 'closing_cash', label: 'Closing Cash (₹)', required: true, type: 'number' },
-      { key: 'bank_deposit', label: 'Bank Deposit (₹)', required: false, type: 'number', defaultValue: 0 },
-      { key: 'upi_collections', label: 'UPI Collections (₹)', required: false, type: 'number', defaultValue: 0 },
-    ]
-  },
-  employees: {
-    label: 'Employee Log & Payroll',
-    icon: '👷',
-    desc: 'Import workforce lists, daily attendance records, base salaries, and performance bonuses.',
-    fields: [
-      { key: 'date', label: 'Record Date', required: true, type: 'date' },
-      { key: 'employee_name', label: 'Employee Name', required: true, type: 'text' },
-      { key: 'attendance', label: 'Attendance', required: true, type: 'select', options: ['Present', 'Absent', 'Leave'] },
-      { key: 'salary', label: 'Salary Paid (₹)', required: false, type: 'number', defaultValue: 0 },
-      { key: 'incentives', label: 'Incentives (₹)', required: false, type: 'number', defaultValue: 0 },
-    ]
-  },
-  returns: {
-    label: 'Returns & Refunds',
-    icon: '↩️',
-    desc: 'Import customer returns, purchase chargebacks, refund amounts, and quantities.',
-    fields: [
-      { key: 'date', label: 'Return Date', required: true, type: 'date' },
-      { key: 'type', label: 'Return Type', required: true, type: 'select', options: ['Sales Return', 'Purchase Return'] },
-      { key: 'invoice_ref', label: 'Invoice/Bill Ref', required: true, type: 'text' },
-      { key: 'product_name', label: 'Product Name', required: true, type: 'text' },
-      { key: 'qty', label: 'Returned Qty', required: true, type: 'number' },
-      { key: 'refund_amount', label: 'Refund Amount (₹)', required: true, type: 'number' },
-    ]
-  },
-  business_summary: {
-    label: 'Daily Business Summary',
-    icon: '📊',
-    desc: 'Import end-of-day revenue summaries, order counts, and net growth targets.',
-    fields: [
-      { key: 'date', label: 'Date', required: true, type: 'date' },
-      { key: 'total_orders', label: 'Total Orders Count', required: true, type: 'number' },
-      { key: 'customers_served', label: 'Customers Served', required: true, type: 'number' },
-      { key: 'revenue', label: 'Gross Revenue (₹)', required: true, type: 'number' },
-      { key: 'profit', label: 'Net Profit (₹)', required: true, type: 'number' },
-      { key: 'loss', label: 'Net Loss (₹)', required: false, type: 'number', defaultValue: 0 },
-      { key: 'pending_orders', label: 'Pending Orders Count', required: false, type: 'number', defaultValue: 0 },
-    ]
-  }
-};
-
 export default function ImportHub({ onImportSuccess }) {
+  const { t } = useTranslation();
+
+  // ─── 12 Import Modules — Plain-language labels for shopkeepers ─────────────
+  const SCHEMAS = {
+    products: {
+      label: t('importhub.items.products', 'Your products & stock'),
+      icon: '📦',
+      desc: t('importhub.items.products_desc', 'Add the items you sell — name, price, and how much stock you have.'),
+      tier: 1,
+      fields: [
+        { key: 'product_name', label: t('onboarding.business_info.name_label', 'Product Name'), required: true, type: 'text' },
+        { key: 'sku', label: t('common.sku_code', 'Product Code'), required: true, type: 'text' },
+        { key: 'barcode', label: t('common.barcode', 'Barcode'), required: false, type: 'text' },
+        { key: 'category', label: t('settings.profile.category', 'Category'), required: false, type: 'text', defaultValue: 'General' },
+        { key: 'brand', label: t('common.brand', 'Brand'), required: false, type: 'text' },
+        { key: 'unit', label: t('common.unit', 'Unit'), required: false, type: 'text', defaultValue: 'pcs' },
+        { key: 'cost_price', label: t('common.cost_price', 'What you pay (₹)'), required: true, type: 'number' },
+        { key: 'selling_price', label: t('common.selling_price', 'What you charge (₹)'), required: true, type: 'number' },
+        { key: 'stock_quantity', label: t('common.stock', 'How many in stock'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'min_stock', label: t('common.min_stock', 'Alert me when below'), required: false, type: 'number', defaultValue: 5 },
+        { key: 'supplier', label: t('common.supplier_from', 'Where you buy from'), required: false, type: 'text' },
+        { key: 'location', label: t('common.location', 'Shelf / location'), required: false, type: 'text' },
+      ]
+    },
+    sales: {
+      label: t('importhub.items.sales', 'What did you sell?'),
+      icon: '🧾',
+      desc: t('importhub.items.sales_desc', "Record today's sales — what was sold, to whom, and how they paid."),
+      tier: 1,
+      fields: [
+        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
+        { key: 'invoice_number', label: t('common.bill_number', 'Bill number'), required: true, type: 'text' },
+        { key: 'customer_name', label: t('common.customer_name', 'Customer name'), required: true, type: 'text', defaultValue: 'Cash Sale' },
+        { key: 'product_name', label: t('onboarding.business_info.name_label', 'What was sold'), required: true, type: 'text' },
+        { key: 'qty', label: t('common.qty', 'How many'), required: true, type: 'number' },
+        { key: 'selling_price', label: t('common.selling_price', 'Price each (₹)'), required: true, type: 'number' },
+        { key: 'discount', label: t('common.discount', 'Discount (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'tax_rate', label: t('common.tax_rate', 'Tax %'), required: false, type: 'number', defaultValue: 18 },
+        { key: 'payment_mode', label: t('settings.financials.default_mode', 'Paid by'), required: true, type: 'select', options: ['cash', 'upi', 'bank'] },
+        { key: 'total_amount', label: t('common.amount', 'Total amount (₹)'), required: true, type: 'number' },
+      ]
+    },
+    expenses: {
+      label: t('importhub.items.expenses', 'What did you spend?'),
+      icon: '💸',
+      desc: t('importhub.items.expenses_desc', 'Add your expenses — rent, wages, electricity, transport, anything you paid.'),
+      tier: 1,
+      fields: [
+        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
+        { key: 'category', label: t('settings.profile.category', 'What for'), required: true, type: 'select', options: ['Rent', 'Salary', 'Electricity', 'Internet', 'Transport', 'Marketing', 'Packaging', 'Other'] },
+        { key: 'description', label: t('common.desc', 'Short note'), required: true, type: 'text' },
+        { key: 'amount', label: t('common.amount', 'Amount (₹)'), required: true, type: 'number' },
+        { key: 'payment_mode', label: t('settings.financials.default_mode', 'Paid by'), required: true, type: 'select', options: ['cash', 'upi', 'bank'] },
+      ]
+    },
+    customers: {
+      label: t('manual.modules.customers.label', 'Who owes you money?'),
+      icon: '👥',
+      desc: t('manual.modules.customers.desc', 'Add your customers and track how much they owe you.'),
+      tier: 2,
+      fields: [
+        { key: 'customer_name', label: t('common.customer_name', 'Customer name'), required: true, type: 'text' },
+        { key: 'phone', label: t('onboarding.business_info.phone_label', 'Phone number'), required: true, type: 'text' },
+        { key: 'email', label: t('settings.profile.email', 'Email'), required: false, type: 'text' },
+        { key: 'address', label: t('settings.profile.address', 'Address'), required: false, type: 'text' },
+        { key: 'gstin', label: t('settings.profile.gstin', 'GST number (optional)'), required: false, type: 'text' },
+        { key: 'credit_limit', label: t('common.credit_limit', "Max credit you'll give (₹)"), required: false, type: 'number' },
+        { key: 'opening_balance', label: t('common.opening_balance', 'How much they owe now (₹)'), required: false, type: 'number', defaultValue: 0 },
+      ]
+    },
+    suppliers: {
+      label: t('manual.modules.suppliers.label', 'Who do you owe money to?'),
+      icon: '🚚',
+      desc: t('manual.modules.suppliers.desc', 'Add suppliers you buy from and track what you owe them.'),
+      tier: 2,
+      fields: [
+        { key: 'supplier_name', label: t('common.supplier_name', 'Supplier name'), required: true, type: 'text' },
+        { key: 'phone', label: t('onboarding.business_info.phone_label', 'Phone number'), required: true, type: 'text' },
+        { key: 'gstin', label: t('settings.profile.gstin', 'GST number (optional)'), required: false, type: 'text' },
+        { key: 'email', label: t('settings.profile.email', 'Email'), required: false, type: 'text' },
+        { key: 'address', label: t('settings.profile.address', 'Address'), required: false, type: 'text' },
+        { key: 'opening_balance', label: t('common.opening_balance', 'How much you owe them (₹)'), required: false, type: 'number', defaultValue: 0 },
+      ]
+    },
+    purchases: {
+      label: t('common.purchase_bills', 'Stock you bought'),
+      icon: '🛒',
+      desc: t('manual.modules.suppliers.desc', 'Record the goods you purchased from suppliers.'),
+      tier: 2,
+      fields: [
+        { key: 'supplier_name', label: t('common.supplier_name', 'Bought from'), required: true, type: 'text' },
+        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
+        { key: 'bill_number', label: t('common.bill_number', 'Bill number'), required: true, type: 'text' },
+        { key: 'product_name', label: t('onboarding.business_info.name_label', 'What you bought'), required: true, type: 'text' },
+        { key: 'qty', label: t('common.qty', 'How many'), required: true, type: 'number' },
+        { key: 'cost_price', label: t('common.cost_price', 'Price each (₹)'), required: true, type: 'number' },
+        { key: 'gst_rate', label: t('common.tax_rate', 'Tax %'), required: false, type: 'number', defaultValue: 18 },
+        { key: 'total_amount', label: t('common.amount', 'Total paid (₹)'), required: true, type: 'number' },
+      ]
+    },
+    payments: {
+      label: t('common.payments_label', 'Payments received & given'),
+      icon: '💳',
+      desc: t('common.payments_desc', 'Track money coming in from customers and going out to suppliers.'),
+      tier: 2,
+      fields: [
+        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
+        { key: 'party_name', label: t('common.party_name', 'Who'), required: true, type: 'text' },
+        { key: 'type', label: t('common.payment_type', 'Received or given'), required: true, type: 'select', options: ['payment_in', 'payment_out'] },
+        { key: 'amount', label: t('common.amount', 'Amount (₹)'), required: true, type: 'number' },
+        { key: 'payment_mode', label: t('settings.financials.default_mode', 'How'), required: true, type: 'select', options: ['upi', 'cash', 'bank'] },
+        { key: 'ref_number', label: t('common.ref_number', 'Reference / receipt no.'), required: false, type: 'text' },
+      ]
+    },
+    stock_movements: {
+      label: t('manual.modules.opening_stock.label', 'Stock changes'),
+      icon: '🔄',
+      desc: t('manual.modules.opening_stock.desc', 'Record returns, damaged items, or fix stock counts.'),
+      tier: 3,
+      fields: [
+        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
+        { key: 'sku', label: t('common.sku_code', 'Product code'), required: true, type: 'text' },
+        { key: 'type', label: t('common.reason', 'Why'), required: true, type: 'select', options: ['Sold', 'Returned', 'Damaged', 'Expired', 'Corrected'] },
+        { key: 'qty', label: t('common.qty', 'How many (+/-)'), required: true, type: 'number' },
+        { key: 'reason', label: t('common.desc', 'Note'), required: false, type: 'text' },
+      ]
+    },
+    cashflow: {
+      label: t('common.cashflow_label', 'Cash in your register'),
+      icon: '💵',
+      desc: t('common.cashflow_desc', 'Track how much cash you started with, received, and spent each day.'),
+      tier: 3,
+      fields: [
+        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
+        { key: 'opening_cash', label: t('common.opening_cash', 'Started with (₹)'), required: true, type: 'number' },
+        { key: 'cash_in', label: t('common.cash_in', 'Cash came in (₹)'), required: true, type: 'number' },
+        { key: 'cash_out', label: t('common.cash_out', 'Cash went out (₹)'), required: true, type: 'number' },
+        { key: 'closing_cash', label: t('common.closing_cash', 'Ended with (₹)'), required: true, type: 'number' },
+        { key: 'bank_deposit', label: t('common.bank_deposit', 'Deposited to bank (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'upi_collections', label: t('common.upi_collections', 'UPI received (₹)'), required: false, type: 'number', defaultValue: 0 },
+      ]
+    },
+    employees: {
+      label: t('manual.modules.employees.label', 'Staff & salary'),
+      icon: '👷',
+      desc: t('manual.modules.employees.desc', 'Keep track of your staff, their attendance, and salary payments.'),
+      tier: 3,
+      fields: [
+        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
+        { key: 'employee_name', label: t('onboarding.business_info.owner_label', 'Name'), required: true, type: 'text' },
+        { key: 'attendance', label: t('common.attendance', 'Present today?'), required: true, type: 'select', options: ['Present', 'Absent', 'Leave'] },
+        { key: 'salary', label: t('common.salary', 'Salary paid (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'incentives', label: t('common.bonus', 'Bonus (₹)'), required: false, type: 'number', defaultValue: 0 },
+      ]
+    },
+    returns: {
+      label: t('common.returns_label', 'Returns & refunds'),
+      icon: '↩️',
+      desc: t('common.returns_desc', 'Record items customers returned or items you sent back to suppliers.'),
+      tier: 3,
+      fields: [
+        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
+        { key: 'type', label: t('common.return_type', 'Who returned'), required: true, type: 'select', options: ['Customer returned', 'Sent back to supplier'] },
+        { key: 'invoice_ref', label: t('common.original_bill', 'Original bill no.'), required: true, type: 'text' },
+        { key: 'product_name', label: t('onboarding.business_info.name_label', 'Product'), required: true, type: 'text' },
+        { key: 'qty', label: t('common.qty', 'How many'), required: true, type: 'number' },
+        { key: 'refund_amount', label: t('common.refund_amount', 'Refund amount (₹)'), required: true, type: 'number' },
+      ]
+    },
+    business_summary: {
+      label: t('common.daily_summary', 'Daily summary'),
+      icon: '📊',
+      desc: t('common.daily_summary_desc', 'Log your end-of-day totals — how many customers, total sales, profit.'),
+      tier: 3,
+      fields: [
+        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
+        { key: 'total_orders', label: t('common.total_sales_count', 'How many sales'), required: true, type: 'number' },
+        { key: 'customers_served', label: t('common.customers_served', 'Customers served'), required: true, type: 'number' },
+        { key: 'revenue', label: t('common.total_sales', 'Total sales (₹)'), required: true, type: 'number' },
+        { key: 'profit', label: t('common.profit', 'Profit (₹)'), required: true, type: 'number' },
+        { key: 'loss', label: t('common.loss', 'Loss (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'pending_orders', label: t('common.pending_orders', 'Pending orders'), required: false, type: 'number', defaultValue: 0 },
+      ]
+    }
+  };
+
+  // ─── Tier definitions for progressive disclosure ─────────────────────────────
+  const TIER_CONFIG = {
+    1: { title: t('importhub.tier1_title', 'Start here — the essentials'), subtitle: t('importhub.tier1_subtitle', "These are the things you'll use every day.") },
+    2: { title: t('importhub.tier2_title', 'People & payments'), subtitle: t('importhub.tier2_subtitle', 'Track who owes you and who you owe.') },
+    3: { title: t('importhub.tier3_title', 'Other records'), subtitle: t('importhub.tier3_subtitle', 'Useful when you need them, but not daily.') },
+  };
+
   // Navigation states
   const [activeModule, setActiveModule] = useState(null); // ID of selected module card
-  const [workspaceTab, setWorkspaceTab] = useState('upload'); // 'upload', 'manual', 'history'
+  const [workspaceTab, setWorkspaceTab] = useState('manual');
+  const [showTier3, setShowTier3] = useState(false);
 
   // File Upload states
   const [file, setFile] = useState(null);
@@ -228,48 +251,133 @@ export default function ImportHub({ onImportSuccess }) {
     XLSX.writeFile(wb, `VyaparBuddy_${moduleKey}_Template.xlsx`);
   };
 
+  // Helper: get record count for a module
+  const getRecordCount = (moduleKey) => {
+    if (['products', 'customers', 'suppliers', 'expenses'].includes(moduleKey)) {
+      return manualDataService.getRecords(moduleKey).length;
+    }
+    const entries = dashboardService.getTodayEntries();
+    if (moduleKey === 'sales') return entries.filter(e => e.type === 'sale').length;
+    if (moduleKey === 'purchases') return entries.filter(e => e.type === 'purchase').length;
+    return importHistory.filter(h => h.module === moduleKey).reduce((sum, h) => sum + h.count, 0);
+  };
+
+  // Helper: get friendly status text
+  const getStatusText = (moduleKey) => {
+    const count = getRecordCount(moduleKey);
+    if (count === 0) return t('importhub.status_empty', 'Not added yet — tap to get started');
+    return t('importhub.status_records', '{{count}} records added', { count });
+  };
+
+  // ─── Render a single module card ──────────────────────────────────────────────
+  const renderCard = (key, mod, size = 'normal') => {
+    const count = getRecordCount(key);
+    const hasData = count > 0;
+
+    return (
+      <div
+        key={key}
+        className={`dp-import-module-card dp-import-card--${size} ${hasData ? 'dp-import-card--active' : ''}`}
+        onClick={() => { setActiveModule(key); setWorkspaceTab('manual'); }}
+        style={{
+          '--card-accent': mod.tier === 1 ? 'rgba(139, 92, 246, 0.15)' : mod.tier === 2 ? 'rgba(6, 214, 160, 0.12)' : 'rgba(100, 116, 139, 0.1)'
+        }}
+      >
+        <div className="dp-import-card-hdr">
+          <span className="dp-import-card-icon">{mod.icon}</span>
+          <span className={`dp-import-card-badge ${hasData ? 'dp-import-card-badge--has-data' : ''}`}>
+            {hasData ? `✓ ${count}` : '—'}
+          </span>
+        </div>
+        <h3>{mod.label}</h3>
+        <p>{mod.desc}</p>
+        <div className="dp-import-card-footer">
+          <span className={`dp-import-card-status ${hasData ? 'dp-import-card-status--done' : ''}`}>
+            {getStatusText(key)}
+          </span>
+          <div className="dp-import-card-actions">
+            <button
+              className="dp-import-card-btn dp-import-card-btn--primary"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveModule(key);
+                setWorkspaceTab('manual');
+              }}
+            >
+              ✏️ {t('common.add', 'Add')}
+            </button>
+            <button
+              className="dp-import-card-btn dp-import-card-btn--secondary"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveModule(key);
+                setWorkspaceTab('upload');
+              }}
+              title={t('importhub.upload_excel', 'Import from Excel or CSV file')}
+            >
+              📁 {t('common.file', 'File')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   if (!activeModule) {
-    // ─── Cards Overview Grid ────────────────────────────────────────────────
+    const tier1 = Object.entries(SCHEMAS).filter(([, m]) => m.tier === 1);
+    const tier2 = Object.entries(SCHEMAS).filter(([, m]) => m.tier === 2);
+    const tier3 = Object.entries(SCHEMAS).filter(([, m]) => m.tier === 3);
+
     return (
       <div className="dp-import-workspace animate-fade-in">
         <div className="dp-import-header">
           <div>
-            <h2 className="dp-import-title">SME Data Import Center</h2>
-            <p className="dp-import-subtitle">Choose a segment card to upload sheets, map columns, run validation diagnostics, or enter manual logs.</p>
+            <h2 className="dp-import-title">{t('importhub.title', 'What do you want to add today?')}</h2>
+            <p className="dp-import-subtitle">{t('importhub.subtitle', 'Pick a section to add your business data — type it in or upload a file.')}</p>
           </div>
         </div>
 
-        <div className="dp-import-cards-grid">
-          {Object.entries(SCHEMAS).map(([key, mod]) => {
-            const modHistory = importHistory.filter(h => h.module === key);
-            const lastImportDate = modHistory.length > 0 ? new Date(modHistory[0].date).toLocaleDateString('en-IN') : 'Never';
-            return (
-              <div key={key} className="dp-import-module-card" onClick={() => { setActiveModule(key); setWorkspaceTab('upload'); }}>
-                <div className="dp-import-card-hdr">
-                  <span className="dp-import-card-icon">{mod.icon}</span>
-                  <span className="dp-import-card-badge">{modHistory.length} uploads</span>
-                </div>
-                <h3>{mod.label}</h3>
-                <p>{mod.desc}</p>
-                <div className="dp-import-card-footer">
-                  <span>Last Imported: {lastImportDate}</span>
-                  <div className="flex gap-2">
-                    <button
-                      className="ob-btn ob-btn--ghost text-xs"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        downloadTemplateDirect(key);
-                      }}
-                      title="Download empty Excel Template"
-                    >
-                      📥 Template
-                    </button>
-                    <button className="ob-btn ob-btn--ghost text-xs">Manage →</button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        {/* ── Tier 1: Daily Essentials (large hero cards) ── */}
+        <div className="dp-import-tier">
+          <div className="dp-import-tier-header">
+            <h3 className="dp-import-tier-title">📌 {TIER_CONFIG[1].title}</h3>
+            <p className="dp-import-tier-subtitle">{TIER_CONFIG[1].subtitle}</p>
+          </div>
+          <div className="dp-import-cards-grid dp-import-cards--tier1">
+            {tier1.map(([key, mod]) => renderCard(key, mod, 'hero'))}
+          </div>
+        </div>
+
+        {/* ── Tier 2: People & Payments (medium cards) ── */}
+        <div className="dp-import-tier">
+          <div className="dp-import-tier-header">
+            <h3 className="dp-import-tier-title">👥 {TIER_CONFIG[2].title}</h3>
+            <p className="dp-import-tier-subtitle">{TIER_CONFIG[2].subtitle}</p>
+          </div>
+          <div className="dp-import-cards-grid dp-import-cards--tier2">
+            {tier2.map(([key, mod]) => renderCard(key, mod, 'normal'))}
+          </div>
+        </div>
+
+        {/* ── Tier 3: Collapsed "Other records" ── */}
+        <div className="dp-import-tier dp-import-tier--collapsible">
+          <button
+            className="dp-import-tier-toggle"
+            onClick={() => setShowTier3(!showTier3)}
+          >
+            <div>
+              <h3 className="dp-import-tier-title">📂 {TIER_CONFIG[3].title}</h3>
+              <p className="dp-import-tier-subtitle">{TIER_CONFIG[3].subtitle}</p>
+            </div>
+            <span className={`dp-import-tier-arrow ${showTier3 ? 'dp-import-tier-arrow--open' : ''}`}>
+              ▾
+            </span>
+          </button>
+          {showTier3 && (
+            <div className="dp-import-cards-grid dp-import-cards--tier3 animate-fade-in">
+              {tier3.map(([key, mod]) => renderCard(key, mod, 'compact'))}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -665,13 +773,13 @@ export default function ImportHub({ onImportSuccess }) {
       {/* Upper breadcrumb panel */}
       <div className="dp-import-workspace-hdr">
         <button className="ob-btn ob-btn--ghost text-xs py-1 px-3" onClick={() => setActiveModule(null)}>
-          ← Back to Cards
+          ← {t('common.back', 'Back')}
         </button>
         <div className="flex items-center gap-3 mt-2">
           <span className="text-2xl">{schema.icon}</span>
           <div>
-            <h2 className="dp-import-title">{schema.label} Workspace</h2>
-            <p className="text-xs text-slate-400">Import sheets, type logs manually, or roll back past imports.</p>
+            <h2 className="dp-import-title">{schema.label} {t('common.workspace', 'Workspace')}</h2>
+            <p className="text-xs text-slate-400">{t('importhub.workspace_desc', 'Import sheets, type logs manually, or roll back past imports.')}</p>
           </div>
         </div>
       </div>
@@ -679,16 +787,16 @@ export default function ImportHub({ onImportSuccess }) {
       {/* Workspace Navigation Tabs */}
       <div className="dp-import-tabs mt-4">
         {[
-          { id: 'upload', label: '📁 CSV / Excel Import', icon: '📂' },
-          { id: 'manual', label: '✍️ Manual Log Entry', icon: '📝' },
-          { id: 'history', label: '⏳ Import History Log', icon: '⏱️' },
-        ].map(t => (
+          { id: 'upload', label: t('importhub.csv_excel_import', 'CSV / Excel Import'), icon: '📂' },
+          { id: 'manual', label: t('importhub.manual_log_entry', 'Manual Log Entry'), icon: '📝' },
+          { id: 'history', label: t('importhub.import_history_log', 'Import History Log'), icon: '⏳' },
+        ].map(tTab => (
           <button
-            key={t.id}
-            className={`dp-import-tab-btn ${workspaceTab === t.id ? 'dp-import-tab-btn--active' : ''}`}
-            onClick={() => setWorkspaceTab(t.id)}
+            key={tTab.id}
+            className={`dp-import-tab-btn ${workspaceTab === tTab.id ? 'dp-import-tab-btn--active' : ''}`}
+            onClick={() => setWorkspaceTab(tTab.id)}
           >
-            <span>{t.icon}</span> {t.label}
+            <span>{tTab.icon}</span> {tTab.label}
           </button>
         ))}
       </div>
@@ -708,9 +816,9 @@ export default function ImportHub({ onImportSuccess }) {
                   onClick={() => fileInputRef.current.click()}
                 >
                   <span className="dp-dropzone-icon">📥</span>
-                  <h3>Drag &amp; Drop Excel / CSV Template here</h3>
-                  <p>or click to select a spreadsheet file from your local storage</p>
-                  <span className="dp-dropzone-hint">Compatible formats: .xlsx, .xls, .csv</span>
+                  <h3>{t('importhub.drag_drop_template', 'Drag & Drop Excel / CSV Template here')}</h3>
+                  <p>{t('importhub.or_click_select', 'or click to select a spreadsheet file from your local storage')}</p>
+                  <span className="dp-dropzone-hint">{t('importhub.compatible_formats', 'Compatible formats: .xlsx, .xls, .csv')}</span>
                 </div>
                 <input
                   type="file"
@@ -720,20 +828,20 @@ export default function ImportHub({ onImportSuccess }) {
                   style={{ display: 'none' }}
                 />
                 <button className="ob-btn ob-btn--ghost mt-6" onClick={downloadTemplate}>
-                  📥 Download Empty Excel Template
+                  📥 {t('importhub.download_empty_template', 'Download Empty Excel Template')}
                 </button>
               </div>
             )}
 
             {uploadStep === 2 && (
               <div className="dp-import-mapping-panel animate-slide-up">
-                <h4>Dynamic Schema Column Mapping</h4>
-                <p className="text-xs text-slate-400 mb-4">Confirm or adjust how spreadsheet headers match VyaparBuddy fields.</p>
+                <h4>{t('importhub.schema_mapping', 'Dynamic Schema Column Mapping')}</h4>
+                <p className="text-xs text-slate-400 mb-4">{t('importhub.schema_mapping_desc', 'Confirm or adjust how spreadsheet headers match VyaparBuddy fields.')}</p>
 
                 <div className="dp-mapping-grid">
                   <div className="dp-mapping-header-row">
-                    <span>VyaparBuddy Schema Field</span>
-                    <span>Excel Column Match</span>
+                    <span>{t('importhub.field_schema', 'VyaparBuddy Schema Field')}</span>
+                    <span>{t('importhub.column_match', 'Excel Column Match')}</span>
                   </div>
                   {schema.fields.map(f => (
                     <div key={f.key} className="dp-mapping-row">
@@ -746,7 +854,7 @@ export default function ImportHub({ onImportSuccess }) {
                         onChange={(e) => setMapping({ ...mapping, [f.key]: e.target.value })}
                         className="ob-field__input"
                       >
-                        <option value="">-- Ignore / Not Mapped --</option>
+                        <option value="">-- {t('importhub.ignore_unmapped', 'Ignore / Not Mapped')} --</option>
                         {headers.map(h => <option key={h} value={h}>{h}</option>)}
                       </select>
                     </div>
@@ -754,9 +862,9 @@ export default function ImportHub({ onImportSuccess }) {
                 </div>
 
                 <div className="dp-import-actions mt-6">
-                  <button className="ob-btn ob-btn--ghost" onClick={() => setUploadStep(1)}>Back</button>
+                  <button className="ob-btn ob-btn--ghost" onClick={() => setUploadStep(1)}>{t('common.back')}</button>
                   <button className="ob-btn ob-btn--primary" onClick={validateImportData}>
-                    Validate Mapped Rows →
+                    {t('importhub.validate_rows', 'Validate Mapped Rows')} →
                   </button>
                 </div>
               </div>
@@ -766,15 +874,15 @@ export default function ImportHub({ onImportSuccess }) {
               <div className="dp-import-validation-panel animate-slide-up">
                 <div className="dp-import-settings-bar">
                   <div>
-                    <h4>Pre-saving Validation &amp; Inline Grid Editor</h4>
-                    <p className="text-xs text-slate-400 mt-1">Double click any cell to fix warnings. Clean records will save instantly.</p>
+                    <h4>{t('importhub.pre_save_validation', 'Pre-saving Validation & Inline Grid Editor')}</h4>
+                    <p className="text-xs text-slate-400 mt-1">{t('importhub.pre_save_validation_desc', 'Double click any cell to fix warnings. Clean records will save instantly.')}</p>
                   </div>
                   <div className="dp-duplicate-settings">
-                    <label>Duplicate Record Rule:</label>
+                    <label>{t('importhub.duplicate_rule', 'Duplicate Record Rule:')}</label>
                     <select value={duplicateMode} onChange={(e) => setDuplicateMode(e.target.value)}>
-                      <option value="skip">Skip duplicates (Ignore)</option>
-                      <option value="overwrite">Overwrite duplicates (Replace)</option>
-                      <option value="merge">Merge quantities / balance values</option>
+                      <option value="skip">{t('importhub.skip_duplicates', 'Skip duplicates (Ignore)')}</option>
+                      <option value="overwrite">{t('importhub.overwrite_duplicates', 'Overwrite duplicates (Replace)')}</option>
+                      <option value="merge">{t('importhub.merge_values', 'Merge quantities / balance values')}</option>
                     </select>
                   </div>
                 </div>
@@ -786,28 +894,28 @@ export default function ImportHub({ onImportSuccess }) {
                   <table className="dp-import-grid-table">
                     <thead>
                       <tr>
-                        <th>Diagnosis</th>
+                        <th>{t('importhub.diagnosis', 'Diagnosis')}</th>
                         {schema.fields.map(f => <th key={f.key}>{f.label}</th>)}
                       </tr>
                     </thead>
                     <tbody>
-                      {validationRows.map((row, rIdx) => (
-                        <tr key={rIdx} className={row.errors.length > 0 ? 'row-error' : row.isDuplicate ? 'row-duplicate' : ''}>
+                      {validationRows.map((vRow, rIdx) => (
+                        <tr key={rIdx} className={vRow.errors.length > 0 ? 'row-error' : vRow.isDuplicate ? 'row-duplicate' : ''}>
                           <td>
-                            {row.errors.length > 0 ? (
-                              <span className="status-err-badge" title={row.errors.join(', ')}>
-                                ❌ {row.errors.length} Errors
+                            {vRow.errors.length > 0 ? (
+                              <span className="status-err-badge" title={vRow.errors.join(', ')}>
+                                ❌ {vRow.errors.length} {t('importhub.errors_count', 'Errors')}
                               </span>
-                            ) : row.isDuplicate ? (
-                              <span className="status-dup-badge">⚠️ Duplicate SKU</span>
+                            ) : vRow.isDuplicate ? (
+                              <span className="status-dup-badge">⚠️ {t('importhub.duplicate_sku', 'Duplicate SKU')}</span>
                             ) : (
-                              <span className="status-ok-badge">✅ Valid Row</span>
+                              <span className="status-ok-badge">✅ {t('importhub.valid_row', 'Valid Row')}</span>
                             )}
                           </td>
                           {schema.fields.map(f => (
                             <td key={f.key}>
                               <input
-                                value={row.data[f.key] || ''}
+                                value={vRow.data[f.key] || ''}
                                 onChange={(e) => handleCellGridEdit(rIdx, f.key, e.target.value)}
                                 className="dp-grid-cell-input"
                               />
@@ -820,13 +928,13 @@ export default function ImportHub({ onImportSuccess }) {
                 </div>
 
                 <div className="dp-import-actions mt-6">
-                  <button className="ob-btn ob-btn--ghost" onClick={() => setUploadStep(2)}>Back</button>
+                  <button className="ob-btn ob-btn--ghost" onClick={() => setUploadStep(2)}>{t('common.back')}</button>
                   <button
                     className="ob-btn ob-btn--primary"
-                    disabled={validationRows.some(r => r.errors.length > 0)}
+                    disabled={validationRows.some(vRow => vRow.errors.length > 0)}
                     onClick={commitImportData}
                   >
-                    Commit {validationRows.filter(r => r.errors.length === 0).length} Rows to Database
+                    {t('importhub.commit_rows', 'Commit {{count}} Rows to Database', { count: validationRows.filter(vRow => vRow.errors.length === 0).length })}
                   </button>
                 </div>
               </div>
@@ -835,10 +943,10 @@ export default function ImportHub({ onImportSuccess }) {
             {uploadStep === 4 && (
               <div className="dp-import-success-panel animate-scale-in">
                 <span className="dp-success-icon">🎉</span>
-                <h3>Records Saved Successfully!</h3>
-                <p>All metrics, sales graphs, and reorder alerts have been updated instantly.</p>
+                <h3>{t('importhub.saved_success', 'Records Saved Successfully!')}</h3>
+                <p>{t('importhub.saved_success_desc', 'All metrics, sales graphs, and reorder alerts have been updated instantly.')}</p>
                 <button className="ob-btn ob-btn--primary mt-6" onClick={() => setUploadStep(1)}>
-                  Import Another Spreadsheet
+                  {t('importhub.import_another', 'Import Another Spreadsheet')}
                 </button>
               </div>
             )}
@@ -848,7 +956,7 @@ export default function ImportHub({ onImportSuccess }) {
         {/* Tab 2: Manual Entries Tailored Form */}
         {workspaceTab === 'manual' && (
           <form className="dp-import-manual-form animate-fade-in" onSubmit={handleManualFormSubmit}>
-            <h3 className="text-sm font-bold text-slate-300 mb-4">Record details manually</h3>
+            <h3 className="text-sm font-bold text-slate-300 mb-4">{t('importhub.record_manually', 'Record details manually')}</h3>
             
             <div className="dp-manual-fields-grid">
               {schema.fields.map(f => (
@@ -862,7 +970,7 @@ export default function ImportHub({ onImportSuccess }) {
                       onChange={(e) => handleManualFormChange(f.key, e.target.value)}
                       className={`ob-field__input ${formErrors[f.key] ? 'ob-field__input--error' : ''}`}
                     >
-                      <option value="">-- Choose Category --</option>
+                      <option value="">-- {t('importhub.choose_category', 'Choose Category')} --</option>
                       {f.options.map(o => <option key={o} value={o}>{o}</option>)}
                     </select>
                   ) : (
@@ -888,10 +996,10 @@ export default function ImportHub({ onImportSuccess }) {
                   setManualFormValues(resetVals);
                 }}
               >
-                Clear Form
+                {t('common.clear_form', 'Clear Form')}
               </button>
               <button type="submit" className="ob-btn ob-btn--primary">
-                Verify &amp; Save Entry
+                {t('common.verify_save', 'Verify & Save Entry')}
               </button>
             </div>
           </form>
@@ -900,11 +1008,11 @@ export default function ImportHub({ onImportSuccess }) {
         {/* Tab 3: History & Undo Rollbacks */}
         {workspaceTab === 'history' && (
           <div className="dp-import-history-tab animate-fade-in">
-            <h3 className="text-sm font-bold text-slate-300 mb-4">Activity Logs &amp; Rollback Logs</h3>
+            <h3 className="text-sm font-bold text-slate-300 mb-4">{t('importhub.activity_rollback_logs', 'Activity Logs & Rollback Logs')}</h3>
             
             {importHistory.filter(h => h.module === activeModule).length === 0 ? (
               <div className="text-center py-8 text-slate-500">
-                No imports recorded for this module yet.
+                {t('importhub.no_imports', 'No imports recorded for this module yet.')}
               </div>
             ) : (
               <div className="dp-history-list">
@@ -913,14 +1021,14 @@ export default function ImportHub({ onImportSuccess }) {
                     <div className="flex items-center gap-3">
                       <span className="text-emerald-400">✓</span>
                       <div>
-                        <strong>{h.count} Records Imported</strong>
+                        <strong>{t('importhub.records_imported', '{{count}} Records Imported', { count: h.count })}</strong>
                         <span className="dp-history-time">
-                          on {new Date(h.date).toLocaleString('en-IN')}
+                          {t('settings.profile.state', 'on')} {new Date(h.date).toLocaleString('en-IN')}
                         </span>
                       </div>
                     </div>
                     <button className="ob-btn ob-btn--ghost text-xs text-red-400 hover:bg-red-500/20" onClick={() => handleUndoImport(h.id)}>
-                      ↩️ Rollback (Undo)
+                      ↩️ {t('importhub.rollback', 'Rollback (Undo)')}
                     </button>
                   </div>
                 ))}

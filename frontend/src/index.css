@@ -1,55 +1,64 @@
 :root {
-  --primary: #4f46e5;
-  --primary-strong: #3730a3;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --sidebar: #0f172a;
-  --bg: #f8fafc;
-  --surface: rgba(255, 255, 255, 0.82);
-  --surface-strong: #ffffff;
-  --surface-muted: #eef2ff;
-  --border: rgba(79, 70, 229, 0.14);
-  --text: #475569;
-  --text-strong: #0f172a;
-  --text-soft: #64748b;
-  --shadow: 0 24px 70px rgba(15, 23, 42, 0.11);
-  --shadow-soft: 0 14px 40px rgba(79, 70, 229, 0.12);
-  --glow-primary: 0 0 0 rgba(79, 70, 229, 0);
-  --glow-success: 0 0 0 rgba(16, 185, 129, 0);
-  --radius: 8px;
-  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-heading: 'Outfit', var(--font-body);
+  /* Brand/Accent Colors (Refined Stripe/Linear violet & indigo) */
+  --dp-accent: #6366f1;
+  --dp-accent-glow: rgba(99, 102, 241, 0.15);
+  --dp-primary: #3b82f6;
+  
+  /* Semantic desaturated states */
+  --dp-success: #10b981;
+  --dp-warning: #f59e0b;
+  --dp-danger: #ef4444;
+  
+  /* Background layers (Physical elevation depths) */
+  --dp-bg: #0a0a0c;
+  --dp-surface: rgba(22, 24, 33, 0.45);
+  --dp-surface-strong: #16171e;
+  --dp-surface-muted: #1f2029;
+  
+  /* High-end transparent borders */
+  --dp-border: rgba(255, 255, 255, 0.05);
+  --dp-border-glow: rgba(255, 255, 255, 0.1);
+  
+  /* Text layers */
+  --dp-text: #94a3b8;
+  --dp-text-strong: rgba(255, 255, 255, 0.92);
+  --dp-text-muted: rgba(255, 255, 255, 0.4);
+  
+  /* Radius Scale */
+  --dp-radius-sm: 6px;
+  --dp-radius: 14px;
+  --dp-radius-lg: 20px;
+  
+  /* Typography fonts */
+  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  
+  /* Shimmer / Animation easing */
+  --dp-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dp-duration-fast: 150ms;
+  --dp-duration-normal: 250ms;
 
-  color: var(--text);
-  background: var(--bg);
-  font-family: var(--font-body);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  /* Backward Compatibility Mapping */
+  --primary: var(--dp-accent);
+  --primary-strong: #4f46e5;
+  --success: var(--dp-success);
+  --warning: var(--dp-warning);
+  --danger: var(--dp-danger);
+  --sidebar: var(--dp-bg);
+  --bg: var(--dp-bg);
+  --surface: var(--dp-surface);
+  --surface-strong: var(--dp-surface-strong);
+  --surface-muted: var(--dp-surface-muted);
+  --border: var(--dp-border);
+  --text: var(--dp-text);
+  --text-strong: var(--dp-text-strong);
+  --text-soft: var(--dp-text-muted);
+  --shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  --shadow-soft: 0 10px 20px rgba(0, 0, 0, 0.3);
+  --glow-primary: var(--dp-accent-glow);
+  --radius: var(--dp-radius);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --primary: #818cf8;
-    --primary-strong: #6366f1;
-    --success: #34d399;
-    --warning: #fbbf24;
-    --sidebar: #050816;
-    --bg: #050712;
-    --surface: rgba(15, 23, 42, 0.72);
-    --surface-strong: #0b1220;
-    --surface-muted: rgba(129, 140, 248, 0.16);
-    --border: rgba(148, 163, 184, 0.22);
-    --text: #d1d9e6;
-    --text-strong: #f8fafc;
-    --text-soft: #9aa8bd;
-    --shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
-    --shadow-soft: 0 18px 52px rgba(0, 0, 0, 0.34);
-    --glow-primary: 0 0 34px rgba(129, 140, 248, 0.26);
-    --glow-success: 0 0 34px rgba(52, 211, 153, 0.2);
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 
 * {
@@ -64,6 +73,10 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: linear-gradient(rgba(10, 10, 12, 0.45), rgba(10, 10, 12, 0.5)),
+              url('./assets/luxury_background.png') no-repeat center center fixed;
+  background-size: cover;
+  color: var(--text-strong);
 }
 
 body,
@@ -380,3 +393,94 @@ a:focus-visible {
 .animate-delay-4 { animation-delay: 0.4s; }
 .animate-delay-5 { animation-delay: 0.5s; }
 .animate-delay-6 { animation-delay: 0.6s; }
+
+/* ─── Premium Shared Components Polish (Master Redesign Directive) ─── */
+
+/* Refined Form Input Fields Focus Highlights */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+select,
+textarea {
+  transition: all 180ms var(--dp-ease) !important;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--dp-accent) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
+  outline: none !important;
+}
+
+/* Premium Buttons & Press Feedbacks */
+.button, 
+button {
+  transition: all var(--dp-duration-fast) var(--dp-ease);
+}
+
+.button:active, 
+button:active {
+  transform: scale(0.97) !important;
+}
+
+/* Table Style Alignment Overrides */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+  font-size: 13px;
+  text-align: left;
+}
+
+thead th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--dp-text-muted) !important;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--dp-border) !important;
+  background: rgba(22, 24, 33, 0.25) !important;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+tbody tr {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02) !important;
+  transition: background-color var(--dp-duration-fast) var(--dp-ease) !important;
+}
+
+tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.02) !important;
+}
+
+tbody td {
+  padding: 14px 16px !important;
+  color: var(--dp-text-strong) !important;
+  vertical-align: middle;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.12);
+}

@@ -1,13 +1,17 @@
 from rest_framework import serializers
-from .models import DailyBusinessSnapshot, InventorySnapshot, ProductPriceHistory
+from .models import (
+    DailyBusinessSnapshot, InventorySnapshot, ProductPriceHistory,
+    ReportFile, Notification, EmailAutomationTrack, AIChatLog
+)
 
 class DailyBusinessSnapshotSerializer(serializers.ModelSerializer):
     class Meta:
         model = DailyBusinessSnapshot
         fields = (
-            "id", "date", "total_sales", "total_purchases", 
+            "uuid", "date", "total_sales", "total_purchases", 
             "total_expenses", "total_collections", "total_payouts", "health_score"
         )
+        read_only_fields = ("uuid", "date")
 
 
 class InventorySnapshotSerializer(serializers.ModelSerializer):
@@ -16,7 +20,8 @@ class InventorySnapshotSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = InventorySnapshot
-        fields = ("id", "date", "product", "product_name", "product_sku", "stock_quantity")
+        fields = ("uuid", "date", "product", "product_name", "product_sku", "stock_quantity")
+        read_only_fields = ("uuid", "date")
 
 
 class ProductPriceHistorySerializer(serializers.ModelSerializer):
@@ -25,3 +30,32 @@ class ProductPriceHistorySerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductPriceHistory
         fields = ("id", "product", "product_name", "changed_at", "old_cost_price", "new_cost_price", "old_selling_price", "new_selling_price")
+        read_only_fields = ("id", "changed_at")
+
+
+class ReportFileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ReportFile
+        fields = ("uuid", "report_type", "pdf_path", "generated_date")
+        read_only_fields = ("uuid", "generated_date")
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Notification
+        fields = ("uuid", "notification_type", "title", "message", "read_status", "created_at")
+        read_only_fields = ("uuid", "created_at")
+
+
+class EmailAutomationTrackSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EmailAutomationTrack
+        fields = ("uuid", "email_type", "recipient_email", "status", "sent_time")
+        read_only_fields = ("uuid", "sent_time")
+
+
+class AIChatLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AIChatLog
+        fields = ("uuid", "user_question", "ai_response", "timestamp")
+        read_only_fields = ("uuid", "timestamp")

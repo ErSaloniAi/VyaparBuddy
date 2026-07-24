@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useOnboarding } from '../../../context/OnboardingContext';
 import { getBusinessType } from '../../../config/businessTypeConfig';
 import { authService } from '../../../api/authService';
 
 export default function ReadyStep() {
+  const { t } = useTranslation();
   const { state, dispatch, goBack } = useOnboarding();
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
@@ -84,9 +86,9 @@ export default function ReadyStep() {
         </svg>
       </div>
 
-      <h2 className="ob-ready__title">Your workspace is ready!</h2>
+      <h2 className="ob-ready__title">{t('onboarding.ready.title', 'Your workspace is ready!')}</h2>
       <p className="ob-ready__subtitle">
-        We've configured VyaparBuddy for your <strong>{type?.name || 'business'}</strong>.
+        {t('onboarding.ready.subtitle', "We've configured VyaparBuddy for your business.")}
       </p>
 
       {/* Summary */}
@@ -94,24 +96,24 @@ export default function ReadyStep() {
         <div className="ob-ready__summary-card">
           <span className="ob-ready__summary-icon">{type?.icon || '🏢'}</span>
           <div>
-            <span className="ob-ready__summary-label">Business</span>
+            <span className="ob-ready__summary-label">{t('onboarding.business_info.name_label', 'Business')}</span>
             <span className="ob-ready__summary-value">{state.data.businessName}</span>
           </div>
         </div>
         <div className="ob-ready__summary-card">
           <span className="ob-ready__summary-icon">📍</span>
           <div>
-            <span className="ob-ready__summary-label">Location</span>
+            <span className="ob-ready__summary-label">{t('settings.profile.address', 'Location')}</span>
             <span className="ob-ready__summary-value">
-              {[state.data.city, state.data.state].filter(Boolean).join(', ') || 'Not set'}
+              {[state.data.city, state.data.state].filter(Boolean).join(', ') || t('common.optional', 'Not set')}
             </span>
           </div>
         </div>
         <div className="ob-ready__summary-card">
           <span className="ob-ready__summary-icon">🧩</span>
           <div>
-            <span className="ob-ready__summary-label">Active Modules</span>
-            <span className="ob-ready__summary-value">{modules.length} enabled</span>
+            <span className="ob-ready__summary-label">{t('common.manage', 'Active Modules')}</span>
+            <span className="ob-ready__summary-value">{modules.length} {t('common.loading', 'enabled')}</span>
           </div>
         </div>
       </div>
@@ -126,11 +128,11 @@ export default function ReadyStep() {
         {saving ? (
           <>
             <span className="ob-btn__spinner" />
-            Setting up...
+            {t('common.saving', 'Setting up...')}
           </>
         ) : (
           <>
-            Continue to Import Data
+            {t('common.continue')}
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
               <path d="M4 9H14M14 9L9.5 4.5M14 9L9.5 13.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -139,7 +141,7 @@ export default function ReadyStep() {
       </button>
 
       <button className="ob-btn ob-btn--ghost ob-ready__back" onClick={goBack} disabled={saving}>
-        Go back and make changes
+        {t('common.back')}
       </button>
     </div>
   );

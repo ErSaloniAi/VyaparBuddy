@@ -1,8 +1,10 @@
 import { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useOnboarding } from '../../../context/OnboardingContext';
 import { BUSINESS_TYPES } from '../../../config/businessTypeConfig';
 
 export default function BusinessTypeStep() {
+  const { t } = useTranslation();
   const { state, setBusinessType, goNext, goBack } = useOnboarding();
   const selected = state.data.businessType;
   const [search, setSearch] = useState('');
@@ -25,8 +27,8 @@ export default function BusinessTypeStep() {
   return (
     <div className="ob-type">
       <div className="ob-step-header">
-        <h2 className="ob-step-header__title">What type of business do you run?</h2>
-        <p className="ob-step-header__desc">This determines your dashboard, modules, and AI recommendations.</p>
+        <h2 className="ob-step-header__title">{t('onboarding.business_type.title')}</h2>
+        <p className="ob-step-header__desc">{t('onboarding.business_type.subtitle')}</p>
       </div>
 
       {/* Search */}
@@ -38,7 +40,7 @@ export default function BusinessTypeStep() {
         <input
           type="search"
           className="ob-type__search"
-          placeholder="Search business types..."
+          placeholder={t('onboarding.business_type.search_placeholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search business types"
@@ -72,8 +74,8 @@ export default function BusinessTypeStep() {
               aria-pressed={isSelected}
             >
               <span className="ob-type__card-icon">{type.icon}</span>
-              <span className="ob-type__card-name">{type.name}</span>
-              <span className="ob-type__card-desc">{type.description}</span>
+              <span className="ob-type__card-name">{t(`onboarding.business_type.types.${type.id}`, type.name)}</span>
+              <span className="ob-type__card-desc">{t(`onboarding.business_type.descs.${type.id}`, type.description)}</span>
               {isSelected && (
                 <span className="ob-type__card-check">
                   <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -90,8 +92,8 @@ export default function BusinessTypeStep() {
       {filtered.length === 0 && (
         <div className="ob-type__empty">
           <span>🔍</span>
-          <p>No business type found for "<strong>{search}</strong>"</p>
-          <p>Try a different search or select <strong>Custom Business</strong></p>
+          <p>{t('onboarding.business_type.empty_search', { search })}</p>
+          <p>{t('onboarding.business_type.empty_hint')}</p>
         </div>
       )}
 
@@ -100,10 +102,10 @@ export default function BusinessTypeStep() {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
             <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          Back
+          {t('common.back')}
         </button>
         <button className="ob-btn ob-btn--primary" onClick={goNext}>
-          Continue
+          {t('common.continue')}
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
             <path d="M6 3L11 8L6 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

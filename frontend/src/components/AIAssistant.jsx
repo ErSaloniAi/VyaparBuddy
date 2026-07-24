@@ -1,15 +1,17 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import './AIAssistant.css';
 
-const questions = [
-  'Why did my profit decrease this week?',
-  'Which product should I stock more?',
-  'How can I improve customer retention?',
-  'What are my top-performing products?',
-];
-
 function AIAssistant() {
+  const { t } = useTranslation();
   const sectionRef = useRef(null);
+
+  const questions = [
+    t('landing.assistant_section.q1', 'Why did my profit decrease this week?'),
+    t('landing.assistant_section.q2', 'Which product should I stock more?'),
+    t('landing.assistant_section.q3', 'How can I improve customer retention?'),
+    t('landing.assistant_section.q4', 'What are my top-performing products?'),
+  ];
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -45,15 +47,13 @@ function AIAssistant() {
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
               <path d="M7 1L8.5 5H13L9.5 7.5L10.75 12L7 9L3.25 12L4.5 7.5L1 5H5.5L7 1Z" fill="currentColor" opacity="0.8" />
             </svg>
-            AI ASSISTANT
+            {t('landing.nav.ai_assistant').toUpperCase()}
           </span>
           <h2 className="section-title">
-            Your Personal Business{' '}
-            <span className="gradient-text">Advisor, Always On</span>
+            {t('landing.assistant_section.title')}
           </h2>
           <p className="ai-assistant__desc">
-            Ask anything about your business in plain language. Get clear,
-            actionable answers backed by your real-time data.
+            {t('landing.assistant_section.desc')}
           </p>
 
           <div className="ai-assistant__questions">
@@ -88,7 +88,7 @@ function AIAssistant() {
                 </svg>
               </div>
               <div className="ai-assistant__chat-meta">
-                <span className="ai-assistant__chat-name">VyaparBuddy AI</span>
+                <span className="ai-assistant__chat-name">VyaparPartner AI</span>
                 <span className="ai-assistant__chat-status">
                   <span className="ai-assistant__status-dot"></span>
                   Online
@@ -104,7 +104,7 @@ function AIAssistant() {
               {/* User message */}
               <div className="ai-assistant__msg ai-assistant__msg--user">
                 <div className="ai-assistant__msg-bubble ai-assistant__msg-bubble--user">
-                  Why did my profit drop this week?
+                  {t('landing.assistant_section.q1', 'Why did my profit drop this week?')}
                 </div>
                 <span className="ai-assistant__msg-time">2:34 PM</span>
               </div>
@@ -119,32 +119,30 @@ function AIAssistant() {
                 <div className="ai-assistant__msg-content">
                   <div className="ai-assistant__msg-bubble ai-assistant__msg-bubble--ai">
                     <p>
-                      Your profit decreased by <strong>₹4,230 (12%)</strong> this week.
-                      Here's the breakdown:
+                      {t('landing.assistant_section.reply_summary', "Your profit decreased by ₹4,230 (12%) this week. Here's the breakdown:")}
                     </p>
                     <div className="ai-assistant__msg-insights">
                       <div className="ai-assistant__insight ai-assistant__insight--down">
                         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                           <path d="M7 3V11M7 11L3.5 7.5M7 11L10.5 7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
-                        <span><strong>Widget B</strong> sales fell 23% — competitor pricing undercut you.</span>
+                        <span>{t('landing.assistant_section.reply_item1', 'Widget B sales fell 23% — competitor pricing undercut you.')}</span>
                       </div>
                       <div className="ai-assistant__insight ai-assistant__insight--down">
                         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                           <path d="M7 3V11M7 11L3.5 7.5M7 11L10.5 7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
-                        <span>Raw material costs rose <strong>₹1,850</strong> vs last week.</span>
+                        <span>{t('landing.assistant_section.reply_item2', 'Raw material costs rose ₹1,850 vs last week.')}</span>
                       </div>
                       <div className="ai-assistant__insight ai-assistant__insight--up">
                         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                           <path d="M7 11V3M7 3L3.5 6.5M7 3L10.5 6.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
-                        <span><strong>Widget A</strong> held strong with +8% growth.</span>
+                        <span>{t('landing.assistant_section.reply_item3', 'Widget A held strong with +8% growth.')}</span>
                       </div>
                     </div>
                     <p className="ai-assistant__msg-recommendation">
-                      💡 <strong>Recommendation:</strong> Consider a 5% promotional discount on
-                      Widget B to recapture market share, and renegotiate supplier rates.
+                      💡 <strong>{t('reports.action_recommendation', 'Recommendation:')}</strong> {t('landing.assistant_section.reply_reco', 'Consider a 5% promotional discount on Widget B to recapture market share, and renegotiate supplier rates.')}
                     </p>
                   </div>
                   <span className="ai-assistant__msg-time">2:34 PM</span>
@@ -164,10 +162,24 @@ function AIAssistant() {
               </div>
             </div>
 
+            {/* Suggested Prompts */}
+            <div className="ai-assistant__suggested-prompts flex gap-2 px-4 pb-3 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+              {[t('today.suggested_questions.customer'), t('today.suggested_questions.loss'), t('today.timeline.remind'), t('today.suggested_questions.profit')].map((chip, idx) => (
+                <button 
+                  key={idx} 
+                  className="whitespace-nowrap text-[11px] px-3 py-1.5 rounded-full transition-colors"
+                  style={{ background: 'rgba(139, 92, 246, 0.1)', color: '#C4B5FD', border: '1px solid rgba(139, 92, 246, 0.2)' }}
+                  onClick={() => alert(`Prompt inserted: ${chip}`)}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+
             {/* Chat input */}
             <div className="ai-assistant__chat-input">
               <div className="ai-assistant__input-field">
-                <span className="ai-assistant__input-placeholder">Ask VyaparBuddy anything…</span>
+                <span className="ai-assistant__input-placeholder">{t('today.ask_placeholder', 'Ask VyaparBuddy anything…')}</span>
               </div>
               <button className="ai-assistant__send-btn" aria-label="Send message">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none">

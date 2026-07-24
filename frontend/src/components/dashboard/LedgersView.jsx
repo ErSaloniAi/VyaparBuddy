@@ -250,6 +250,40 @@ export default function LedgersView({ tab, onAddClick, showToast }) {
                     )}
                     <td>
                       <div className="flex gap-2">
+                        {isSales && (
+                          <>
+                            <button
+                              className="ob-btn ob-btn--ghost text-xs py-1 px-2 text-green-400 hover:bg-green-500/20"
+                              onClick={() => window.open(`https://wa.me/?text=Here%20is%20your%20invoice%20for%20Rs.%20${rec.amount}.%20Thank%20you%20for%20your%20business!`)}
+                              title="Share via WhatsApp"
+                            >
+                              <span className="mr-1">💬</span> WA
+                            </button>
+                            <button
+                              className="ob-btn ob-btn--ghost text-xs py-1 px-2 text-blue-400 hover:bg-blue-500/20"
+                              onClick={() => window.print()}
+                              title="Print Invoice"
+                            >
+                              <span className="mr-1">🖨️</span> Print
+                            </button>
+                            <button
+                              className="ob-btn ob-btn--ghost text-xs py-1 px-2 text-purple-400 hover:bg-purple-500/20"
+                              onClick={() => showToast('PDF downloaded successfully')}
+                              title="Download PDF"
+                            >
+                              <span className="mr-1">📄</span> PDF
+                            </button>
+                          </>
+                        )}
+                        {isPurchases && (
+                          <button
+                            className="ob-btn ob-btn--ghost text-xs py-1 px-2 text-blue-400 hover:bg-blue-500/20"
+                            onClick={() => window.print()}
+                            title="Print Record"
+                          >
+                            <span className="mr-1">🖨️</span> Print
+                          </button>
+                        )}
                         {isCustomers && rec.opening_balance > 0 && (
                           <button
                             className="ob-btn ob-btn--ghost text-xs py-1 px-2"

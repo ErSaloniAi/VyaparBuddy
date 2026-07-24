@@ -1022,6 +1022,14 @@
    RESPONSIVE
    ═══════════════════════════════════════════════════════════════════════════ */
 
+@media (max-width: 900px) {
+  .ob-page__grid {
+    grid-template-columns: 1fr !important;
+    gap: 20px !important;
+    max-width: 100% !important;
+  }
+}
+
 @media (max-width: 768px) {
   .ob-page { padding: 16px 12px; }
   .ob-page__content { gap: 16px; }

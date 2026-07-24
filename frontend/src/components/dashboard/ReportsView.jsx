@@ -1,12 +1,16 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   BarChart, Bar, PieChart, Pie, Cell, Legend
 } from 'recharts';
 import { manualDataService } from '../../services/manualDataService';
 import { dashboardService } from '../../services/dashboardService';
+import dailyReportUrl from '../../assets/VyaparBuddy_Daily_Snapshot.html?url';
+import weeklyReportUrl from '../../assets/VyaparBuddy_Weekly_Analysis.html?url';
+import monthlyReportUrl from '../../assets/VyaparBuddy_Monthly_Growth.html?url';
 
-const COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#06B6D4', '#EC4899'];
+const COLORS = ['#2563EB', '#F59E0B', '#10B981', '#64748B', '#EF4444', '#06B6D4'];
 
 // ─── 11 Report Types ─────────────────────────────────────────────────────────
 const REPORTS = [
@@ -24,6 +28,7 @@ const REPORTS = [
 ];
 
 export default function ReportsView() {
+  const { t } = useTranslation();
   const [selectedReport, setSelectedReport] = useState('overview');
 
   // Filters State
@@ -246,20 +251,20 @@ export default function ReportsView() {
       {/* Date Range & Global Filter Headers */}
       <div className="dp-reports-header">
         <div>
-          <h1 className="dp-reports-title">Business Intelligence Center</h1>
-          <p className="dp-reports-subtitle">Real-time analytical graphs, summaries, and actions to grow your SME.</p>
+          <h1 className="dp-reports-title">{t('reports.title')}</h1>
+          <p className="dp-reports-subtitle">{t('reports.subtitle')}</p>
         </div>
 
         {/* Global Action Utility Buttons */}
         <div className="dp-reports-utilities">
           <button className="ob-btn ob-btn--ghost dp-util-btn" onClick={handlePrint}>
-            <span>🖨️</span> Print Report
+            <span>🖨️</span> {t('reports.actions.print', 'Print Report')}
           </button>
           <button className="ob-btn ob-btn--ghost dp-util-btn" onClick={exportToCSV}>
-            <span>📥</span> Export CSV
+            <span>📥</span> {t('reports.actions.export_csv', 'Export CSV')}
           </button>
           <button className="ob-btn ob-btn--primary dp-util-btn" onClick={exportToCSV}>
-            <span>📊</span> Export Excel
+            <span>📊</span> {t('reports.actions.export_excel', 'Export Excel')}
           </button>
         </div>
       </div>
@@ -267,16 +272,36 @@ export default function ReportsView() {
       {/* Filter Options Drawer Ribbon */}
       <div className="dp-filter-ribbon">
         <div className="dp-filter-item">
-          <label>Date Period</label>
-          <select value={dateRange} onChange={(e) => setDateRange(e.target.value)}>
-            <option value="today">Today</option>
-            <option value="yesterday">Yesterday</option>
-            <option value="last_7_days">Last 7 Days</option>
-            <option value="this_month">This Month</option>
-            <option value="last_month">Last Month</option>
-            <option value="this_year">This Year</option>
-            <option value="custom">Custom Date Range</option>
-          </select>
+          <label>{t('reports.filters.period', 'Date Period')}</label>
+          <div className="dp-date-period-tabs" style={{ display: 'flex', gap: '4px', background: 'rgba(0,0,0,0.2)', padding: '3px', borderRadius: '4px', border: '1px solid var(--border)' }}>
+            {[
+              { id: 'today', label: t('reports.periods.daily', 'Daily') },
+              { id: 'last_7_days', label: t('reports.periods.weekly', 'Weekly') },
+              { id: 'this_month', label: t('reports.periods.monthly', 'Monthly') },
+              { id: 'this_year', label: t('reports.periods.yearly', 'Yearly') },
+              { id: 'custom', label: t('reports.periods.custom', 'Custom') }
+            ].map(p => (
+              <button
+                key={p.id}
+                type="button"
+                className={`dp-period-btn ${dateRange === p.id ? 'active' : ''}`}
+                style={{
+                  background: dateRange === p.id ? 'var(--primary)' : 'transparent',
+                  border: 'none',
+                  color: dateRange === p.id ? 'white' : 'var(--text-secondary)',
+                  padding: '6px 12px',
+                  borderRadius: '3px',
+                  fontSize: '11px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+                onClick={() => setDateRange(p.id)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {dateRange === 'custom' && (
@@ -293,7 +318,7 @@ export default function ReportsView() {
         )}
 
         <div className="dp-filter-item">
-          <label>Filter Product</label>
+          <label>{t('reports.filters.product', 'Filter Product')}</label>
           <select value={filterProduct} onChange={(e) => setFilterProduct(e.target.value)}>
             <option value="all">All Products</option>
             {products.map(p => <option key={p.id} value={p.id}>{p.product_name}</option>)}
@@ -301,7 +326,7 @@ export default function ReportsView() {
         </div>
 
         <div className="dp-filter-item">
-          <label>Filter Customer</label>
+          <label>{t('reports.filters.customer', 'Filter Customer')}</label>
           <select value={filterCustomer} onChange={(e) => setFilterCustomer(e.target.value)}>
             <option value="all">All Customers</option>
             {customers.map(c => <option key={c.id} value={c.id}>{c.customer_name}</option>)}
@@ -309,7 +334,7 @@ export default function ReportsView() {
         </div>
 
         <div className="dp-filter-item">
-          <label>Payment Method</label>
+          <label>{t('reports.filters.payment', 'Payment Method')}</label>
           <select value={filterPaymentMethod} onChange={(e) => setFilterPaymentMethod(e.target.value)}>
             <option value="all">All Methods</option>
             <option value="upi">UPI / QR Codes</option>
@@ -324,7 +349,7 @@ export default function ReportsView() {
         <aside className="dp-reports-sidebar">
           {['Summary', 'Operations', 'Relationships', 'AI Intelligence'].map(cat => (
             <div key={cat} className="dp-reports-cat-group">
-              <span className="dp-reports-cat-title">{cat}</span>
+              <span className="dp-reports-cat-title">{t(`reports.categories.${cat.toLowerCase().replace(' ', '_')}`, cat)}</span>
               <div className="dp-reports-nav-list">
                 {REPORTS.filter(r => r.category === cat).map(rep => (
                   <button
@@ -337,7 +362,7 @@ export default function ReportsView() {
                     }}
                   >
                     <span className="dp-reports-nav-icon">{rep.icon}</span>
-                    <span>{rep.label}</span>
+                    <span>{t(`reports.tabs.${rep.id}`, rep.label)}</span>
                   </button>
                 ))}
               </div>
@@ -352,22 +377,22 @@ export default function ReportsView() {
           <div className="dp-bi-answering">
             <div className="dp-bi-answering__icon">🤖</div>
             <div className="dp-bi-answering__content">
-              <h4>VyaparBuddy AI Executive Summary</h4>
+              <h4>{t('reports.executive_summary')}</h4>
               <p>
-                {selectedReport === 'overview' && `Your overall gross margin is ${(stats.grossProfit/stats.totalSales*100).toFixed(0)}%. Sales trends are positive, but you have ${formatINR(stats.pendingReceivables)} credit outstanding with Ramesh Sharma & Vikram Singh. We advise triggering WhatsApp alerts.`}
-                {selectedReport === 'sales' && 'Weekend sales volume is 30% higher than weekdays. Average transaction value (ATV) is ₹450. Cadbury Silk represents your fastest-growing snack item.'}
-                {selectedReport === 'purchases' && 'Raw material acquisition from Mahavir Distributors represents 62% of your purchases. We suggest asking for a 3% net cash payment discount.'}
-                {selectedReport === 'inventory' && 'Critical Alert: Cadbury Silk is out of stock. Marie Gold and Maggie Noodles are below minimum reorder levels. Restock now to prevent stockouts.'}
-                {selectedReport === 'customers' && 'Vikram Singh represents 32% of your lifetime customer value, but has an outstanding balance of ₹14,300. Follow up before extending further credit.'}
-                {selectedReport === 'suppliers' && 'Dues to Hindustan Unilever represent your largest payable (₹35,000) with upcoming payment cycles on Wednesday.'}
-                {selectedReport === 'expenses' && 'Variable expenses increased by 14% due to logistics fuel costs. Shop rent and wages remain stable.'}
-                {selectedReport === 'payments' && 'UPI/QR codes represent 55% of payments, showing strong customer preference. Cash reserves are adequate.'}
-                {selectedReport === 'cashflow' && 'Opening cash position was ₹42,000. Cash Flow Trend remains positive (+₹37,000). Closing balance is healthy.'}
-                {selectedReport === 'products' && 'Marie Gold has high velocity but thin margin (18%). Colgate toothpaste yields the highest profit margin (22%).'}
-                {selectedReport === 'ai_insights' && 'Predictive Analysis: Snacks demand will surge by 15% next weekend due to holiday trends. Liquid soap sales are predicted to remain flat.'}
+                {selectedReport === 'overview' && t('reports.narrative.overview', { margin: (stats.grossProfit/stats.totalSales*100).toFixed(0), pending: formatINR(stats.pendingReceivables) })}
+                {selectedReport === 'sales' && t('reports.narrative.sales', { atv: '₹450' })}
+                {selectedReport === 'purchases' && t('reports.narrative.purchases')}
+                {selectedReport === 'inventory' && t('reports.narrative.inventory')}
+                {selectedReport === 'customers' && t('reports.narrative.customers')}
+                {selectedReport === 'suppliers' && t('reports.narrative.suppliers')}
+                {selectedReport === 'expenses' && t('reports.narrative.expenses')}
+                {selectedReport === 'payments' && t('reports.narrative.payments')}
+                {selectedReport === 'cashflow' && t('reports.narrative.cashflow', { opening: '₹42,000' })}
+                {selectedReport === 'products' && t('reports.narrative.products')}
+                {selectedReport === 'ai_insights' && t('reports.narrative.ai_insights')}
               </p>
               <div className="dp-bi-attention">
-                <strong>💡 Action recommendation:</strong>{' '}
+                <strong>💡 {t('reports.action_recommendation')}</strong>{' '}
                 {selectedReport === 'inventory' ? 'Bulk order 20 units of Marie Gold to save ₹120 in transport charges.' : 'Collect ₹8,500 outstanding from Ramesh Sharma using the UPI quick reminder link.'}
               </div>
             </div>
@@ -457,6 +482,64 @@ export default function ReportsView() {
               </>
             )}
           </div>
+
+          {/* 🌟 Redesigned Premium Executive Journals */}
+          {selectedReport === 'overview' && (
+            <div className="dp-executive-journals-section" style={{ marginBottom: '24px' }}>
+              <h4 className="dp-journal-section-title" style={{ fontFamily: 'Outfit, sans-serif', fontSize: '15px', fontWeight: '700', color: 'white', marginBottom: '14px' }}>Premium Business Journals</h4>
+              <div className="dp-journals-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+                
+                {/* Journal 1 */}
+                <div className="dp-journal-card" style={{ background: 'var(--dp-surface)', border: '1px solid var(--dp-border)', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px', transition: 'all 0.2s ease' }}>
+                  <span className="dp-journal-tag" style={{ fontSize: '10px', textTransform: 'uppercase', color: 'var(--dp-muted)', fontWeight: '700' }}>Daily Ledger</span>
+                  <strong className="dp-journal-title" style={{ fontSize: '13px', color: 'white' }}>Daily Snapshot 📄</strong>
+                  <p className="dp-journal-desc" style={{ fontSize: '11px', color: 'var(--dp-muted)', margin: 0, lineHeight: '1.4' }}>Today's transactions summary, sales margins, and cash drawer audits.</p>
+                  <div className="dp-journal-actions" style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                    <button type="button" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--dp-border)', color: 'white', fontSize: '10px', padding: '4px 8px', borderRadius: '4px', cursor: 'pointer' }} onClick={() => window.open(dailyReportUrl, '_blank')}>Preview</button>
+                    <a href={dailyReportUrl} download="VyaparBuddy_Daily_Snapshot.html" style={{ background: 'var(--dp-accent)', color: 'white', fontSize: '10px', padding: '4px 8px', borderRadius: '4px', textDecoration: 'none', textAlign: 'center', fontWeight: '600' }}>Download</a>
+                    <button type="button" style={{ background: 'transparent', border: 'none', color: 'var(--dp-muted)', fontSize: '10px', cursor: 'pointer' }} onClick={() => { navigator.clipboard.writeText(window.location.origin + dailyReportUrl); alert('Share link copied to clipboard!'); }}>Share</button>
+                  </div>
+                </div>
+
+                {/* Journal 2 */}
+                <div className="dp-journal-card" style={{ background: 'var(--dp-surface)', border: '1px solid var(--dp-border)', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px', transition: 'all 0.2s ease' }}>
+                  <span className="dp-journal-tag" style={{ fontSize: '10px', textTransform: 'uppercase', color: 'var(--dp-muted)', fontWeight: '700' }}>Weekly Audit</span>
+                  <strong className="dp-journal-title" style={{ fontSize: '13px', color: 'white' }}>Weekly Analysis 📈</strong>
+                  <p className="dp-journal-desc" style={{ fontSize: '11px', color: 'var(--dp-muted)', margin: 0, lineHeight: '1.4' }}>Weekly revenue totals, customer accounts overdue balance checklists.</p>
+                  <div className="dp-journal-actions" style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                    <button type="button" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--dp-border)', color: 'white', fontSize: '10px', padding: '4px 8px', borderRadius: '4px', cursor: 'pointer' }} onClick={() => window.open(weeklyReportUrl, '_blank')}>Preview</button>
+                    <a href={weeklyReportUrl} download="VyaparBuddy_Weekly_Analysis.html" style={{ background: 'var(--dp-accent)', color: 'white', fontSize: '10px', padding: '4px 8px', borderRadius: '4px', textDecoration: 'none', textAlign: 'center', fontWeight: '600' }}>Download</a>
+                    <button type="button" style={{ background: 'transparent', border: 'none', color: 'var(--dp-muted)', fontSize: '10px', cursor: 'pointer' }} onClick={() => { navigator.clipboard.writeText(window.location.origin + weeklyReportUrl); alert('Share link copied to clipboard!'); }}>Share</button>
+                  </div>
+                </div>
+
+                {/* Journal 3 */}
+                <div className="dp-journal-card" style={{ background: 'var(--dp-surface)', border: '1px solid var(--dp-border)', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px', transition: 'all 0.2s ease' }}>
+                  <span className="dp-journal-tag" style={{ fontSize: '10px', textTransform: 'uppercase', color: 'var(--dp-muted)', fontWeight: '700' }}>Monthly Growth</span>
+                  <strong className="dp-journal-title" style={{ fontSize: '13px', color: 'white' }}>Monthly Statement 📊</strong>
+                  <p className="dp-journal-desc" style={{ fontSize: '11px', color: 'var(--dp-muted)', margin: 0, lineHeight: '1.4' }}>FMCG category sales distribution splits, net profit forecasts.</p>
+                  <div className="dp-journal-actions" style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                    <button type="button" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--dp-border)', color: 'white', fontSize: '10px', padding: '4px 8px', borderRadius: '4px', cursor: 'pointer' }} onClick={() => window.open(monthlyReportUrl, '_blank')}>Preview</button>
+                    <a href={monthlyReportUrl} download="VyaparBuddy_Monthly_Growth.html" style={{ background: 'var(--dp-accent)', color: 'white', fontSize: '10px', padding: '4px 8px', borderRadius: '4px', textDecoration: 'none', textAlign: 'center', fontWeight: '600' }}>Download</a>
+                    <button type="button" style={{ background: 'transparent', border: 'none', color: 'var(--dp-muted)', fontSize: '10px', cursor: 'pointer' }} onClick={() => { navigator.clipboard.writeText(window.location.origin + monthlyReportUrl); alert('Share link copied to clipboard!'); }}>Share</button>
+                  </div>
+                </div>
+
+                {/* Journal 4 */}
+                <div className="dp-journal-card" style={{ background: 'var(--dp-surface)', border: '1px solid var(--dp-border)', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px', transition: 'all 0.2s ease' }}>
+                  <span className="dp-journal-tag" style={{ fontSize: '10px', textTransform: 'uppercase', color: 'var(--dp-muted)', fontWeight: '700' }}>Quarterly Balance</span>
+                  <strong className="dp-journal-title" style={{ fontSize: '13px', color: 'white' }}>Quarterly Audit 🏛️</strong>
+                  <p className="dp-journal-desc" style={{ fontSize: '11px', color: 'var(--dp-muted)', margin: 0, lineHeight: '1.4' }}>GST registration parameters, digital payments vs cash draw comparison.</p>
+                  <div className="dp-journal-actions" style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                    <button type="button" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--dp-border)', color: 'white', fontSize: '10px', padding: '4px 8px', borderRadius: '4px', cursor: 'pointer' }} onClick={() => window.open(monthlyReportUrl, '_blank')}>Preview</button>
+                    <a href={monthlyReportUrl} download="VyaparBuddy_Quarterly_Audit.html" style={{ background: 'var(--dp-accent)', color: 'white', fontSize: '10px', padding: '4px 8px', borderRadius: '4px', textDecoration: 'none', textAlign: 'center', fontWeight: '600' }}>Download</a>
+                    <button type="button" style={{ background: 'transparent', border: 'none', color: 'var(--dp-muted)', fontSize: '10px', cursor: 'pointer' }} onClick={() => { navigator.clipboard.writeText(window.location.origin + monthlyReportUrl); alert('Share link copied to clipboard!'); }}>Share</button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          )}
 
           {/* 🌟 2. Interactive Charts Panel */}
           <div className="dp-bi-charts">

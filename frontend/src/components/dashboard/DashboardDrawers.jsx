@@ -227,6 +227,14 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
     return acc + base + gst;
   }, 0);
 
+  const handleProductSelect = (index, val, isSaleContext) => {
+    const product = productsList.find(p => p.product_name === val);
+    if (product) {
+      setValue(`items.${index}.rate`, isSaleContext ? (product.selling_price || 0) : (product.cost_price || 0));
+      setValue(`items.${index}.gst_rate`, product.tax_rate || 18);
+    }
+  };
+
   const onSubmit = (data) => {
     try {
       if (isSale) {
@@ -302,6 +310,16 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
 
         {/* Drawer Body Form */}
         <form className="db-drawer-form" onSubmit={handleSubmit(onSubmit)}>
+          <datalist id="products-list">
+            {productsList.map(p => <option key={p.id} value={p.product_name} />)}
+          </datalist>
+          <datalist id="customers-list">
+            <option value="Cash Sale" />
+            {customers.map(c => <option key={c.id} value={c.customer_name} />)}
+          </datalist>
+          <datalist id="suppliers-list">
+            {suppliers.map(s => <option key={s.id} value={s.supplier_name} />)}
+          </datalist>
           <div className="db-drawer-fields">
 
             {/* 🧾 Sale Invoice Form */}
@@ -320,12 +338,12 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
 
                 <div className="ob-field">
                   <label className="ob-field__label">Customer / Party Name</label>
-                  <select className="ob-field__input" {...register('customer_name')}>
-                    <option value="Cash Sale">Cash Sale (One-Time Customer)</option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.customer_name}>{c.customer_name}</option>
-                    ))}
-                  </select>
+                  <input
+                    list="customers-list"
+                    placeholder="Type or select customer..."
+                    className="ob-field__input"
+                    {...register('customer_name')}
+                  />
                 </div>
 
                 {/* Items Grid */}
@@ -346,9 +364,12 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
                       <div key={field.id} className="db-item-row">
                         <div className="flex-[3]">
                           <input
-                            placeholder="Item Name"
+                            list="products-list"
+                            placeholder="Item Name (Search...)"
                             className="ob-field__input"
-                            {...register(`items.${index}.name`)}
+                            {...register(`items.${index}.name`, {
+                              onChange: (e) => handleProductSelect(index, e.target.value, true)
+                            })}
                           />
                         </div>
                         <div className="flex-[1]">
@@ -435,12 +456,12 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
 
                 <div className="ob-field">
                   <label className="ob-field__label">Supplier / Vendor</label>
-                  <select className="ob-field__input" {...register('supplier_name')}>
-                    <option value="">-- Choose Supplier --</option>
-                    {suppliers.map((s) => (
-                      <option key={s.id} value={s.supplier_name}>{s.supplier_name}</option>
-                    ))}
-                  </select>
+                  <input
+                    list="suppliers-list"
+                    placeholder="Type or select supplier..."
+                    className="ob-field__input"
+                    {...register('supplier_name')}
+                  />
                   {errors.supplier_name && <p className="ob-field__error">{errors.supplier_name.message}</p>}
                 </div>
 

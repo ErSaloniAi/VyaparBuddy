@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { authService } from '../api/authService';
+import logoImg from '../assets/logo.png';
 import './AuthPage.css';
 
 function RegisterPage() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [form, setForm] = useState({
     full_name: '',
@@ -41,7 +44,7 @@ function RegisterPage() {
         password: form.password,
         confirm_password: form.confirm_password,
       });
-      navigate('/onboarding', { replace: true });
+      navigate('/verify-email', { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -51,22 +54,44 @@ function RegisterPage() {
 
   return (
     <div className="auth-page">
+      {/* Absolute language switcher at top right of Auth page */}
+      <div style={{ position: 'absolute', top: '16px', right: '16px', display: 'flex', gap: '8px' }}>
+        {['en', 'hi', 'gu'].map((lng) => {
+          const isSelected = i18n.language === lng;
+          return (
+            <button
+              key={lng}
+              type="button"
+              className={`ob-btn ${isSelected ? 'ob-btn--primary' : 'ob-btn--ghost'}`}
+              style={{ padding: '4px 10px', fontSize: '11px', minWidth: 'auto' }}
+              onClick={() => {
+                i18n.changeLanguage(lng);
+                localStorage.setItem('vyaparbuddy_language', lng);
+                window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
+              }}
+            >
+              {lng === 'en' ? 'English' : lng === 'hi' ? 'हिंदी' : 'ગુજરાતી'}
+            </button>
+          );
+        })}
+      </div>
+
       <section className="auth-panel">
-        <Link to="/" className="auth-brand">
-          <span>VB</span>
-          VyaparBuddy
+        <Link to="/" className="auth-brand" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <img src={logoImg} alt="VyaparBuddy Logo" style={{ width: '36px', height: '36px', borderRadius: '6px' }} />
+          <span>VyaparBuddy</span>
         </Link>
 
         <div className="auth-heading">
-          <h1>Create your account</h1>
-          <p>Set up your owner profile so the dashboard can show your business details.</p>
+          <h1>{t('auth.register.title')}</h1>
+          <p>{t('auth.register.subtitle')}</p>
         </div>
 
         <form className="auth-form" onSubmit={handleSubmit}>
           {error && <div className="auth-error">{error}</div>}
 
           <div className="auth-field">
-            <label htmlFor="full_name">Full name</label>
+            <label htmlFor="full_name">{t('auth.register.name_label')}</label>
             <input
               id="full_name"
               name="full_name"
@@ -78,7 +103,7 @@ function RegisterPage() {
           </div>
 
           <div className="auth-field">
-            <label htmlFor="business_name">Business name</label>
+            <label htmlFor="business_name">{t('auth.register.biz_label')}</label>
             <input
               id="business_name"
               name="business_name"
@@ -90,7 +115,7 @@ function RegisterPage() {
           </div>
 
           <div className="auth-field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t('auth.register.email_label')}</label>
             <input
               id="email"
               name="email"
@@ -103,7 +128,7 @@ function RegisterPage() {
           </div>
 
           <div className="auth-field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t('auth.register.password_label')}</label>
             <input
               id="password"
               name="password"
@@ -117,7 +142,7 @@ function RegisterPage() {
           </div>
 
           <div className="auth-field">
-            <label htmlFor="confirm_password">Confirm password</label>
+            <label htmlFor="confirm_password">{t('auth.register.confirm_password_label')}</label>
             <input
               id="confirm_password"
               name="confirm_password"
@@ -131,12 +156,12 @@ function RegisterPage() {
           </div>
 
           <button className="auth-submit" type="submit" disabled={loading}>
-            {loading ? 'Creating account...' : 'Create Account'}
+            {loading ? t('common.saving') : t('auth.register.submit_btn')}
           </button>
         </form>
 
         <p className="auth-switch">
-          Already have an account? <Link to="/login">Log in</Link>
+          {t('auth.register.have_account')} <Link to="/login">{t('auth.register.login_link')}</Link>
         </p>
       </section>
     </div>

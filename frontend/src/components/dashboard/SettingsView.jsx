@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { manualDataService } from '../../services/manualDataService';
 
 export default function SettingsView({
@@ -9,6 +10,7 @@ export default function SettingsView({
   showToast,
   navigate
 }) {
+  const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState('profile');
 
   // Form states
@@ -169,20 +171,21 @@ export default function SettingsView({
         {/* Left Tab selector */}
         <aside className="dp-reports-sidebar">
           {[
-            { id: 'profile', label: '👥 Business Profile', desc: 'Addresses & GSTIN details' },
-            { id: 'taxation', label: '📊 Taxation & GST', desc: 'Rates & filing intervals' },
-            { id: 'financial', label: '💵 Financial Settings', desc: 'Fractions, prefixes & year' },
-            { id: 'ai', label: '🤖 AI Automation', desc: 'Intelligent reorder prompts' },
-            { id: 'backup', label: '⚙️ System & Backup', desc: 'Export datasets & reset' },
-          ].map(t => (
+            { id: 'profile', label: `👥 ${t('settings.tabs.profile')}`, desc: 'Addresses & GSTIN details' },
+            { id: 'taxation', label: `📊 ${t('settings.tabs.tax')}`, desc: 'Rates & filing intervals' },
+            { id: 'financial', label: `💵 ${t('settings.tabs.financials')}`, desc: 'Fractions, prefixes & year' },
+            { id: 'ai', label: `🤖 ${t('settings.tabs.ai')}`, desc: 'Intelligent reorder prompts' },
+            { id: 'backup', label: `⚙️ ${t('settings.tabs.system')}`, desc: 'Export datasets & reset' },
+            { id: 'account', label: `🌐 ${t('settings.tabs.account')}`, desc: 'Language & Preferences' },
+          ].map(tabItem => (
             <button
-              key={t.id}
-              className={`dp-reports-nav-btn ${activeTab === t.id ? 'dp-reports-nav-btn--active' : ''}`}
-              onClick={() => setActiveTab(t.id)}
+              key={tabItem.id}
+              className={`dp-reports-nav-btn ${activeTab === tabItem.id ? 'dp-reports-nav-btn--active' : ''}`}
+              onClick={() => setActiveTab(tabItem.id)}
             >
               <div>
-                <strong>{t.label}</strong>
-                <span className="block text-xs text-slate-500 font-normal mt-0.5">{t.desc}</span>
+                <strong>{tabItem.label}</strong>
+                <span className="block text-xs text-slate-500 font-normal mt-0.5">{tabItem.desc}</span>
               </div>
             </button>
           ))}
@@ -242,7 +245,9 @@ export default function SettingsView({
                     />
                   </div>
                   <div className="ob-field">
-                    <label className="ob-field__label">Business GSTIN</label>
+                    <label className="ob-field__label flex items-center gap-1" title="Format: 2 digits for state code, 10 for PAN, 1 entity code, Z, 1 checksum digit.">
+                      Business GSTIN <span className="text-[10px] cursor-help opacity-70">ℹ️</span>
+                    </label>
                     <input
                       value={profile.gstin}
                       onChange={(e) => setProfile({ ...profile, gstin: e.target.value })}
@@ -289,7 +294,9 @@ export default function SettingsView({
                 {taxation.enableGst && (
                   <div className="dp-manual-fields-grid">
                     <div className="ob-field">
-                      <label className="ob-field__label">GST Filing Cycle</label>
+                      <label className="ob-field__label flex items-center gap-1" title="Select 'Quarterly' if your annual turnover is under ₹5 Cr (QRMP Scheme).">
+                        GST Filing Cycle <span className="text-[10px] cursor-help opacity-70">ℹ️</span>
+                      </label>
                       <select
                         value={taxation.gstFrequency}
                         onChange={(e) => setTaxation({ ...taxation, gstFrequency: e.target.value })}
@@ -344,7 +351,9 @@ export default function SettingsView({
                   </div>
 
                   <div className="ob-field">
-                    <label className="ob-field__label">Fiscal Year Period</label>
+                    <label className="ob-field__label flex items-center gap-1" title="In India, standard financial year runs from April 1st to March 31st.">
+                      Fiscal Year Period <span className="text-[10px] cursor-help opacity-70">ℹ️</span>
+                    </label>
                     <select
                       value={financial.fiscalYear}
                       onChange={(e) => setFinancial({ ...financial, fiscalYear: e.target.value })}
@@ -477,6 +486,44 @@ export default function SettingsView({
                       🗑️ Factory Reset
                     </button>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Panel 6: Account & Language */}
+            {activeTab === 'account' && (
+              <div>
+                <h3 className="text-sm font-bold text-slate-200 mb-4">{t('settings.account.title')}</h3>
+                <p className="text-xs text-slate-400 mb-6">{t('settings.account.lang_label')}</p>
+                
+                <div className="flex gap-4">
+                  {[
+                    { code: 'en', native: 'English', label: 'English' },
+                    { code: 'hi', native: 'हिंदी', label: 'Hindi' },
+                    { code: 'gu', native: 'ગુજરાતી', label: 'Gujarati' },
+                  ].map((langItem) => {
+                    const isSelected = i18n.language === langItem.code;
+                    return (
+                      <button
+                        key={langItem.code}
+                        type="button"
+                        className={`ob-btn ${isSelected ? 'ob-btn--primary' : 'ob-btn--ghost'}`}
+                        onClick={async () => {
+                          i18n.changeLanguage(langItem.code);
+                          localStorage.setItem('vyaparbuddy_language', langItem.code);
+                          try {
+                            const { api: authApi } = await import('../../api/authService');
+                            await authApi.patch('/auth/business/me/', { language: langItem.code });
+                            showToast('Language updated successfully.');
+                          } catch (err) {
+                            showToast('Language cached locally. Failed to save to server.');
+                          }
+                        }}
+                      >
+                        {langItem.native} ({langItem.label})
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

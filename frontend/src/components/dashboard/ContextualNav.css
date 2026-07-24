@@ -1,0 +1,181 @@
+/* ── Desktop Horizontal Hover Navbar ── */
+
+.dp-desktop-navbar {
+  position: fixed;
+  top: 15px;
+  right: 170px; /* Aligns neatly in the sticky topbar header */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 999;
+}
+
+@media (max-width: 900px) {
+  .dp-desktop-navbar {
+    display: none; /* Collapses to mobile bottom tab bar navigation */
+  }
+}
+
+.dp-nav-hover-wrapper {
+  position: relative;
+  padding: 4px 0;
+}
+
+.dp-navbar-tab-btn {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--dp-border);
+  color: var(--dp-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.dp-navbar-tab-btn:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: white;
+}
+
+.dp-navbar-tab-btn.active {
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--dp-accent);
+  border-color: rgba(37, 99, 235, 0.25);
+}
+
+.dp-navbar-tab-btn .arrow {
+  font-size: 8px;
+  opacity: 0.6;
+}
+
+/* Hover Dropdown Pane */
+.dp-hover-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 200px;
+  background: #16171e;
+  border: 1px solid var(--dp-border);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 1000;
+  margin-top: 2px;
+}
+
+.dp-hover-dropdown::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
+.dp-hover-dropdown--wide {
+  width: 480px;
+  left: auto;
+  right: 0;
+  padding: 16px;
+}
+
+.dp-hover-dropdown button {
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dp-text);
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  transition: all 0.15s ease;
+}
+
+.dp-hover-dropdown button:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: white;
+}
+
+/* Wide Dropdown Grid */
+.dp-dropdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.dp-grid-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.col-header {
+  font-size: 9px;
+  text-transform: uppercase;
+  color: var(--dp-muted);
+  font-weight: 700;
+  margin-bottom: 6px;
+  padding-left: 12px;
+  letter-spacing: 0.5px;
+}
+
+.dp-grid-col button {
+  padding: 6px 12px;
+}
+
+/* ── Mobile Bottom Tab Bar ── */
+.dp-mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background: rgba(11, 12, 16, 0.85);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--dp-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: 999;
+}
+
+@media (min-width: 901px) {
+  .dp-mobile-bottom-nav {
+    display: none;
+  }
+}
+
+.dp-mobile-nav-item {
+  background: transparent;
+  border: none;
+  color: var(--dp-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.dp-mobile-nav-item.active {
+  color: var(--dp-accent);
+}
+
+.dp-mobile-nav-item__icon {
+  font-size: 18px;
+}
+
+.dp-mobile-nav-item__label {
+  font-size: 9px;
+  font-weight: 700;
+}

@@ -1,11 +1,8 @@
-import uuid
 from django.db import models
 from django.core.validators import MinValueValidator, RegexValidator
-from users.models import BusinessProfile
+from users.models import TenantScopedModel
 
-class Customer(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    business = models.ForeignKey(BusinessProfile, on_delete=models.CASCADE, related_name="customers")
+class Customer(TenantScopedModel):
     customer_name = models.CharField(max_length=150)
     phone = models.CharField(
         max_length=15, 
@@ -21,8 +18,7 @@ class Customer(models.Model):
     )
     credit_limit = models.DecimalField(max_digits=15, decimal_places=4, default=100000.0000, validators=[MinValueValidator(0)])
     opening_balance = models.DecimalField(max_digits=15, decimal_places=4, default=0.0000)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    is_active = models.BooleanField(default=True, db_index=True)
 
     class Meta:
         ordering = ["customer_name"]
@@ -33,7 +29,6 @@ class Customer(models.Model):
 
 
 class CustomerSegment(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="segments")
     calculated_date = models.DateField(auto_now_add=True)
     recency_days = models.IntegerField(null=True, blank=True)

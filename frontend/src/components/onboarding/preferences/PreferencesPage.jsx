@@ -1,20 +1,22 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import FinancialSetupStep from './steps/FinancialSetupStep';
 import AiPrefsStep from './steps/AiPrefsStep';
 import NotificationPrefsStep from './steps/NotificationPrefsStep';
 
 import './PreferencesPage.css';
 
-const STEPS = [
-  { id: 'financials', label: 'Financial Setup' },
-  { id: 'ai_prefs', label: 'AI Preferences' },
-  { id: 'notifications', label: 'Notifications' },
-];
-
 export default function PreferencesPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
+
+  const STEPS = [
+    { id: 'financials', label: t('settings.tabs.financials', 'Financial Setup') },
+    { id: 'ai_prefs', label: t('settings.tabs.ai', 'AI Preferences') },
+    { id: 'notifications', label: t('today.timeline.notifications', 'Notifications') },
+  ];
 
   const handleNext = () => {
     if (currentStep < STEPS.length - 1) {

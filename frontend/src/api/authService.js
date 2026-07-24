@@ -1,4 +1,5 @@
 import axios from 'axios';
+import i18n from '../i18n';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
 
@@ -22,6 +23,16 @@ function saveSession(data) {
   if (data.access)  localStorage.setItem(ACCESS_TOKEN_KEY,  data.access);
   if (data.refresh) localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh);
   if (data.user)    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+  
+  if (data.businesses && data.businesses.length > 0) {
+    const biz = data.businesses[0];
+    if (biz.language) {
+      localStorage.setItem('vyaparbuddy_language', biz.language);
+      i18n.changeLanguage(biz.language);
+      // Dispatch custom event to let App component state sync immediately
+      window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
+    }
+  }
 }
 
 function clearSession() {

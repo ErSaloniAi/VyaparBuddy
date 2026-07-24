@@ -1,0 +1,351 @@
+{
+  "common": {
+    "back": "Back",
+    "continue": "Continue",
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "file": "File",
+    "manage": "Manage",
+    "loading": "Loading...",
+    "template": "Template",
+    "verify_save": "Verify & Save",
+    "clear_form": "Clear Form",
+    "optional": "optional",
+    "coming_soon": "Coming Soon"
+  },
+  "auth": {
+    "login": {
+      "title": "Welcome Back",
+      "subtitle": "Sign in to manage your business with your AI partner",
+      "email_label": "Email Address",
+      "password_label": "Password",
+      "submit_btn": "Sign In",
+      "no_account": "Don't have an account?",
+      "register_link": "Create account",
+      "forgot_password": "Forgot Password?",
+      "error_prefix": "Login failed"
+    },
+    "register": {
+      "title": "Let's set up your shop",
+      "subtitle": "Create an account to start tracking sales, stock, and profit",
+      "name_label": "Full Name",
+      "email_label": "Email Address",
+      "phone_label": "Mobile Number (optional)",
+      "biz_label": "Business Name",
+      "password_label": "Create Password",
+      "confirm_password_label": "Confirm Password",
+      "submit_btn": "Create Account",
+      "have_account": "Already have an account?",
+      "login_link": "Sign in here",
+      "error_prefix": "Registration failed"
+    },
+    "verify": {
+      "title": "Verify your email",
+      "subtitle": "We've sent a verification link to your email address.",
+      "code_label": "Enter Verification Code",
+      "submit_btn": "Verify Code",
+      "resend_btn": "Resend Code",
+      "success": "Email verified successfully!",
+      "mock_msg": "This is a demonstration verification page. Tapping below will simulate verification."
+    },
+    "forgot": {
+      "title": "Forgot Password",
+      "subtitle": "Enter your email to receive a password reset link",
+      "email_label": "Email Address",
+      "submit_btn": "Send Reset Link",
+      "back_to_login": "Back to login",
+      "success_msg": "A password reset link has been sent to your email."
+    },
+    "reset": {
+      "title": "Reset Password",
+      "subtitle": "Create a new secure password for your account",
+      "new_password_label": "New Password",
+      "confirm_password_label": "Confirm New Password",
+      "submit_btn": "Update Password",
+      "success_msg": "Password updated successfully! Redirecting to login..."
+    }
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Let's set up your business",
+      "subtitle": "Tell us a little about your business. We'll use this to create custom reports, profit insights, stock alerts, and automated customer reminders.",
+      "advisor_title": "VyaparPartner Onboarding Advisor",
+      "advisor_intro": "Namaste! I will help you set up your digital business assistant in just 2 minutes. Tap below to begin!",
+      "start_btn": "Let's Get Started",
+      "skip_btn": "Skip for Now"
+    },
+    "business_info": {
+      "title": "Tell us about your business",
+      "subtitle": "This helps us personalize your dashboard and reports.",
+      "advisor_desc": "I need your business name and location to configure tax profiles, local invoice structures, and greeting preferences.",
+      "name_label": "Business Name",
+      "name_placeholder": "e.g. Sharma General Store",
+      "owner_label": "Owner Name",
+      "owner_placeholder": "e.g. Rajesh Sharma",
+      "phone_label": "Phone Number",
+      "phone_placeholder": "e.g. 9876543210",
+      "phone_helper": "10-digit mobile number",
+      "state_label": "State",
+      "state_placeholder": "Select state",
+      "city_label": "City",
+      "city_placeholder": "e.g. Ahmedabad",
+      "gst_registered": "Are you GST registered?",
+      "gstin_label": "GSTIN",
+      "gstin_placeholder": "e.g. 24ABCDE1234F1Z5",
+      "gstin_helper": "15-character GST Identification Number"
+    },
+    "business_type": {
+      "title": "What type of business do you run?",
+      "subtitle": "This determines your dashboard, modules, and AI recommendations.",
+      "advisor_desc": "Selecting the right category allows me to customize stock tracking algorithms, credit calculators, and daily reports just for you.",
+      "search_placeholder": "Search business types...",
+      "empty_search": "No business type found for \"{{search}}\"",
+      "empty_hint": "Try a different search or select Custom Business",
+      "continue_btn": "Continue"
+    },
+    "config": {
+      "title": "Configure your features",
+      "subtitle": "Customize VyaparBuddy based on your exact business needs.",
+      "advisor_desc": "Tell me about your daily operations so I can enable barcode scanners, credit billing, or receipt options automatically."
+    },
+    "ready": {
+      "title": "You are ready to go!",
+      "subtitle": "We've configured your VyaparBuddy dashboard. You can now start entering sales or invite employees.",
+      "advisor_desc": "Your setup is complete! Click below to open your new smart business dashboard.",
+      "finish_btn": "Take Me to Dashboard"
+    },
+    "complete": {
+      "title": "Congratulations! 🎉",
+      "subtitle": "Your business setup has been successfully saved.",
+      "dashboard_btn": "Go to Dashboard"
+    }
+  },
+  "today": {
+    "greeting_morning": "Good Morning, {{name}} 👋",
+    "greeting_afternoon": "Good Afternoon, {{name}} 👋",
+    "greeting_evening": "Good Evening, {{name}} 👋",
+    "ask_ai": "Ask VyaparPartner AI Anything...",
+    "ask_placeholder": "Ask anything about profit, stock, sales margins, or overdue...",
+    "suggested_questions": {
+      "profit": "💰 How much profit did I make this week?",
+      "loss": "📊 Which products are losing money?",
+      "stock": "📦 Show low stock items",
+      "customer": "👥 Which customers haven't paid?",
+      "compare": "📈 Compare this month with last month",
+      "summary": "🧾 Summarize today's business"
+    },
+    "kpis": {
+      "revenue": "Revenue (Today)",
+      "profit": "Net Profit",
+      "expenses": "Expenses (Today)",
+      "cash": "Cash & Bank",
+      "pending": "Pending Receivables",
+      "stock_health": "Inventory Health",
+      "healthy": "Healthy",
+      "warning": "Low Stock"
+    },
+    "timeline": {
+      "title": "Today's Timeline",
+      "setup_incomplete": "Business Setup Incomplete",
+      "setup_desc": "Finish setup steps to unlock custom cash books, employee logs, and automatic PDF reports.",
+      "complete_setup_btn": "Complete Business Setup",
+      "tasks": "Action Items",
+      "task_hint": "Tap circles to mark daily chores done",
+      "overdue": "Overdue Collections",
+      "supplier_due": "Supplier Payables",
+      "remind": "Remind 💬",
+      "restock": "Restock",
+      "low_stock": "Low Stock Alerts",
+      "no_tasks": "All caught up! Add a new task in settings."
+    },
+    "quick_entry": {
+      "title": "Quick Entry Actions",
+      "add_sale": "Add Sale",
+      "add_expense": "Add Expense",
+      "buy_stock": "Stock Purchase",
+      "collect_payment": "Customer Payment",
+      "pay_supplier": "Supplier Payment"
+    }
+  },
+  "reports": {
+    "title": "Business Reports & Insights",
+    "subtitle": "AI-generated breakdowns, tax estimators, and performance logs.",
+    "executive_summary": "VyaparBuddy AI Executive Summary",
+    "action_recommendation": "Action recommendation:",
+    "overview_margin": "Sales Margin",
+    "overview_net": "Net Profit",
+    "overview_receivables": "Dues Receivable",
+    "overview_score": "Health Score",
+    "vs_last_month": "vs last mo",
+    "buyers_overdue": "buyers overdue",
+    "narrative": {
+      "overview": "Your overall gross margin is {{margin}}%. Sales trends are positive, but you have {{pending}} credit outstanding. We advise triggering WhatsApp alerts.",
+      "sales": "Weekend sales volume is 30% higher than weekdays. Average transaction value is {{atv}}. Product sales represent your fastest-growing segment.",
+      "purchases": "Raw material acquisition from key suppliers represents the majority of your purchases. We suggest asking for cash payment discounts.",
+      "inventory": "Critical Alert: Some items are completely out of stock, and others are below minimum levels. Restock now to prevent loss of sales.",
+      "customers": "Top customers represent the bulk of your lifetime value but also hold outstanding balances. Follow up before extending further credit.",
+      "suppliers": "Dues to suppliers represent your largest payables with upcoming payment cycles this week.",
+      "expenses": "Variable expenses increased by 14% due to logistics and fuel costs. Shop rent and wages remain stable.",
+      "payments": "UPI and digital payments represent 55% of transactions, showing strong customer preference. Cash reserves are adequate.",
+      "cashflow": "Opening cash position was {{opening}}. Cash Flow Trend remains positive. Closing balance is healthy.",
+      "products": "Fast-moving goods have high velocity but thin margins. Specialty items yield the highest profit margin.",
+      "ai_insights": "Predictive Analysis: Overall demand will surge by 15% next weekend due to holiday trends. Stock adjustments are advised."
+    }
+  },
+  "partner": {
+    "title": "VyaparPartner AI",
+    "subtitle": "Your virtual business analyst, powered by Gemini 2.0.",
+    "ai_badge": "VyaparPartner AI",
+    "confidence": "Confidence",
+    "sources": "Sources",
+    "default_greeting": "Namaste! I am scanning your shop's accounts. How can I help you make more profit today?",
+    "input_placeholder": "Type your question in Hindi, Gujarati or English..."
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Manage tax filings, currency units, automated notifications, and database backups.",
+    "tabs": {
+      "profile": "Business Profile",
+      "tax": "Taxation & GST",
+      "financials": "Financial Defaults",
+      "ai": "AI Automation",
+      "system": "System & Backup",
+      "account": "Account & Language"
+    },
+    "profile": {
+      "title": "Business Details",
+      "name": "Business Trade Name",
+      "owner": "Authorized Owner Name",
+      "phone": "Registered Phone",
+      "email": "Business Email",
+      "state": "Filing State",
+      "gstin": "15-char GSTIN",
+      "address": "Office Address"
+    },
+    "tax": {
+      "title": "Taxation Settings",
+      "enable_gst": "Enable GST Tracking & Billing",
+      "filing_cycle": "GST Filing Cycle",
+      "monthly": "Monthly GSTR-1 & 3B",
+      "quarterly": "Quarterly QRMP Scheme",
+      "annual": "Annual GSTR-9",
+      "default_rate": "Default GST Tax Rate"
+    },
+    "financials": {
+      "title": "Financial Configurations",
+      "currency": "Currency Unit",
+      "fiscal_year": "Fiscal Year Period",
+      "prefix": "Invoice Number Prefix",
+      "default_mode": "Default Payment Mode"
+    },
+    "ai": {
+      "title": "AI Automation Preferences",
+      "low_stock": "Auto-notify low stock alerts",
+      "overdue": "Suggest WhatsApp credit collection reminders",
+      "payout": "Auto-nudge vendor reorder and payouts"
+    },
+    "system": {
+      "title": "System Management",
+      "backup": "Export JSON Backup File",
+      "backup_desc": "Save all your local ledger logs and catalog data to a local file.",
+      "backup_btn": "Download Backup",
+      "rerun": "Re-run Onboarding Assistant",
+      "rerun_desc": "Restart the business config setup wizard to set defaults again.",
+      "rerun_btn": "Start Onboarding Wizard",
+      "reset": "Factory Reset Database",
+      "reset_desc": "Danger! Wipes all local products, customers, suppliers, and sales data.",
+      "reset_btn": "Format Database"
+    },
+    "account": {
+      "title": "Account & Language Settings",
+      "lang_label": "App Language (ભાષા / भाषा)",
+      "change_password": "Change Password",
+      "old_password": "Current Password",
+      "new_password": "New Password",
+      "confirm_new_password": "Confirm New Password",
+      "submit_pwd": "Update Password"
+    }
+  },
+  "importhub": {
+    "title": "What do you want to add today?",
+    "subtitle": "Pick a section to add your business data — type it in or upload a file.",
+    "essentials": "Start here — the essentials",
+    "essentials_sub": "These are the things you'll use every day.",
+    "people": "People & payments",
+    "people_sub": "Track who owes you and who you owe.",
+    "other": "Other records",
+    "other_sub": "Useful when you need them, but not daily.",
+    "add_btn": "Add",
+    "file_btn": "File",
+    "not_added": "Not added yet — tap to get started",
+    "records_added": "{{count}} records added",
+    "record_added": "{{count}} record added"
+  },
+  "landing": {
+    "nav": {
+      "features": "Features",
+      "how_it_works": "How It Works",
+      "reports": "Reports",
+      "ai_assistant": "AI Assistant",
+      "login": "Log In",
+      "get_started": "Get Started"
+    },
+    "hero": {
+      "badge": "AI-Powered Business Intelligence",
+      "title": "Your Business Deserves a Smarter Advisor",
+      "subtitle": "Turn raw business data into actionable insights, automated reports, and AI-driven recommendations — focus on growing, not guessing.",
+      "get_started": "Get Started",
+      "see_how_it_works": "See How It Works",
+      "businesses": "Businesses",
+      "reports_generated": "Reports Generated",
+      "satisfaction": "Satisfaction"
+    },
+    "features": {
+      "title": "Everything You Need to Run Smarter",
+      "subtitle": "All the tools to manage, analyze, and grow your business — one platform.",
+      "items": {
+        "smart_dashboard": "Smart Dashboard",
+        "smart_dashboard_desc": "Real-time revenue, KPIs, and interactive charts at a glance.",
+        "ai_advisor": "AI Business Advisor",
+        "ai_advisor_desc": "Ask in natural language. Get personalized insights powered by Gemini AI.",
+        "automated_reports": "Automated Reports",
+        "automated_reports_desc": "Daily, weekly, and monthly reports auto-generated with PDF export.",
+        "inventory": "Inventory Intelligence",
+        "inventory_desc": "AI predicts demand, suggests reorders, and alerts on stock levels.",
+        "payment_tracker": "Payment Tracker",
+        "payment_tracker_desc": "Track payments, pending dues, and send automated reminders.",
+        "smart_alerts": "Smart Alerts",
+        "smart_alerts_desc": "Instant alerts on low stock, declining sales, and expense spikes."
+      }
+    },
+    "how_it_works": {
+      "title": "How VyaparBuddy Works",
+      "subtitle": "Get set up in less than 5 minutes and start getting recommendations.",
+      "step1_title": "Choose your language & shop type",
+      "step1_desc": "Select Hindi, Gujarati, or English. We adapt all screen terms to match your shop's daily language.",
+      "step2_title": "Log transactions or import bills",
+      "step2_desc": "Add your daily sales, expenses, and invoices. You can log manually or import files with a single tap.",
+      "step3_title": "Get smart advice",
+      "step3_desc": "Our AI advisor reviews your ledger and tells you how to optimize margins and collect dues."
+    },
+    "reports_section": {
+      "title": "Real-time Business Reports",
+      "subtitle": "Instant visual reports showing your sales, profits, and expense margins.",
+      "desc": "No spreadsheets or manual calculations. VyaparBuddy analyzes your transactions instantly and packages them into clean weekly/monthly PDFs. Share with tax advisors or keep for yourself."
+    },
+    "assistant_section": {
+      "title": "Your AI Advisor is always ready",
+      "subtitle": "Ask questions, get instant answers.",
+      "desc": "Ask about profit margins, stock reorders, or who owes you money. The AI speaks Hindi, Gujarati, and English and uses your real shop data to guide you."
+    },
+    "footer": {
+      "rights": "All rights reserved.",
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy"
+    }
+  }
+}

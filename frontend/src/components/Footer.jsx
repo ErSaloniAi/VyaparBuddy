@@ -1,30 +1,5 @@
+import { useTranslation } from 'react-i18next';
 import './Footer.css';
-
-const footerLinks = {
-  Product: [
-    { label: 'Dashboard', href: '#' },
-    { label: 'Reports', href: '#reports' },
-    { label: 'AI Assistant', href: '#ai-assistant' },
-    { label: 'Alerts', href: '#' },
-  ],
-  Company: [
-    { label: 'About Us', href: '#' },
-    { label: 'Blog', href: '#' },
-    { label: 'Careers', href: '#' },
-    { label: 'Contact', href: '#' },
-  ],
-  Resources: [
-    { label: 'Documentation', href: '#' },
-    { label: 'API Reference', href: '#' },
-    { label: 'Help Center', href: '#' },
-    { label: 'Status', href: '#' },
-  ],
-  Legal: [
-    { label: 'Privacy Policy', href: '#' },
-    { label: 'Terms of Service', href: '#' },
-    { label: 'Cookie Policy', href: '#' },
-  ],
-};
 
 const SocialIcons = () => (
   <div className="footer__socials">
@@ -59,6 +34,34 @@ const SocialIcons = () => (
 );
 
 export default function Footer() {
+  const { t } = useTranslation();
+
+  const footerLinks = {
+    [t('landing.footer.product_cat', 'Product')]: [
+      { label: t('landing.footer.dashboard', 'Dashboard'), href: '#' },
+      { label: t('landing.nav.reports', 'Reports'), href: '#reports' },
+      { label: t('landing.nav.ai_assistant', 'AI Assistant'), href: '#ai-assistant' },
+      { label: t('landing.footer.alerts', 'Alerts'), href: '#' },
+    ],
+    [t('landing.footer.company_cat', 'Company')]: [
+      { label: t('landing.footer.about_us', 'About Us'), href: '#' },
+      { label: t('landing.footer.blog', 'Blog'), href: '#' },
+      { label: t('landing.footer.careers', 'Careers'), href: '#' },
+      { label: t('landing.footer.contact', 'Contact'), href: '#' },
+    ],
+    [t('landing.footer.resources_cat', 'Resources')]: [
+      { label: t('landing.footer.documentation', 'Documentation'), href: '#' },
+      { label: t('landing.footer.api_reference', 'API Reference'), href: '#' },
+      { label: t('landing.footer.help_center', 'Help Center'), href: '#' },
+      { label: t('landing.footer.status', 'Status'), href: '#' },
+    ],
+    [t('landing.footer.legal_cat', 'Legal')]: [
+      { label: t('landing.footer.privacy', 'Privacy Policy'), href: '#' },
+      { label: t('landing.footer.terms', 'Terms of Service'), href: '#' },
+      { label: t('landing.footer.cookie_policy', 'Cookie Policy'), href: '#' },
+    ],
+  };
+
   return (
     <footer className="footer">
       <div className="footer__glow" />
@@ -72,21 +75,21 @@ export default function Footer() {
               <span className="footer__logo-text">VyaparBuddy</span>
             </a>
             <p className="footer__tagline">
-              AI-powered business intelligence for smarter decisions.
+              {t('landing.footer.tagline', 'AI-powered business intelligence for smarter decisions.')}
             </p>
 
             {/* Newsletter */}
             <div className="footer__newsletter">
-              <p className="footer__newsletter-title">Stay in the loop</p>
+              <p className="footer__newsletter-title">{t('landing.footer.stay_in_loop', 'Stay in the loop')}</p>
               <form className="footer__newsletter-form" onSubmit={(e) => e.preventDefault()}>
                 <input
                   type="email"
-                  placeholder="Enter your email"
+                  placeholder={t('landing.footer.enter_email', 'Enter your email')}
                   className="footer__newsletter-input"
                   aria-label="Email for newsletter"
                 />
                 <button type="submit" className="footer__newsletter-btn">
-                  Subscribe
+                  {t('landing.footer.subscribe', 'Subscribe')}
                 </button>
               </form>
             </div>
@@ -117,7 +120,7 @@ export default function Footer() {
         {/* Bottom */}
         <div className="footer__bottom">
           <p className="footer__copyright">
-            © 2024 VyaparBuddy. All rights reserved.
+            {t('landing.footer.copyright', '© 2024 VyaparBuddy. All rights reserved.')}
           </p>
           <SocialIcons />
         </div>

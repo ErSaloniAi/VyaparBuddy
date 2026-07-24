@@ -9,11 +9,26 @@ import PreferencesPage from './components/onboarding/preferences/PreferencesPage
 import CongratulationsPage from './components/onboarding/congratulations/CongratulationsPage'
 import DashboardPage from './components/dashboard/DashboardPage'
 import SmartRouteGuard from './components/onboarding/SmartRouteGuard'
+import { useState, useEffect } from 'react'
+import LanguageSelectionScreen from './components/LanguageSelectionScreen'
 import './App.css'
 
 
 function App() {
   const navigate = useNavigate()
+  const [lang, setLang] = useState(localStorage.getItem('vyaparbuddy_language'))
+
+  useEffect(() => {
+    const handleLangChanged = () => {
+      setLang(localStorage.getItem('vyaparbuddy_language'));
+    };
+    window.addEventListener('vyaparbuddy_lang_changed', handleLangChanged);
+    return () => window.removeEventListener('vyaparbuddy_lang_changed', handleLangChanged);
+  }, []);
+
+  if (!lang) {
+    return <LanguageSelectionScreen onComplete={(lng) => setLang(lng)} />
+  }
 
   return (
     <main className="app-shell">

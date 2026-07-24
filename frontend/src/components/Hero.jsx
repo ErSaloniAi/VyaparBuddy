@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import dashboardPreview from '../assets/dashboard-preview.png';
 import './Hero.css';
 
 function Hero({ onLaunchDashboard }) {
+  const { t } = useTranslation();
   const heroRef = useRef(null);
 
   useEffect(() => {
@@ -38,22 +40,20 @@ function Hero({ onLaunchDashboard }) {
         <div className="hero__text">
           <div className="hero__badge animate-fade-in-up">
             <span className="hero__badge-dot"></span>
-            AI-Powered Business Intelligence
+            {t('landing.hero.badge')}
           </div>
 
           <h1 className="hero__title animate-fade-in-up animate-delay-1">
-            Your Business Deserves a{' '}
-            <span className="gradient-text">Smarter Advisor</span>
+            {t('landing.hero.title')}
           </h1>
 
           <p className="hero__subtitle animate-fade-in-up animate-delay-2">
-            Turn raw business data into actionable insights, automated reports,
-            and AI-driven recommendations — focus on growing, not guessing.
+            {t('landing.hero.subtitle')}
           </p>
 
           <div className="hero__cta animate-fade-in-up animate-delay-3">
             <button onClick={onLaunchDashboard} className="hero__btn hero__btn--primary" id="hero-cta-primary">
-              <span>Get Started</span>
+              <span>{t('landing.hero.get_started')}</span>
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
@@ -63,24 +63,24 @@ function Hero({ onLaunchDashboard }) {
                 <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5"/>
                 <path d="M8 7L13 10L8 13V7Z" fill="currentColor"/>
               </svg>
-              <span>See How It Works</span>
+              <span>{t('landing.hero.see_how_it_works')}</span>
             </a>
           </div>
 
           <div className="hero__stats animate-fade-in-up animate-delay-4">
             <div className="hero__stat">
               <span className="hero__stat-value">500+</span>
-              <span className="hero__stat-label">Businesses</span>
+              <span className="hero__stat-label">{t('landing.hero.businesses')}</span>
             </div>
             <div className="hero__stat-divider"></div>
             <div className="hero__stat">
               <span className="hero__stat-value">10K+</span>
-              <span className="hero__stat-label">Reports Generated</span>
+              <span className="hero__stat-label">{t('landing.hero.reports_generated')}</span>
             </div>
             <div className="hero__stat-divider"></div>
             <div className="hero__stat">
               <span className="hero__stat-value">98%</span>
-              <span className="hero__stat-label">Satisfaction</span>
+              <span className="hero__stat-label">{t('landing.hero.satisfaction')}</span>
             </div>
           </div>
         </div>
@@ -108,8 +108,8 @@ function Hero({ onLaunchDashboard }) {
               </svg>
             </div>
             <div>
-              <div className="hero__float-label">Revenue Today</div>
-              <div className="hero__float-value">₹24,580 <span className="hero__float-change hero__float-change--up">+12.3%</span></div>
+              <div className="hero__float-label">{t('today.kpis.revenue')}</div>
+              <div className="hero__float-value">₹24,500</div>
             </div>
           </div>
 
@@ -121,7 +121,7 @@ function Hero({ onLaunchDashboard }) {
             </div>
             <div>
               <div className="hero__float-label">AI Insight</div>
-              <div className="hero__float-value hero__float-value--small">Stock Widget A — reorder soon</div>
+              <div className="hero__float-value hero__float-value--small">{t('reports.categories.ai_intelligence')}</div>
             </div>
           </div>
         </div>

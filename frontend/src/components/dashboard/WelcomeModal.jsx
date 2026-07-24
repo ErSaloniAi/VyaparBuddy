@@ -27,12 +27,12 @@ export default function WelcomeModal() {
     const financials = preferencesService.getFinancials();
 
     const list = [
-      { id: 'business_info', label: 'Set Business Info', completed: true, path: '/onboarding' },
-      { id: 'products', label: 'Add Products', completed: products.length > 0 || statuses.products === 'skipped', path: '/onboarding/build' },
-      { id: 'customers', label: 'Add Customers', completed: customers.length > 0 || statuses.customers === 'skipped', path: '/onboarding/build' },
-      { id: 'suppliers', label: 'Add Suppliers', completed: suppliers.length > 0 || statuses.suppliers === 'skipped', path: '/onboarding/build' },
-      { id: 'employees', label: 'Add Employees', completed: employees.length > 0 || statuses.employees === 'skipped', path: '/onboarding/build' },
-      { id: 'financials', label: 'Configure Financial Balances', completed: Boolean(financials.openingCash || financials.bankBalance || financials.upiBalance), path: '/onboarding/preferences' },
+      { id: 'business_info', label: 'Set Business Info', completed: true, path: '/dashboard?tab=settings' },
+      { id: 'products', label: 'Add Products', completed: products.length > 0 || statuses.products === 'skipped', path: '/dashboard?tab=products' },
+      { id: 'customers', label: 'Add Customers', completed: customers.length > 0 || statuses.customers === 'skipped', path: '/dashboard?tab=customers' },
+      { id: 'suppliers', label: 'Add Suppliers', completed: suppliers.length > 0 || statuses.suppliers === 'skipped', path: '/dashboard?tab=suppliers' },
+      { id: 'employees', label: 'Add Employees', completed: employees.length > 0 || statuses.employees === 'skipped', path: '/dashboard?tab=settings' },
+      { id: 'financials', label: 'Configure Financial Balances', completed: Boolean(financials.openingCash || financials.bankBalance || financials.upiBalance), path: '/dashboard?tab=settings' },
     ];
 
     setChecklist(list);
@@ -86,7 +86,7 @@ export default function WelcomeModal() {
                 <button
                   type="button"
                   className="ob-welcome-action-card"
-                  onClick={() => handleAction('/onboarding/build')}
+                  onClick={() => handleAction('/dashboard?tab=products')}
                 >
                   <span className="ob-welcome-action-icon">📦</span>
                   <span className="ob-welcome-action-label">Add Product</span>
@@ -104,7 +104,7 @@ export default function WelcomeModal() {
                 <button
                   type="button"
                   className="ob-welcome-action-card"
-                  onClick={() => handleAction('/onboarding/build')}
+                  onClick={() => handleAction('/dashboard?tab=customers')}
                 >
                   <span className="ob-welcome-action-icon">👥</span>
                   <span className="ob-welcome-action-label">Add Customer</span>
@@ -113,7 +113,7 @@ export default function WelcomeModal() {
                 <button
                   type="button"
                   className="ob-welcome-action-card"
-                  onClick={() => handleAction('/onboarding/build')}
+                  onClick={() => handleAction('/dashboard?tab=expenses')}
                 >
                   <span className="ob-welcome-action-icon">💸</span>
                   <span className="ob-welcome-action-label">Record Expense</span>
@@ -122,7 +122,7 @@ export default function WelcomeModal() {
                 <button
                   type="button"
                   className="ob-welcome-action-card"
-                  onClick={() => handleAction('/onboarding/import')}
+                  onClick={() => handleAction('/dashboard?tab=import')}
                 >
                   <span className="ob-welcome-action-icon">📤</span>
                   <span className="ob-welcome-action-label">Import More Data</span>

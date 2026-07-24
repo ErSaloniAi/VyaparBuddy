@@ -1,19 +1,21 @@
-from rest_framework import viewsets
-from rest_framework.permissions import IsAuthenticated
+from users.views import TenantScopedViewSet
 from .models import Customer, CustomerSegment
 from .serializers import CustomerSerializer, CustomerSegmentSerializer
 
-class CustomerViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+class CustomerViewSet(TenantScopedViewSet):
+    queryset = Customer.objects.all()
     serializer_class = CustomerSerializer
 
-    def get_queryset(self):
-        return Customer.objects.filter(business=self.request.user.business_profile)
 
-
-class CustomerSegmentViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+class CustomerSegmentViewSet(TenantScopedViewSet):
+    # CustomerSegment is checked against customer's business
+    queryset = CustomerSegment.objects.all()
     serializer_class = CustomerSegmentSerializer
+    lookup_field = 'id'  # Segment uses standard PK
 
     def get_queryset(self):
-        return CustomerSegment.objects.filter(customer__business=self.request.user.business_profile)
+        business_id = self.request.auth.get('business_id') if self.request.auth else None
+        return self.queryset.filter(customer__business_id=business_id)
+
+    def perform_create(self, serializer):
+        serializer.save()
