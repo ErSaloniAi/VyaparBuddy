@@ -147,6 +147,212 @@ export default function TodayEntryForm({ onCancel, onSuccess }) {
     }
   };
 
+  // Mode & CSV State
+  const [entryMode, setEntryMode] = useState('manual'); // 'manual' | 'csv'
+  const [csvFileName, setCsvFileName] = useState('');
+  const [csvStatusMsg, setCsvStatusMsg] = useState('');
+
+  // Sample CSV generator & downloader
+  const downloadSampleCsv = () => {
+    const csvContent = `Type,Amount,Category,Notes
+Sales,5000,Revenue,Total daily sales
+Cash,3000,Revenue,Cash received
+Online,2000,Revenue,UPI GPay transfers
+Salary,500,Expense,Staff helper wages
+Utilities,300,Expense,Electricity bill
+Rent,1000,Expense,Shop rent share
+OtherExpenses,200,Expense,Tea and office supplies
+Item,Qty,Unit,Notes
+Sugar,10,kg,Stock restock
+LED Bulb,5,pcs,Store usage`;
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'VyaparBuddy_Daily_Entry_Sample.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // CSV File Parser
+  const handleCsvFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setCsvFileName(file.name);
+    const reader = new FileReader();
+
+    reader.onload = (evt) => {
+      try {
+        const text = evt.target?.result;
+        if (typeof text !== 'string') return;
+
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        let parsedSales = 0;
+        let parsedCash = 0;
+        let parsedOnline = 0;
+        let parsedSalary = 0;
+        let parsedUtils = 0;
+        let parsedRent = 0;
+        let parsedOther = 0;
+        const newInvItems = [];
+
+        lines.forEach((line) => {
+          const parts = line.split(',').map(p => p.trim());
+          if (parts.length < 2) return;
+
+          const key = parts[0].toLowerCase();
+          const val = parseFloat(parts[1]) || 0;
+          const note = parts[3] || parts[2] || '';
+
+          if (key.includes('sale') || key.includes('revenue')) {
+            parsedSales += val;
+          } else if (key.includes('cash')) {
+            parsedCash += val;
+          } else if (key.includes('online') || key.includes('upi')) {
+            parsedOnline += val;
+          } else if (key.includes('salary') || key.includes('wage')) {
+            parsedSalary += val;
+          } else if (key.includes('utilit') || key.includes('bill') || key.includes('electricity')) {
+            parsedUtils += val;
+          } else if (key.includes('rent')) {
+            parsedRent += val;
+          } else if (key.includes('other')) {
+            parsedOther += val;
+          } else if (key !== 'type' && key !== 'item' && parts.length >= 3) {
+            // Treat as inventory row (Item, Qty, Unit, Notes)
+            newInvItems.push({
+              id: Date.now().toString() + Math.random(),
+              name: parts[0],
+              qty: parts[1],
+              unit: parts[2] || 'pcs',
+              notes: note
+            });
+          }
+        });
+
+        if (parsedSales > 0) setTotalSales(parsedSales.toString());
+        if (parsedCash > 0) setCashReceived(parsedCash.toString());
+        if (parsedOnline > 0) setOnlineTransfers(parsedOnline.toString());
+        if (parsedSalary > 0) setStaffSalary(parsedSalary.toString());
+        if (parsedUtils > 0) setUtilities(parsedUtils.toString());
+        if (parsedRent > 0) setRentLease(parsedRent.toString());
+        if (parsedOther > 0) setOtherExpenses(parsedOther.toString());
+        if (newInvItems.length > 0) setInventoryItems(newInvItems);
+
+        setCsvStatusMsg(`✓ Successfully imported data from ${file.name}! Review and edit values below before saving.`);
+      } catch (err) {
+        console.error(err);
+        setCsvStatusMsg('✕ Error parsing CSV file. Please use the sample format.');
+      }
+    };
+
+    reader.readAsText(file);
+  };
+
+  // Section-specific CSV Handlers
+  const handleSalesCsvFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const text = evt.target?.result;
+        if (typeof text !== 'string') return;
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        let s = 0, c = 0, o = 0, r = 0;
+        lines.forEach(line => {
+          const parts = line.split(',').map(p => p.trim());
+          if (parts.length < 2) return;
+          const k = parts[0].toLowerCase();
+          const v = parseFloat(parts[1]) || 0;
+          if (k.includes('sale') || k.includes('revenue')) s += v;
+          else if (k.includes('cash')) c += v;
+          else if (k.includes('online') || k.includes('upi')) o += v;
+          else if (k.includes('return') || k.includes('discount')) r += v;
+        });
+        if (s > 0) setTotalSales(s.toString());
+        if (c > 0) setCashReceived(c.toString());
+        if (o > 0) setOnlineTransfers(o.toString());
+        if (r > 0) setReturnsDiscounts(r.toString());
+        setCsvStatusMsg(`✓ Imported Sales CSV (${file.name})`);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleExpenseCsvFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const text = evt.target?.result;
+        if (typeof text !== 'string') return;
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        let sal = 0, ut = 0, rt = 0, oth = 0;
+        let noteStr = '';
+        lines.forEach(line => {
+          const parts = line.split(',').map(p => p.trim());
+          if (parts.length < 2) return;
+          const k = parts[0].toLowerCase();
+          const v = parseFloat(parts[1]) || 0;
+          if (k.includes('salary') || k.includes('wage')) sal += v;
+          else if (k.includes('utilit') || k.includes('bill') || k.includes('electric')) ut += v;
+          else if (k.includes('rent')) rt += v;
+          else if (k.includes('other') || k.includes('expense')) oth += v;
+          if (parts[2]) noteStr += (noteStr ? ', ' : '') + parts[2];
+        });
+        if (sal > 0) setStaffSalary(sal.toString());
+        if (ut > 0) setUtilities(ut.toString());
+        if (rt > 0) setRentLease(rt.toString());
+        if (oth > 0) setOtherExpenses(oth.toString());
+        if (noteStr) setExpenseNote(noteStr);
+        setCsvStatusMsg(`✓ Imported Expenses CSV (${file.name})`);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleInventoryCsvFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const text = evt.target?.result;
+        if (typeof text !== 'string') return;
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        const newRows = [];
+        lines.forEach(line => {
+          const parts = line.split(',').map(p => p.trim());
+          if (parts.length < 2) return;
+          if (parts[0].toLowerCase() === 'item' || parts[0].toLowerCase() === 'name') return;
+          newRows.push({
+            id: Date.now().toString() + Math.random(),
+            name: parts[0],
+            qty: parts[1],
+            unit: parts[2] || 'pcs',
+            notes: parts[3] || ''
+          });
+        });
+        if (newRows.length > 0) {
+          setInventoryItems(prev => [...prev.filter(i => i.name.trim() !== ''), ...newRows]);
+          setCsvStatusMsg(`✓ Added ${newRows.length} stock item rows from ${file.name}`);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    reader.readAsText(file);
+  };
+
   return (
     <div className="te-form-page animate-fade-in">
       <div className="te-form-page__bg">
@@ -167,8 +373,14 @@ export default function TodayEntryForm({ onCancel, onSuccess }) {
         <form className="te-form" onSubmit={handleSubmit}>
           <div className="te-title-row">
             <h1>📝 TODAY'S BUSINESS ENTRY</h1>
-            <p>Add your daily sales, expenses, and invoices manually with real-time calculations.</p>
+            <p>Add your daily sales, expenses, and stock adjustments with real-time calculations.</p>
           </div>
+
+          {csvStatusMsg && (
+            <div className="te-alert" style={{ background: 'rgba(6, 214, 160, 0.12)', border: '1px solid #06D6A0', color: '#06D6A0', marginBottom: '16px' }}>
+              {csvStatusMsg}
+            </div>
+          )}
 
           {/* Real-time Calculation Summary Bar with High Contrast Labels */}
           <div className="te-summary-strip">
@@ -201,7 +413,17 @@ export default function TodayEntryForm({ onCancel, onSuccess }) {
           <div className="te-grid">
             {/* Sales Ledger Card */}
             <div className="te-card">
-              <h2>📊 Sales Ledger</h2>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <h2 style={{ margin: 0 }}>📊 Sales Ledger</h2>
+                <label 
+                  htmlFor="sales-csv-input"
+                  className="te-chip te-chip--sales"
+                  style={{ cursor: 'pointer', margin: 0, padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                >
+                  📥 Upload Sales CSV
+                </label>
+                <input id="sales-csv-input" type="file" accept=".csv" onChange={handleSalesCsvFile} style={{ display: 'none' }} />
+              </div>
               <p className="te-card-desc">Enter today's revenues, cash received, and digital payments.</p>
 
               <div className="te-field">
@@ -267,7 +489,17 @@ export default function TodayEntryForm({ onCancel, onSuccess }) {
 
             {/* Expenses Card */}
             <div className="te-card">
-              <h2>💸 Expenses (Today)</h2>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <h2 style={{ margin: 0 }}>💸 Expenses (Today)</h2>
+                <label 
+                  htmlFor="expense-csv-input"
+                  className="te-chip te-chip--expense"
+                  style={{ cursor: 'pointer', margin: 0, padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                >
+                  📥 Upload Expense CSV
+                </label>
+                <input id="expense-csv-input" type="file" accept=".csv" onChange={handleExpenseCsvFile} style={{ display: 'none' }} />
+              </div>
               <p className="te-card-desc">Log cash outflows, shop bills, or staff wages for the day.</p>
 
               <div className="te-row">
@@ -346,7 +578,17 @@ export default function TodayEntryForm({ onCancel, onSuccess }) {
 
           {/* Inventory Adjustments Section */}
           <div className="te-card te-card--full mt-6">
-            <h2>📦 Inventory Adjustments</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <h2 style={{ margin: 0 }}>📦 Inventory Adjustments</h2>
+              <label 
+                htmlFor="inventory-csv-input"
+                className="te-chip te-chip--sales"
+                style={{ cursor: 'pointer', margin: 0, padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+              >
+                📥 Upload Stock CSV
+              </label>
+              <input id="inventory-csv-input" type="file" accept=".csv" onChange={handleInventoryCsvFile} style={{ display: 'none' }} />
+            </div>
             <p className="te-card-desc">Log stock receipts (+) or items sold / consumed (-).</p>
 
             {/* Datalist for Product Autosuggest */}
@@ -426,9 +668,20 @@ export default function TodayEntryForm({ onCancel, onSuccess }) {
               </table>
             </div>
 
-            <button type="button" className="te-add-row-btn" onClick={addInventoryRow}>
-              + Add Item Row
-            </button>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <button type="button" className="te-add-row-btn" onClick={addInventoryRow}>
+                + Add Item Row
+              </button>
+
+              <label 
+                htmlFor="inventory-csv-input-btn"
+                className="te-add-row-btn"
+                style={{ cursor: 'pointer', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                📂 Import Stock CSV
+              </label>
+              <input id="inventory-csv-input-btn" type="file" accept=".csv" onChange={handleInventoryCsvFile} style={{ display: 'none' }} />
+            </div>
           </div>
 
           {/* Action Footer with Save Pill and Clean Button Hierarchy */}

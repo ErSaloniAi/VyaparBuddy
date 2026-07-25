@@ -282,7 +282,13 @@ export default function DashboardPage() {
             {/* Logo and Workspace Switcher */}
             <div className="dp-topbar-left">
               <div className="dp-brand-box">
-                <img src={logoImg} alt="VyaparBuddy Logo" className="dp-header-logo" />
+                <img 
+                  src={logoImg} 
+                  alt="VyaparBuddy Logo" 
+                  className="dp-header-logo" 
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setSidebarTab('dashboard')}
+                />
                 <div className="dp-workspace-switcher" onClick={() => setIsWorkspaceOpen(!isWorkspaceOpen)}>
                   <div className="dp-workspace-info">
                     <span className="dp-workspace-name">{businessName}</span>

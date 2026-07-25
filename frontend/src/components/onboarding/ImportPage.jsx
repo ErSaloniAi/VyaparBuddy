@@ -243,9 +243,14 @@ export default function ImportPage() {
     if (currentStepIdx < 2) {
       setCurrentStepIdx(c => c + 1);
     } else {
-      // Completed Step 3: Launch dashboard
-      localStorage.setItem('vyaparbuddy_import_skipped', 'false');
-      localStorage.setItem('vyaparbuddy_setup_completed_flag', 'true');
+      // Completed or skipped onboarding import
+      const importedProducts = manualDataService.getRecords('products');
+      if (importedProducts.length === 0) {
+        localStorage.setItem('vyaparbuddy_import_skipped', 'true');
+        localStorage.setItem('vyaparbuddy_setup_skipped', 'true');
+      } else {
+        localStorage.setItem('vyaparbuddy_import_skipped', 'false');
+      }
       navigate('/dashboard', { replace: true });
     }
   };

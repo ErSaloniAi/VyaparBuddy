@@ -405,16 +405,52 @@ export default function TodayView({
         {/* Left Column: Gemini AI Interactive Chat Workspace */}
         <div className="dp-workspace-main-column">
           
-          {localStorage.getItem('vyaparbuddy_setup_skipped') === 'true' && (
-            <div className="dp-incomplete-setup-banner animate-fade-in">
-              <div className="banner-icon">⚠️</div>
-              <div className="banner-content">
-                <h3>{t('today.timeline.setup_incomplete')}</h3>
-                <p>{t('today.timeline.setup_desc')}</p>
+          {/* Incomplete Data / Skipped Import Banner */}
+          {(localStorage.getItem('vyaparbuddy_import_skipped') === 'true' || 
+            localStorage.getItem('vyaparbuddy_setup_skipped') === 'true' || 
+            manualDataService.getRecords('products').length === 0) && (
+            <div className="dp-incomplete-setup-banner animate-fade-in" style={{
+              background: 'rgba(245, 158, 11, 0.1)',
+              border: '1px solid rgba(245, 158, 11, 0.3)',
+              borderRadius: '12px',
+              padding: '16px 20px',
+              marginBottom: '24px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '16px'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, minWidth: '260px' }}>
+                <div style={{ fontSize: '26px' }}>⚠️</div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#F59E0B' }}>
+                    {t('today.timeline.setup_incomplete', 'You skipped importing your business data')}
+                  </h3>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#CBD5E1', lineHeight: '1.4' }}>
+                    {t('today.timeline.setup_desc', 'Import your leftover products, customers, and opening balances to get accurate AI reports & stock alerts.')}
+                  </p>
+                </div>
               </div>
-              <button type="button" className="banner-action-btn" onClick={handleCompleteSetupClick}>
-                {t('today.timeline.complete_setup_btn')}
-              </button>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button 
+                  type="button" 
+                  style={{
+                    background: '#F59E0B',
+                    color: '#050712',
+                    border: 'none',
+                    fontWeight: 800,
+                    padding: '10px 18px',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    fontSize: '13px',
+                    whiteSpace: 'nowrap'
+                  }}
+                  onClick={() => setSidebarTab('import')}
+                >
+                  📥 {t('dashboard.nav.import_hub', 'Import Leftover Data')}
+                </button>
+              </div>
             </div>
           )}
           

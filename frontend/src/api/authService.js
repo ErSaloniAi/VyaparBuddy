@@ -69,10 +69,17 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
+    const isRefreshEndpoint = original?.url?.includes('/auth/token/refresh/');
     const isPublic = PUBLIC_ENDPOINTS.some((u) => original?.url?.includes(u));
 
-    // Never retry public auth endpoints — wrong credentials ≠ expired token.
-    if (isPublic) return Promise.reject(error);
+    // If refresh token endpoint itself returns 401 (token expired), clear stale session immediately
+    if (isRefreshEndpoint && error.response?.status === 401) {
+      clearSession();
+      return Promise.reject(error);
+    }
+
+    // Never retry login/register public endpoints
+    if (isPublic && !isRefreshEndpoint) return Promise.reject(error);
 
     const refresh = localStorage.getItem(REFRESH_TOKEN_KEY);
 
@@ -83,14 +90,16 @@ api.interceptors.response.use(
         saveSession(data);
         original.headers.Authorization = `Bearer ${data.access}`;
         return api(original);
-      } catch {
+      } catch (refreshErr) {
         clearSession();
-        return Promise.reject(error);
+        return Promise.reject(refreshErr);
       }
     }
 
     // 401 with no valid refresh — clear session silently
-    if (error.response?.status === 401) clearSession();
+    if (error.response?.status === 401) {
+      clearSession();
+    }
 
     return Promise.reject(error);
   }

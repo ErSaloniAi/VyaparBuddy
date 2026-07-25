@@ -11,6 +11,7 @@ import DashboardPage from './components/dashboard/DashboardPage'
 import SmartRouteGuard from './components/onboarding/SmartRouteGuard'
 import { useState, useEffect } from 'react'
 import LanguageSelectionScreen from './components/LanguageSelectionScreen'
+import { authService } from './api/authService'
 import './App.css'
 
 
@@ -36,10 +37,14 @@ function App() {
         <Route
           path="/"
           element={
-            <HomePage
-              onLogin={() => navigate('/login')}
-              onRegister={() => navigate('/register')}
-            />
+            authService.isAuthenticated() ? (
+              <Navigate to="/dashboard" replace />
+            ) : (
+              <HomePage
+                onLogin={() => navigate('/login')}
+                onRegister={() => navigate('/register')}
+              />
+            )
           }
         />
         <Route path="/login" element={<LoginPage />} />
@@ -92,7 +97,16 @@ function App() {
             </SmartRouteGuard>
           }
         />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route 
+          path="*" 
+          element={
+            authService.isAuthenticated() ? (
+              <Navigate to="/dashboard" replace />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          } 
+        />
       </Routes>
     </main>
   )
