@@ -37,11 +37,16 @@ class RegisterView(generics.CreateAPIView):
         if biz:
             refresh["business_id"] = str(biz.id)
             
+        businesses = BusinessProfile.objects.filter(
+            models.Q(user=user) | models.Q(memberships__user=user)
+        ).distinct()
+
         return Response(
             {
                 "user": UserSerializer(user).data,
                 "access": str(refresh.access_token),
                 "refresh": str(refresh),
+                "businesses": BusinessProfileSerializer(businesses, many=True).data,
             },
             status=status.HTTP_201_CREATED,
         )
@@ -64,6 +69,8 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         return token
 
     def validate(self, attrs):
+        if self.username_field in attrs and isinstance(attrs[self.username_field], str):
+            attrs[self.username_field] = attrs[self.username_field].lower().strip()
         data = super().validate(attrs)
         data["user"] = UserSerializer(self.user).data
         
@@ -184,6 +191,34 @@ class BusinessProfileViewSet(viewsets.ModelViewSet):
                 )
             return profile
         return super().get_object()
+
+
+class UserLanguageView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profile = BusinessProfile.objects.filter(
+            models.Q(user=request.user) | models.Q(memberships__user=request.user)
+        ).distinct().first()
+        lang = profile.language if profile else "en"
+        return Response({"language": lang})
+
+    def patch(self, request):
+        lang = request.data.get("language") or request.data.get("lang")
+        if not lang:
+            return Response({"error": "language is required"}, status=status.HTTP_400_BAD_REQUEST)
+        
+        profile = BusinessProfile.objects.filter(
+            models.Q(user=request.user) | models.Q(memberships__user=request.user)
+        ).distinct().first()
+
+        if profile:
+            profile.language = lang
+            profile.save(update_fields=["language"])
+            return Response({"success": True, "language": profile.language})
+        
+        return Response({"error": "No business profile found"}, status=status.HTTP_404_NOT_FOUND)
+
 
 
 class UserBusinessMembershipViewSet(viewsets.ModelViewSet):

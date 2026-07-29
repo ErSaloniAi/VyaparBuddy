@@ -16,25 +16,25 @@ const FIELD_SCHEMAS = {
     icon: '📦',
     fields: [
       { key: 'product_name', label: 'Product Name', required: true, type: 'text',
-        aliases: ['product name', 'item name', 'name', 'product', 'item', 'description', 'title'] },
+        aliases: ['product name', 'item name', 'name', 'product', 'item', 'description', 'title', 'उत्पाद का नाम', 'सामान का नाम', 'वस्तु का नाम', 'વસ્તુનું નામ', 'પ્રોડક્ટનું નામ'] },
       { key: 'sku', label: 'SKU / Code', required: false, type: 'text',
-        aliases: ['sku', 'code', 'item code', 'product code', 'barcode', 'article no', 'part no'] },
+        aliases: ['sku', 'code', 'item code', 'product code', 'barcode', 'article no', 'part no', 'कोड', 'एसकेयू', 'કોડ'] },
       { key: 'category', label: 'Category', required: false, type: 'text',
-        aliases: ['category', 'group', 'type', 'product type', 'item group', 'class'] },
+        aliases: ['category', 'group', 'type', 'product type', 'item group', 'class', 'श्रेणी', 'वर्ग', 'કેટેગરી'] },
       { key: 'selling_price', label: 'Selling Price', required: false, type: 'number',
-        aliases: ['price', 'selling price', 'mrp', 'rate', 'unit price', 'sp', 'sale price'] },
+        aliases: ['price', 'selling price', 'mrp', 'rate', 'unit price', 'sp', 'sale price', 'बिक्री मूल्य', 'मूल्य', 'दर', 'કિંમત', 'વેચાણ કિંમત'] },
       { key: 'cost_price', label: 'Cost Price', required: false, type: 'number',
-        aliases: ['cost', 'cost price', 'purchase price', 'cp', 'buying price', 'buy price'] },
+        aliases: ['cost', 'cost price', 'purchase price', 'cp', 'buying price', 'buy price', 'खरीद मूल्य', 'लागत', 'ખરીદ કિંમત'] },
       { key: 'stock_quantity', label: 'Stock Quantity', required: false, type: 'number',
-        aliases: ['stock', 'quantity', 'qty', 'opening stock', 'current stock', 'inventory', 'balance'] },
+        aliases: ['stock', 'quantity', 'qty', 'opening stock', 'current stock', 'inventory', 'balance', 'मात्रा', 'स्टॉक', 'જથ્થો', 'સ્ટોક'] },
       { key: 'unit', label: 'Unit', required: false, type: 'text',
-        aliases: ['unit', 'uom', 'unit of measure', 'measurement', 'packing'] },
+        aliases: ['unit', 'uom', 'unit of measure', 'measurement', 'packing', 'इकाई', 'माप', 'એકમ'] },
       { key: 'hsn_code', label: 'HSN Code', required: false, type: 'text',
-        aliases: ['hsn', 'hsn code', 'sac', 'sac code', 'hsn/sac'] },
+        aliases: ['hsn', 'hsn code', 'sac', 'sac code', 'hsn/sac', 'एचएसएन'] },
       { key: 'tax_rate', label: 'Tax Rate (%)', required: false, type: 'number',
-        aliases: ['tax', 'tax rate', 'gst', 'gst rate', 'tax %', 'gst %', 'vat'] },
+        aliases: ['tax', 'tax rate', 'gst', 'gst rate', 'tax %', 'gst %', 'vat', 'कर', 'जीएसटी'] },
       { key: 'description', label: 'Description', required: false, type: 'text',
-        aliases: ['description', 'details', 'notes', 'remarks', 'info'] },
+        aliases: ['description', 'details', 'notes', 'remarks', 'info', 'विवरण', 'विગત'] },
     ],
   },
   customers: {
@@ -42,21 +42,21 @@ const FIELD_SCHEMAS = {
     icon: '👥',
     fields: [
       { key: 'customer_name', label: 'Customer Name', required: true, type: 'text',
-        aliases: ['customer name', 'name', 'customer', 'party name', 'buyer', 'client'] },
+        aliases: ['customer name', 'name', 'customer', 'party name', 'buyer', 'client', 'ग्राहक का नाम', 'ग्राहक', 'पार्टी नाम', 'ગ્રાહકનું નામ', 'ગ્રાહક'] },
       { key: 'phone', label: 'Phone', required: false, type: 'phone',
-        aliases: ['phone', 'mobile', 'contact', 'phone number', 'mobile number', 'cell'] },
+        aliases: ['phone', 'mobile', 'contact', 'phone number', 'mobile number', 'cell', 'फोन', 'मोबाइल', 'સંપર્ક', 'મોબાઇલ'] },
       { key: 'email', label: 'Email', required: false, type: 'email',
-        aliases: ['email', 'e-mail', 'email address', 'mail'] },
+        aliases: ['email', 'e-mail', 'email address', 'mail', 'ईमेल', 'ઈમેઈલ'] },
       { key: 'address', label: 'Address', required: false, type: 'text',
-        aliases: ['address', 'street', 'location', 'addr'] },
+        aliases: ['address', 'street', 'location', 'addr', 'पता', 'सरનામું'] },
       { key: 'city', label: 'City', required: false, type: 'text',
-        aliases: ['city', 'town', 'place'] },
+        aliases: ['city', 'town', 'place', 'शहर', 'ગામ'] },
       { key: 'state', label: 'State', required: false, type: 'text',
-        aliases: ['state', 'province', 'region'] },
+        aliases: ['state', 'province', 'region', 'राज्य', 'રાજ્ય'] },
       { key: 'gstin', label: 'GSTIN', required: false, type: 'gstin',
-        aliases: ['gstin', 'gst no', 'gst number', 'gst', 'tin'] },
+        aliases: ['gstin', 'gst no', 'gst number', 'gst', 'tin', 'जीएसटी नंबर'] },
       { key: 'opening_balance', label: 'Opening Balance', required: false, type: 'number',
-        aliases: ['balance', 'opening balance', 'due', 'outstanding', 'amount due'] },
+        aliases: ['balance', 'opening balance', 'due', 'outstanding', 'amount due', 'बकाया', 'उधारी', 'ઉધારી', 'બાકી'] },
     ],
   },
   suppliers: {
@@ -64,21 +64,21 @@ const FIELD_SCHEMAS = {
     icon: '🚚',
     fields: [
       { key: 'supplier_name', label: 'Supplier Name', required: true, type: 'text',
-        aliases: ['supplier name', 'name', 'supplier', 'vendor', 'party name', 'seller'] },
+        aliases: ['supplier name', 'name', 'supplier', 'vendor', 'party name', 'seller', 'सप्लायर का नाम', 'विक्रेता', 'વેપારીનું નામ', 'સપ્લાયર'] },
       { key: 'phone', label: 'Phone', required: false, type: 'phone',
-        aliases: ['phone', 'mobile', 'contact', 'phone number', 'mobile number'] },
+        aliases: ['phone', 'mobile', 'contact', 'phone number', 'mobile number', 'फोन', 'मोबाइल', 'મોબાઇલ'] },
       { key: 'email', label: 'Email', required: false, type: 'email',
-        aliases: ['email', 'e-mail', 'email address'] },
+        aliases: ['email', 'e-mail', 'email address', 'ईमेल', 'ઈમેઈલ'] },
       { key: 'address', label: 'Address', required: false, type: 'text',
-        aliases: ['address', 'street', 'location'] },
+        aliases: ['address', 'street', 'location', 'पता', 'સરનામું'] },
       { key: 'city', label: 'City', required: false, type: 'text',
-        aliases: ['city', 'town'] },
+        aliases: ['city', 'town', 'शहर'] },
       { key: 'state', label: 'State', required: false, type: 'text',
-        aliases: ['state', 'province'] },
+        aliases: ['state', 'province', 'राज्य'] },
       { key: 'gstin', label: 'GSTIN', required: false, type: 'gstin',
         aliases: ['gstin', 'gst no', 'gst number'] },
       { key: 'opening_balance', label: 'Opening Balance', required: false, type: 'number',
-        aliases: ['balance', 'opening balance', 'due', 'payable'] },
+        aliases: ['balance', 'opening balance', 'due', 'payable', 'बकाया', 'देय'] },
     ],
   },
   sales: {
@@ -184,6 +184,7 @@ async function parseCSVFile(file) {
   return new Promise((resolve, reject) => {
     Papa.parse(file, {
       skipEmptyLines: true,
+      encoding: 'UTF-8',
       complete: (results) => {
         if (results.data.length < 2) {
           reject(new Error('File appears to be empty or has no data rows.'));
@@ -281,7 +282,7 @@ function validateRow(row, mapping, dataType, rowIndex, seenSKUs) {
   const getValue = (fieldKey) => {
     const colIdx = Object.entries(mapping).find(([, v]) => v === fieldKey);
     if (!colIdx) return '';
-    return String(row[parseInt(colIdx[0])] ?? '').trim();
+    return String(row[parseInt(colIdx[0])] ?? '').trim().normalize('NFC');
   };
 
   // Check required fields
@@ -302,7 +303,7 @@ function validateRow(row, mapping, dataType, rowIndex, seenSKUs) {
   // Type-specific validations
   for (const [colIdxStr, fieldKey] of Object.entries(mapping)) {
     const colIdx = parseInt(colIdxStr);
-    const val = String(row[colIdx] ?? '').trim();
+    const val = String(row[colIdx] ?? '').trim().normalize('NFC');
     if (!val) continue;
 
     const field = schema.fields.find((f) => f.key === fieldKey);

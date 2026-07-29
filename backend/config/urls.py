@@ -22,8 +22,10 @@ urlpatterns = [
     # Transactions
     path("api/transactions/", include("transactions.urls")),
 
-    # Dashboard
+    # Dashboard & Timeline
     path("api/dashboard/", include("dashboard.urls")),
+    path("api/timeline/", include("dashboard.urls")),
+
 
     # Reports
     path("api/reports/", include("reports.urls")),

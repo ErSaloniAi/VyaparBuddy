@@ -95,7 +95,7 @@ export default function WelcomeModal() {
                 <button
                   type="button"
                   className="ob-welcome-action-card"
-                  onClick={() => alert('Sale invoices will be available in the main dashboard sales module.')}
+                  onClick={() => handleAction('/dashboard?tab=dashboard')}
                 >
                   <span className="ob-welcome-action-icon">🧾</span>
                   <span className="ob-welcome-action-label">Create Sale</span>
@@ -131,7 +131,7 @@ export default function WelcomeModal() {
                 <button
                   type="button"
                   className="ob-welcome-action-card ob-welcome-action-card--ai"
-                  onClick={() => alert('AI assistant chatbot integration is coming soon!')}
+                  onClick={() => handleAction('/dashboard?tab=dashboard')}
                 >
                   <span className="ob-welcome-action-icon">💬</span>
                   <span className="ob-welcome-action-label">Ask AI</span>

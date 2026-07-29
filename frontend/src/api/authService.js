@@ -26,12 +26,21 @@ function saveSession(data) {
   
   if (data.businesses && data.businesses.length > 0) {
     const biz = data.businesses[0];
-    if (biz.language) {
-      localStorage.setItem('vyaparbuddy_language', biz.language);
-      i18n.changeLanguage(biz.language);
-      // Dispatch custom event to let App component state sync immediately
-      window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
-    }
+    const userPreferredLang = localStorage.getItem('vyaparbuddy_language');
+    const langToUse = userPreferredLang || biz.language || 'en';
+    localStorage.setItem('vyaparbuddy_language', langToUse);
+    i18n.changeLanguage(langToUse);
+    window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
+  }
+
+  // Pre-seed onboarding draft with business name so SmartRouteGuard opens dashboard
+  const bName = data.user?.business_name || (data.businesses && data.businesses[0]?.name) || 'My Business';
+  const ownerName = data.user?.full_name || 'Owner';
+  const existingDraft = localStorage.getItem('vyaparbuddy_onboarding_draft');
+  if (!existingDraft) {
+    localStorage.setItem('vyaparbuddy_onboarding_draft', JSON.stringify({
+      data: { businessName: bName, ownerName, businessType: 'retail_apparel' }
+    }));
   }
 }
 
@@ -65,6 +74,8 @@ api.interceptors.request.use((config) => {
 
 // ─── Response interceptor — handle 401 / token refresh ───────────────────────
 
+let refreshTokenPromise = null;
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -72,7 +83,7 @@ api.interceptors.response.use(
     const isRefreshEndpoint = original?.url?.includes('/auth/token/refresh/');
     const isPublic = PUBLIC_ENDPOINTS.some((u) => original?.url?.includes(u));
 
-    // If refresh token endpoint itself returns 401 (token expired), clear stale session immediately
+    // If refresh token endpoint itself returns 401 (token expired/blacklisted), clear stale session immediately
     if (isRefreshEndpoint && error.response?.status === 401) {
       clearSession();
       return Promise.reject(error);
@@ -85,13 +96,28 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && refresh && !original._retry) {
       original._retry = true;
+
+      if (!refreshTokenPromise) {
+        refreshTokenPromise = axios
+          .post(`${API_BASE_URL}/auth/token/refresh/`, { refresh })
+          .then(({ data }) => {
+            saveSession(data);
+            return data.access;
+          })
+          .catch((refreshErr) => {
+            clearSession();
+            throw refreshErr;
+          })
+          .finally(() => {
+            refreshTokenPromise = null;
+          });
+      }
+
       try {
-        const { data } = await axios.post(`${API_BASE_URL}/auth/token/refresh/`, { refresh });
-        saveSession(data);
-        original.headers.Authorization = `Bearer ${data.access}`;
+        const newAccessToken = await refreshTokenPromise;
+        original.headers.Authorization = `Bearer ${newAccessToken}`;
         return api(original);
       } catch (refreshErr) {
-        clearSession();
         return Promise.reject(refreshErr);
       }
     }
@@ -110,6 +136,7 @@ api.interceptors.response.use(
 function getErrorMessage(error, fallback) {
   const data = error?.response?.data;
   if (!data) return fallback;
+  if (typeof data.message === 'string') return data.message;
   if (typeof data.detail === 'string') return data.detail;
 
   const pick = (v) => {
@@ -175,4 +202,18 @@ export const authService = {
   isAuthenticated() {
     return Boolean(localStorage.getItem(ACCESS_TOKEN_KEY));
   },
+
+  async updateUserLanguage(lang) {
+    localStorage.setItem('vyaparbuddy_language', lang);
+    i18n.changeLanguage(lang);
+    window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
+    if (this.isAuthenticated()) {
+      try {
+        await api.patch('/auth/language/', { language: lang });
+      } catch (err) {
+        console.warn('Failed to sync language to backend DB:', err);
+      }
+    }
+  },
 };
+

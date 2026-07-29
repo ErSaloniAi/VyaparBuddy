@@ -172,11 +172,35 @@ function clearDraft(moduleId) {
   }
 }
 
+// Helper to safely unwrap DRF cursor pagination responses or raw arrays
+const unwrapResponse = (resData) => Array.isArray(resData) ? resData : (resData?.results && Array.isArray(resData.results) ? resData.results : []);
+
+async function fetchRecords(moduleId) {
+  try {
+    let endpoint = '';
+    if (moduleId === 'products') endpoint = '/products/';
+    else if (moduleId === 'customers') endpoint = '/customers/';
+    else if (moduleId === 'suppliers') endpoint = '/suppliers/';
+
+    if (endpoint) {
+      const { data } = await api.get(endpoint);
+      const list = unwrapResponse(data);
+      localStorage.setItem(STORAGE_PREFIX + moduleId, JSON.stringify(list));
+      if (list.length > 0) updateStatus(moduleId, 'completed');
+      return list;
+    }
+  } catch (err) {
+    console.error(`Failed to fetch ${moduleId} from backend:`, err);
+  }
+  return getRecords(moduleId);
+}
+
 export const manualDataService = {
   getStatuses,
   updateStatus,
   saveRecord,
   getRecords,
+  fetchRecords,
   deleteRecord,
   saveDraft,
   getDraft,

@@ -6,6 +6,7 @@ class Customer(TenantScopedModel):
     customer_name = models.CharField(max_length=150)
     phone = models.CharField(
         max_length=15, 
+        null=True,
         blank=True,
         validators=[RegexValidator(r'^\d{10}$', 'Mobile number must be a 10-digit number.')]
     )

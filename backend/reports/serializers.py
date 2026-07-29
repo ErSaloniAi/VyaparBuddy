@@ -4,6 +4,7 @@ from .models import (
     ReportFile, Notification, EmailAutomationTrack, AIChatLog
 )
 
+
 class DailyBusinessSnapshotSerializer(serializers.ModelSerializer):
     class Meta:
         model = DailyBusinessSnapshot
@@ -36,8 +37,13 @@ class ProductPriceHistorySerializer(serializers.ModelSerializer):
 class ReportFileSerializer(serializers.ModelSerializer):
     class Meta:
         model = ReportFile
-        fields = ("uuid", "report_type", "pdf_path", "generated_date")
-        read_only_fields = ("uuid", "generated_date")
+        fields = (
+            "id", "uuid", "report_type", "report_date", "generated_date", "language_used",
+            "currency", "revenue", "expenses", "net_profit", "orders_count",
+            "health_score", "ai_summary", "insights", "risks", "recommendations",
+            "next_actions", "missing_data", "pdf_path", "html_content", "email_status"
+        )
+        read_only_fields = ("id", "uuid", "generated_date")
 
 
 class NotificationSerializer(serializers.ModelSerializer):

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/authService';
+import { api, authService } from '../api/authService';
 import logoImg from '../assets/logo.png';
 import './LanguageSelectionScreen.css';
 
@@ -10,31 +10,18 @@ const LANGUAGES = [
   { code: 'gu', label: 'Gujarati', desc: 'ગુજરાતીમાં તમારા ધંધાનો હિસાબ રાખો', native: 'ગુજરાતી' },
 ];
 
+
 export default function LanguageSelectionScreen({ onComplete }) {
   const { i18n } = useTranslation();
 
   const handleSelectLanguage = async (code) => {
-    // 1. Change locale in i18next
-    i18n.changeLanguage(code);
+    await authService.updateUserLanguage(code);
 
-    // 2. Cache in localStorage
-    localStorage.setItem('vyaparbuddy_language', code);
-
-    // 3. Persist to backend if logged in
-    const token = localStorage.getItem('vyaparbuddy_access_token');
-    if (token) {
-      try {
-        await api.patch('/auth/business/me/', { language: code });
-      } catch (err) {
-        console.warn('Failed to persist language setting to backend:', err);
-      }
-    }
-
-    // 4. Close the overlay
     if (onComplete) {
       onComplete(code);
     }
   };
+
 
   return (
     <div className="lang-screen">

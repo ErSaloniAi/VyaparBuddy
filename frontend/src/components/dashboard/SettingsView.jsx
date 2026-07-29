@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { manualDataService } from '../../services/manualDataService';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 export default function SettingsView({
   businessName,
@@ -12,6 +13,7 @@ export default function SettingsView({
 }) {
   const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState('profile');
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   // Form states
   const [profile, setProfile] = useState({
@@ -43,20 +45,40 @@ export default function SettingsView({
     enableVendorSuggestions: true,
   });
 
-  // Load existing configuration from localStorage
+  // Load existing configuration from backend API and localStorage
   useEffect(() => {
-    const draft = JSON.parse(localStorage.getItem('vyaparbuddy_onboarding_draft') || '{}');
-    const bName = draft.data?.businessName || businessName || '';
-    
-    setProfile({
-      businessName: bName,
-      ownerName: user.full_name || draft.data?.ownerName || '',
-      phone: user.phone || draft.data?.phone || '',
-      email: user.email || draft.data?.email || '',
-      address: draft.data?.address || '',
-      state: draft.data?.state || 'Gujarat',
-      gstin: draft.data?.gstin || '',
-    });
+    const fetchBackendProfile = async () => {
+      try {
+        const { api } = await import('../../api/authService');
+        const { data: bData } = await api.get('/auth/business/me/');
+        if (bData) {
+          setProfile({
+            businessName: bData.name || businessName || '',
+            ownerName: bData.owner_name || user.full_name || '',
+            phone: bData.phone || user.phone || '',
+            email: user.email || '',
+            address: bData.address || '',
+            state: bData.state || 'Gujarat',
+            gstin: bData.gstin || '',
+          });
+        }
+      } catch (err) {
+        // Fallback to localStorage draft
+        const draft = JSON.parse(localStorage.getItem('vyaparbuddy_onboarding_draft') || '{}');
+        const bName = draft.data?.businessName || businessName || '';
+        setProfile({
+          businessName: bName,
+          ownerName: user.full_name || draft.data?.ownerName || '',
+          phone: user.phone || draft.data?.phone || '',
+          email: user.email || draft.data?.email || '',
+          address: draft.data?.address || '',
+          state: draft.data?.state || 'Gujarat',
+          gstin: draft.data?.gstin || '',
+        });
+      }
+    };
+
+    fetchBackendProfile();
 
     const storedTax = JSON.parse(localStorage.getItem('vyaparbuddy_settings_taxation') || '{}');
     setTaxation({
@@ -82,7 +104,7 @@ export default function SettingsView({
   }, [businessName, user]);
 
   // Save Settings
-  const saveProfile = (e) => {
+  const saveProfile = async (e) => {
     e.preventDefault();
     // Update local onboarding draft
     const draft = JSON.parse(localStorage.getItem('vyaparbuddy_onboarding_draft') || '{}');
@@ -100,11 +122,20 @@ export default function SettingsView({
     setBusinessName(profile.businessName);
     setUser({ ...user, full_name: profile.ownerName, phone: profile.phone, email: profile.email });
     
-    // Save to user storage
-    const storedUser = JSON.parse(localStorage.getItem('vyaparbuddy_user_session') || '{}');
-    storedUser.full_name = profile.ownerName;
-    storedUser.business_name = profile.businessName;
-    localStorage.setItem('vyaparbuddy_user_session', JSON.stringify(storedUser));
+    // Save to backend API
+    try {
+      const { api } = await import('../../api/authService');
+      await api.patch('/auth/business/me/', {
+        name: profile.businessName,
+        owner_name: profile.ownerName,
+        phone: profile.phone,
+        address: profile.address,
+        state: profile.state,
+        gstin: profile.gstin
+      });
+    } catch (err) {
+      console.error("Failed to sync profile to server:", err);
+    }
 
     showToast('Business Profile updated successfully.');
   };
@@ -129,16 +160,19 @@ export default function SettingsView({
 
   // Factory reset database
   const handleFactoryReset = () => {
-    if (window.confirm('WARNING: This will clear all transactions, invoices, products, and customer directories. Do you want to continue?')) {
-      localStorage.removeItem('vyaparbuddy_products');
-      localStorage.removeItem('vyaparbuddy_customers');
-      localStorage.removeItem('vyaparbuddy_suppliers');
-      localStorage.removeItem('vyaparbuddy_today_entries');
-      localStorage.removeItem('vyaparbuddy_today_stats');
-      localStorage.removeItem('vyaparbuddy_import_history');
-      showToast('All operational records cleared.');
-      window.location.reload();
-    }
+    setShowResetConfirm(true);
+  };
+
+  const confirmFactoryReset = () => {
+    localStorage.removeItem('vyaparbuddy_products');
+    localStorage.removeItem('vyaparbuddy_customers');
+    localStorage.removeItem('vyaparbuddy_suppliers');
+    localStorage.removeItem('vyaparbuddy_today_entries');
+    localStorage.removeItem('vyaparbuddy_today_stats');
+    localStorage.removeItem('vyaparbuddy_import_history');
+    if (showToast) showToast('All operational records cleared.');
+    setShowResetConfirm(false);
+    window.location.reload();
   };
 
   // Export JSON Dump
@@ -531,6 +565,16 @@ export default function SettingsView({
           </div>
         </main>
       </div>
+
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        title="Factory Reset Data?"
+        message="WARNING: This will clear all local transactions, invoices, products, and customer directories. Do you want to continue?"
+        variant="danger"
+        confirmText="Reset All Data"
+        onConfirm={confirmFactoryReset}
+        onCancel={() => setShowResetConfirm(false)}
+      />
     </div>
   );
 }

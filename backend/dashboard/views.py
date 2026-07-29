@@ -7,14 +7,108 @@ from users.permissions import HasBusinessPermission
 from .services import DashboardService
 
 class TodayKPIsView(APIView):
-    permission_classes = [IsAuthenticated, HasBusinessPermission]
+    permission_classes = [IsAuthenticated]
+
+    def _resolve_business(self, request):
+        business_id = request.headers.get('X-Business-Id') or request.headers.get('x-business-id')
+        if not business_id and request.auth and hasattr(request.auth, 'get'):
+            business_id = request.auth.get('business_id')
+
+        if business_id:
+            from users.models import BusinessProfile
+            biz = BusinessProfile.objects.filter(id=business_id).first()
+            if biz:
+                return biz
+
+        if hasattr(request.user, 'business_profiles'):
+            return request.user.business_profiles.first()
+        return None
 
     def get(self, request):
-        business_id = request.auth.get('business_id') if request.auth else None
-        from users.models import BusinessProfile
-        biz = BusinessProfile.objects.filter(id=business_id).first()
+        biz = self._resolve_business(request)
+        if not biz:
+            return Response({"error": "No business profile found."}, status=status.HTTP_404_NOT_FOUND)
+
         stats = DashboardService.get_today_kpis(biz)
         return Response(stats)
+
+
+class RevenueTodayView(TodayKPIsView):
+    def get(self, request):
+        biz = self._resolve_business(request)
+        if not biz:
+            return Response({"error": "No business profile found."}, status=status.HTTP_404_NOT_FOUND)
+        stats = DashboardService.get_today_kpis(biz)
+        return Response({"revenue_today": stats["revenue_today"]})
+
+
+class NetProfitView(TodayKPIsView):
+    def get(self, request):
+        biz = self._resolve_business(request)
+        if not biz:
+            return Response({"error": "No business profile found."}, status=status.HTTP_404_NOT_FOUND)
+        stats = DashboardService.get_today_kpis(biz)
+        return Response({"net_profit_today": stats["net_profit"]})
+
+
+class ExpensesTodayView(TodayKPIsView):
+    def get(self, request):
+        biz = self._resolve_business(request)
+        if not biz:
+            return Response({"error": "No business profile found."}, status=status.HTTP_404_NOT_FOUND)
+        stats = DashboardService.get_today_kpis(biz)
+        return Response({"expenses_today": stats["expenses_today"]})
+
+
+class CashBankView(TodayKPIsView):
+    def get(self, request):
+        biz = self._resolve_business(request)
+        if not biz:
+            return Response({"error": "No business profile found."}, status=status.HTTP_404_NOT_FOUND)
+        stats = DashboardService.get_today_kpis(biz)
+        return Response({
+            "cash_balance": stats["cash_balance"],
+            "bank_balance": stats["bank_balance"],
+            "total_liquidity": stats["total_liquidity"]
+        })
+
+
+class PendingReceivablesView(TodayKPIsView):
+    def get(self, request):
+        biz = self._resolve_business(request)
+        if not biz:
+            return Response({"error": "No business profile found."}, status=status.HTTP_404_NOT_FOUND)
+        stats = DashboardService.get_today_kpis(biz)
+        return Response({
+            "pending_receivables": stats["total_receivables"],
+            "top_overdue_customers": stats["top_overdue_customers"]
+        })
+
+
+class InventoryHealthView(TodayKPIsView):
+    def get(self, request):
+        biz = self._resolve_business(request)
+        if not biz:
+            return Response({"error": "No business profile found."}, status=status.HTTP_404_NOT_FOUND)
+        stats = DashboardService.get_today_kpis(biz)
+        return Response({
+            "inventory_health_score": stats["inventory_health_score"],
+            "inventory_status": stats["inventory_status"],
+            "low_stock_count": stats["low_stock_count"],
+            "out_of_stock_count": stats["out_of_stock_count"]
+        })
+
+
+class TimelineActionsView(TodayKPIsView):
+    def get(self, request):
+        biz = self._resolve_business(request)
+        if not biz:
+            return Response({"error": "No business profile found."}, status=status.HTTP_404_NOT_FOUND)
+        stats = DashboardService.get_today_kpis(biz)
+        return Response({
+            "actions": stats["ai_action_items"],
+            "low_stock_recommendations": stats["ai_low_stock_recommendations"]
+        })
 
 
 class MigrateLocalDataView(APIView):
@@ -29,7 +123,7 @@ class MigrateLocalDataView(APIView):
         from products.models import Product, Category
         from customers.models import Customer
         from suppliers.models import Supplier
-        from transactions.models import Expense, Invoice
+        from transactions.models import Expense, Invoice, InvoiceItem
 
         data = request.data
         products_data = data.get("products", [])
@@ -100,15 +194,48 @@ class MigrateLocalDataView(APIView):
 
                 # 5. Migrate Invoices
                 for inv in invoices_data:
-                    cust = Customer.objects.filter(business_id=business_id, customer_name=inv.get("customer_name")).first()
-                    Invoice.objects.create(
+                    cust_name = inv.get("customer_name")
+                    cust = Customer.objects.filter(business_id=business_id, customer_name=cust_name).first() if cust_name else None
+                    
+                    prod_name = inv.get("product_name")
+                    qty = float(inv.get("qty") or 1)
+                    selling_price = float(inv.get("selling_price") or inv.get("total_amount") or 0)
+                    total_amt = float(inv.get("total_amount") or (qty * selling_price))
+                    
+                    invoice_obj = Invoice.objects.create(
                         business_id=business_id,
                         invoice_number=inv.get("invoice_number") or f"INV-{uuid.uuid4().hex[:6]}",
                         customer=cust,
-                        total_amount=float(inv.get("total_amount") or 0),
+                        total_amount=total_amt,
+                        discount=float(inv.get("discount") or 0),
+                        tax_amount=(float(inv.get("tax_rate") or 18) * total_amt / 100.0) if inv.get("tax_rate") else 0,
                         payment_status=inv.get("payment_status", "paid"),
-                        payment_mode=inv.get("payment_mode", "cash")
+                        payment_mode=inv.get("payment_mode", "cash"),
+                        status="finalized"
                     )
+
+                    if prod_name:
+                        cat, _ = Category.objects.get_or_create(business_id=business_id, name="General")
+                        prod, _ = Product.objects.get_or_create(
+                            business_id=business_id,
+                            product_name=prod_name,
+                            defaults={
+                                "sku": f"SKU-{uuid.uuid4().hex[:6]}",
+                                "category": cat,
+                                "cost_price": selling_price * 0.7,
+                                "selling_price": selling_price,
+                                "min_stock": 5.0
+                            }
+                        )
+                        InvoiceItem.objects.create(
+                            business_id=business_id,
+                            invoice=invoice_obj,
+                            product=prod,
+                            qty=qty,
+                            selling_price=selling_price,
+                            discount=float(inv.get("discount") or 0),
+                            tax_rate=float(inv.get("tax_rate") or 18)
+                        )
 
             return Response({"success": True, "message": "Bulk migration completed successfully"})
         except Exception as err:

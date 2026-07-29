@@ -128,13 +128,56 @@ export default function TodayEntryForm({ onCancel, onSuccess }) {
         await dashboardService.saveEntry('expense', totalExpense, desc);
       }
 
-      // 3. Process inventory stock entries
+      // 3. Process inventory stock entries & sync to backend adjust-stock endpoint
       const validInv = inventoryItems.filter(item => item.name && item.qty);
       if (validInv.length > 0) {
         await dashboardService.saveEntry('purchase', 0, `Stock adjusted for ${validInv.length} products`);
+
+        // Async sync to Django backend adjust-stock API
+        for (const item of validInv) {
+          try {
+            const matchedProd = existingProducts.find(p => p.product_name.toLowerCase() === item.name.toLowerCase());
+            const targetUuid = matchedProd ? (matchedProd.uuid || matchedProd.id) : null;
+
+            if (targetUuid) {
+              await api.post(`/products/${targetUuid}/adjust-stock/`, {
+                qty_changed: parseFloat(item.qty),
+                movement_type: 'Manual',
+                reason: item.notes || 'Daily Today Entry'
+              });
+            } else {
+              // Create product first then adjust
+              const { data: newProd } = await api.post('/products/', {
+                product_name: item.name,
+                sku: 'SKU-' + Math.floor(10000 + Math.random() * 90000),
+                unit: item.unit || 'pcs',
+                cost_price: 0,
+                selling_price: 0,
+                min_stock: 5,
+                stock_quantity: parseFloat(item.qty) || 0
+              });
+              if (newProd?.uuid || newProd?.id) {
+                await api.post(`/products/${newProd.uuid || newProd.id}/adjust-stock/`, {
+                  qty_changed: parseFloat(item.qty),
+                  movement_type: 'Manual',
+                  reason: item.notes || 'Daily Today Entry'
+                });
+              }
+            }
+          } catch (stkErr) {
+            console.error(`Failed to adjust stock for ${item.name}:`, stkErr);
+          }
+        }
       }
 
-      // 4. Dismiss setup banner
+      // 4. Trigger sync from backend to refresh all state from PostgreSQL
+      try {
+        await syncService.syncFromBackend();
+      } catch (sErr) {
+        console.error("Post-submission sync error:", sErr);
+      }
+
+      // 5. Dismiss setup banner and clear draft only on successful backend persistence
       localStorage.setItem('vyaparbuddy_setup_banner_dismissed', 'true');
       localStorage.removeItem('vyaparbuddy_entry_draft');
 

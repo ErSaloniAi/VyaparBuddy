@@ -1,5 +1,6 @@
 from __future__ import annotations
 import uuid
+import datetime
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
 
@@ -121,6 +122,15 @@ class BusinessProfile(TimeStampedModel):
     currency = models.CharField(max_length=3, default="INR")
     timezone_pref = models.CharField(max_length=50, default="Asia/Kolkata")
     language = models.CharField(max_length=10, default="en")
+    setup_completed = models.BooleanField(default=False)
+
+
+    # Schedule & Notification settings
+    daily_reminder_enabled = models.BooleanField(default=True)
+    first_reminder_time = models.TimeField(default=datetime.time(19, 0))
+    follow_up_reminder_time = models.TimeField(default=datetime.time(20, 0))
+    daily_report_time = models.TimeField(default=datetime.time(21, 0))
+    daily_report_enabled = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["name"]

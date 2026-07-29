@@ -75,3 +75,20 @@ class ProductSerializer(serializers.ModelSerializer):
             if value.business_id != business_id:
                 raise serializers.ValidationError("Brand does not belong to the active business.")
         return value
+
+    def create(self, validated_data):
+        from decimal import Decimal
+        initial_stock = self.initial_data.get('stock_quantity', 0)
+        product = super().create(validated_data)
+        request = self.context.get('request')
+        business_id = request.auth.get('business_id') if (request and request.auth) else None
+        if business_id:
+            from users.models import BusinessProfile
+            business = BusinessProfile.objects.filter(id=business_id).first()
+            if business:
+                InventoryStock.objects.get_or_create(
+                    business=business,
+                    product=product,
+                    defaults={'stock_quantity': Decimal(str(initial_stock or 0))}
+                )
+        return product

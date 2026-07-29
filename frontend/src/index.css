@@ -1,46 +1,42 @@
 :root {
-  /* Brand/Accent Colors (Refined Stripe/Linear violet & indigo) */
-  --dp-accent: #6366f1;
-  --dp-accent-glow: rgba(99, 102, 241, 0.15);
-  --dp-primary: #3b82f6;
-  
-  /* Semantic desaturated states */
-  --dp-success: #10b981;
-  --dp-warning: #f59e0b;
-  --dp-danger: #ef4444;
-  
-  /* Background layers (Physical elevation depths) */
-  --dp-bg: #0a0a0c;
-  --dp-surface: rgba(22, 24, 33, 0.45);
-  --dp-surface-strong: #16171e;
-  --dp-surface-muted: #1f2029;
-  
-  /* High-end transparent borders */
-  --dp-border: rgba(255, 255, 255, 0.05);
-  --dp-border-glow: rgba(255, 255, 255, 0.1);
-  
-  /* Text layers */
-  --dp-text: #94a3b8;
-  --dp-text-strong: rgba(255, 255, 255, 0.92);
-  --dp-text-muted: rgba(255, 255, 255, 0.4);
-  
-  /* Radius Scale */
-  --dp-radius-sm: 6px;
-  --dp-radius: 14px;
-  --dp-radius-lg: 20px;
-  
+  /* Brand/Accent Colors (Deep Saffron #FF6B35 & Turmeric Gold #F59E0B) */
+  --dp-primary: #FF6B35;
+  --dp-primary-glow: rgba(255, 107, 53, 0.22);
+  --dp-accent: #F59E0B;
+  --dp-accent-glow: rgba(245, 158, 11, 0.2);
+
+  /* Status Colors */
+  --dp-status-paid: #10B981;
+  --dp-status-paid-bg: rgba(16, 185, 129, 0.15);
+  --dp-status-pending: #F59E0B;
+  --dp-status-pending-bg: rgba(245, 158, 11, 0.15);
+  --dp-status-overdue: #EF4444;
+  --dp-status-overdue-bg: rgba(239, 68, 68, 0.15);
+
+  /* Warm Desi Background Depth */
+  --dp-bg: #0B0F19;
+  --dp-surface: rgba(15, 23, 42, 0.85);
+  --dp-surface-strong: #0F172A;
+  --dp-surface-muted: #1E293B;
+
+  /* Transparent Glass Borders */
+  --dp-border: rgba(255, 255, 255, 0.08);
+  --dp-border-glow: rgba(255, 107, 53, 0.3);
+
   /* Typography fonts */
-  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  
-  /* Shimmer / Animation easing */
-  --dp-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --dp-duration-fast: 150ms;
-  --dp-duration-normal: 250ms;
+
+  /* Typography Scale */
+  --text-hero: 2rem;
+  --text-section: 1.375rem;
+  --text-body: 0.875rem;
+  --text-caption: 0.75rem;
+
 
   /* Backward Compatibility Mapping */
   --primary: var(--dp-accent);
-  --primary-strong: #4f46e5;
+  --primary-strong: #E55A2B;
   --success: var(--dp-success);
   --warning: var(--dp-warning);
   --danger: var(--dp-danger);
@@ -69,15 +65,89 @@ html {
   scroll-behavior: smooth;
 }
 
+/* ═══════════════════════════════════════════════════
+   VYAPARBUDDY — PROFESSIONAL BUSINESS BACKGROUND
+   Clean dark SaaS · Single warm accent · No distractions
+═══════════════════════════════════════════════════ */
+
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: linear-gradient(rgba(10, 10, 12, 0.45), rgba(10, 10, 12, 0.5)),
-              url('./assets/luxury_background.png') no-repeat center center fixed;
-  background-size: cover;
-  color: var(--text-strong);
+  /*
+   * Professional dark background:
+   * - Near-black charcoal base (#0D1117 — GitHub dark, industry standard)
+   * - One very subtle warm radial bloom top-right: brand Saffron at 8% — barely there, but premium
+   * - Micro dot-grid texture at 3% to add depth without distraction
+   */
+  background-color: #0D1117;
+  background-image:
+    radial-gradient(ellipse 65% 50% at 92% 0%, rgba(255, 107, 53, 0.08) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='1' cy='1' r='1' fill='%23ffffff' fill-opacity='0.028'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+  color: #F0F4F8;
+  position: relative;
+  overflow-x: hidden;
 }
+
+#root {
+  position: relative;
+  min-height: 100vh;
+}
+
+/* Orb stubs — hidden (keep class names so JSX doesn't break) */
+.vb-bg-layer,
+.vb-orb, .vb-orb-3, .vb-orb-4, .vb-orb-5 {
+  display: none !important;
+}
+
+/* ── Section Wrappers ── */
+.dp-dashboard-hero-bg {
+  position: relative;
+}
+.dp-data-clean-bg {
+  position: relative;
+  background: rgba(13, 17, 23, 0.95) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+}
+
+/* ── AI Chatboard card ── */
+.dp-ai-hero-card {
+  position: relative;
+  background: #161B22;
+  border: 1px solid rgba(255, 107, 53, 0.35);
+  border-top: 2px solid rgba(255, 107, 53, 0.6);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 107, 53, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.dp-ai-hero-card:hover {
+  border-top-color: rgba(245, 158, 11, 0.8);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(245, 158, 11, 0.12);
+}
+
+/* ── Entrance Animations (subtle, professional) ── */
+.dp-stagger-1 { animation: dpFadeUp 0.4s ease 0.05s both; }
+.dp-stagger-2 { animation: dpFadeUp 0.4s ease 0.10s both; }
+.dp-stagger-3 { animation: dpFadeUp 0.4s ease 0.15s both; }
+.dp-stagger-4 { animation: dpFadeUp 0.4s ease 0.20s both; }
+.dp-stagger-5 { animation: dpFadeUp 0.4s ease 0.25s both; }
+
+@keyframes dpFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-stagger-1, .dp-stagger-2, .dp-stagger-3,
+  .dp-stagger-4, .dp-stagger-5 {
+    animation: none !important;
+  }
+}
+
+
 
 body,
 button,
@@ -86,6 +156,7 @@ textarea,
 select {
   font: 16px/1.5 var(--font-body);
 }
+
 
 button,
 a {
@@ -115,10 +186,6 @@ h3 {
   font-family: var(--font-heading);
   font-weight: 700;
   letter-spacing: 0;
-}
-
-#root {
-  min-height: 100vh;
 }
 
 .button {
@@ -484,3 +551,273 @@ tbody td {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.12);
 }
+
+/* ==========================================================================
+   ENTERPRISE RESPONSIVE DESIGN ENGINE (Mobile, Tablet, Laptop, Ultra-Wide)
+   ========================================================================== */
+
+/* 📱 Mobile Devices & Small Touch Screens (max-width: 768px) */
+@media (max-width: 768px) {
+  body {
+    font-size: 14px;
+  }
+
+  /* Table horizontal scroll wrapper on mobile */
+  table {
+    display: block !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  /* Stack grid layouts on narrow screens */
+  .grid,
+  .ob-page__grid,
+  .dp-dashboard-layout,
+  .dp-workspace-grid,
+  .dp-grid-2,
+  .dp-grid-3,
+  .dp-grid-4,
+  .ob-info__row,
+  .ob-ready__summary {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  /* Modals, drawers, and form cards auto-fill width */
+  .modal,
+  .drawer-content,
+  .card,
+  .dp-card,
+  .dp-widget,
+  .ob-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 16px !important;
+  }
+
+  /* Input fields and touch targets: minimum 44px height for touch accessibility */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  select,
+  textarea,
+  button,
+  .btn,
+  .ob-btn {
+    min-height: 44px !important;
+  }
+
+  /* Sidebar navigation collapse */
+  .dp-sidebar {
+    width: 100% !important;
+    height: auto !important;
+    position: relative !important;
+  }
+}
+
+/* 📱 Tablet Devices (769px to 1024px) */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .dp-grid-3,
+  .dp-grid-4 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  table {
+    display: block !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .dp-workspace-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ── Desi Saffron Status Pills & Tabular Currency ─────────────────────────────── */
+.tabular-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.status-pill--paid {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.status-pill--pending,
+.status-pill--partial {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.status-pill--overdue,
+.status-pill--unpaid {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* 📱 Mobile Bottom Navigation Bar & FAB ──────────────────────────────────────── */
+.dp-mobile-bottom-nav {
+  display: none;
+}
+
+.dp-quick-fab {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .dp-mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 62px;
+    background: rgba(12, 13, 18, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    align-items: center;
+    justify-content: space-around;
+    z-index: 999;
+    padding: 0 4px;
+    box-shadow: 0 -10px 25px rgba(0, 0, 0, 0.5);
+  }
+
+  .dp-mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 6px 8px;
+    gap: 3px;
+    cursor: pointer;
+    transition: color 0.15s ease;
+    flex: 1;
+  }
+
+  .dp-mobile-nav-item--active {
+    color: var(--dp-accent);
+  }
+
+  .dp-mobile-nav-icon {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .dp-quick-fab {
+    display: flex;
+    position: fixed;
+    bottom: 74px;
+    right: 18px;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FF6B35, #F59E0B);
+    box-shadow: 0 8px 24px rgba(255, 107, 53, 0.45);
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    font-size: 26px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .dp-quick-fab:active {
+    transform: scale(0.92);
+  }
+
+  /* Add padding at body bottom so bottom nav doesn't cover content */
+  .dp-body {
+    padding-bottom: 74px !important;
+  }
+}
+
+/* 🔢 Phase 1 Utility Classes: Tabular Numerics, Status Pills & Skeleton Loaders */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.dp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.dp-status-pill--paid {
+  background: var(--dp-status-paid-bg);
+  color: var(--dp-status-paid);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.dp-status-pill--pending {
+  background: var(--dp-status-pending-bg);
+  color: var(--dp-status-pending);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.dp-status-pill--overdue {
+  background: var(--dp-status-overdue-bg);
+  color: var(--dp-status-overdue);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* Skeleton Loading Shimmer */
+.dp-skeleton {
+  background: linear-gradient(90deg, #1E293B 25%, #334155 50%, #1E293B 75%);
+  background-size: 200% 100%;
+  animation: dpShimmer 1.5s infinite;
+  border-radius: 6px;
+}
+
+@keyframes dpShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ♿ Accessibility: Motion System Gating for Prefers-Reduced-Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+

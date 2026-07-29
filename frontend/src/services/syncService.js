@@ -1,12 +1,24 @@
 import { api } from '../api/authService';
 
+// Reusable helper to safely unwrap DRF cursor pagination responses ({ results: [...] }) or raw arrays
+export function unwrapPaginatedResponse(resData) {
+  if (!resData) return [];
+  if (Array.isArray(resData)) return resData;
+  if (resData.results && Array.isArray(resData.results)) return resData.results;
+  if (resData.data && Array.isArray(resData.data)) return resData.data;
+  if (resData.data?.results && Array.isArray(resData.data.results)) return resData.data.results;
+  return [];
+}
+
 export const syncService = {
   async syncFromBackend() {
     try {
       // 1. Fetch Products
-      const { data: products } = await api.get('/products/');
+      const { data: rawProducts } = await api.get('/products/');
+      const products = unwrapPaginatedResponse(rawProducts);
       const localProducts = products.map(p => ({
         id: p.id,
+        uuid: p.uuid || p.id,
         product_name: p.product_name,
         sku: p.sku,
         barcode: p.barcode || '',
@@ -20,7 +32,8 @@ export const syncService = {
       localStorage.setItem('vyaparbuddy_manual_products', JSON.stringify(localProducts));
 
       // 2. Fetch Customers
-      const { data: customers } = await api.get('/customers/');
+      const { data: rawCustomers } = await api.get('/customers/');
+      const customers = unwrapPaginatedResponse(rawCustomers);
       const localCustomers = customers.map(c => ({
         id: c.id,
         customer_name: c.customer_name,
@@ -34,7 +47,8 @@ export const syncService = {
       localStorage.setItem('vyaparbuddy_manual_customers', JSON.stringify(localCustomers));
 
       // 3. Fetch Suppliers
-      const { data: suppliers } = await api.get('/suppliers/');
+      const { data: rawSuppliers } = await api.get('/suppliers/');
+      const suppliers = unwrapPaginatedResponse(rawSuppliers);
       const localSuppliers = suppliers.map(s => ({
         id: s.id,
         supplier_name: s.supplier_name,
@@ -47,10 +61,15 @@ export const syncService = {
       localStorage.setItem('vyaparbuddy_manual_suppliers', JSON.stringify(localSuppliers));
 
       // 4. Fetch Transactions (Invoices, Bills, Expenses, Payments) to populate Today Entries
-      const { data: invoices } = await api.get('/transactions/invoices/');
-      const { data: bills } = await api.get('/transactions/bills/');
-      const { data: expenses } = await api.get('/transactions/expenses/');
-      const { data: payments } = await api.get('/transactions/payments/');
+      const { data: rawInvoices } = await api.get('/transactions/invoices/');
+      const { data: rawBills } = await api.get('/transactions/bills/');
+      const { data: rawExpenses } = await api.get('/transactions/expenses/');
+      const { data: rawPayments } = await api.get('/transactions/payments/');
+
+      const invoices = unwrapPaginatedResponse(rawInvoices);
+      const bills = unwrapPaginatedResponse(rawBills);
+      const expenses = unwrapPaginatedResponse(rawExpenses);
+      const payments = unwrapPaginatedResponse(rawPayments);
 
       const entries = [];
       invoices.forEach(inv => {

@@ -17,6 +17,20 @@
     "optional": "optional",
     "coming_soon": "Coming Soon"
   },
+  "partner": {
+    "title": "VyaparBuddy AI Business Advisor",
+    "ai_badge": "AI ADVISOR",
+    "default_greeting": "Namaste! I am your VyaparBuddy AI Advisor. Ask me anything in English, Hindi, or Gujarati about your sales, stock, expenses, or profit!",
+    "status_ready": "🟢 Ready for queries in EN • HI • GU",
+    "status_thinking": "⚡ Analyzing live PostgreSQL database...",
+    "chips": {
+      "profit": "💰 Net Profit Today",
+      "stock": "📦 Low Stock Alert",
+      "dues": "⏳ Overdue Dues",
+      "advice": "📈 Growth Action Plan"
+    }
+  },
+
   "auth": {
     "login": {
       "title": "Welcome Back",
@@ -283,7 +297,41 @@
     "file_btn": "File",
     "not_added": "Not added yet — tap to get started",
     "records_added": "{{count}} records added",
-    "record_added": "{{count}} record added"
+    "record_added": "{{count}} record added",
+    "fields": {
+      "product_name": "Item / Product Name",
+      "sku": "Product Code / SKU",
+      "barcode": "Barcode",
+      "category": "Category",
+      "brand": "Brand",
+      "unit": "Unit",
+      "cost_price": "Cost Price (₹)",
+      "selling_price": "Selling Price (₹)",
+      "stock_quantity": "Stock Quantity",
+      "min_stock": "Min Stock Alert",
+      "supplier": "Supplier Source",
+      "location": "Shelf Location",
+      "date": "Date",
+      "invoice_number": "Bill / Invoice Number",
+      "customer_name": "Customer Name",
+      "item_sold": "Item / Product Name",
+      "qty": "Quantity",
+      "discount": "Discount (₹)",
+      "tax_rate": "Tax %",
+      "payment_mode": "Paid By",
+      "total_amount": "Total Amount (₹)",
+      "expense_category": "What For (Category)",
+      "description": "Short Note / Description",
+      "amount": "Amount (₹)",
+      "phone": "Phone Number",
+      "email": "Email Address",
+      "address": "Address",
+      "gstin": "GST Number (Optional)",
+      "credit_limit": "Max Credit Limit (₹)",
+      "opening_balance": "Opening Balance (₹)",
+      "supplier_name": "Supplier Name",
+      "bought_from": "Bought From"
+    }
   },
   "landing": {
     "nav": {
@@ -347,5 +395,17 @@
       "terms": "Terms of Service",
       "privacy": "Privacy Policy"
     }
+  },
+  "gst": {
+    "title": "GST Compliance Deadlines",
+    "gstr1": "GSTR-1 (Outward Sales)",
+    "gstr3b": "GSTR-3B (Monthly Summary)",
+    "prepare": "Prepare GST Report"
+  },
+  "health": {
+    "profit_margin": "Profit Margin",
+    "receivables_control": "Receivables Control",
+    "inventory_health": "Inventory Stock Health"
   }
 }
+

@@ -36,7 +36,15 @@ def custom_exception_handler(exc, context):
         # Standard DRF exception mapping
         detail_msg = response.data
         if isinstance(detail_msg, dict):
-            detail_msg = detail_msg.get('detail') or str(detail_msg)
+            if 'detail' in detail_msg:
+                detail_msg = detail_msg['detail']
+            else:
+                first_key = list(detail_msg.keys())[0]
+                first_val = detail_msg[first_key]
+                if isinstance(first_val, list) and len(first_val) > 0:
+                    detail_msg = str(first_val[0])
+                else:
+                    detail_msg = str(first_val)
         return Response({
             "success": False,
             "code": getattr(exc, 'default_code', 'error').upper(),

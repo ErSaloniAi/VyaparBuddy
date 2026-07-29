@@ -114,11 +114,12 @@ class SalesService:
         # Create PaymentLog if payment received at time of sale
         if invoice.payment_status in ('paid', 'partial'):
             from transactions.models import PaymentLog
+            paid_amount = Decimal(str(invoice.total_amount or 0)) - Decimal(str(invoice.discount or 0))
             PaymentLog.objects.create(
                 business=business,
                 party_name=customer.customer_name if customer else "Cash Customer",
                 type="payment_in",
-                amount=invoice.total_amount - invoice.discount,
+                amount=paid_amount,
                 payment_mode=invoice.payment_mode
             )
 

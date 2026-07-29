@@ -180,3 +180,23 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Celery & Redis Configuration ---------------------------------------------
+CELERY_BROKER_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+CELERY_RESULT_BACKEND = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+
+try:
+    from celery.schedules import crontab
+    CELERY_BEAT_SCHEDULE = {
+        "evaluate_daily_business_actions": {
+            "task": "reports.tasks.evaluate_and_schedule_daily_business_actions",
+            "schedule": crontab(minute="*/15"),  # Evaluates every 15 minutes
+        },
+    }
+except ImportError:
+    CELERY_BEAT_SCHEDULE = {}
+

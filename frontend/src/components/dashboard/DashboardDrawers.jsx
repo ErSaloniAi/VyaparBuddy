@@ -95,6 +95,18 @@ const supplierSchema = z.object({
 });
 
 export default function DashboardDrawers({ activeDrawer, onClose, onSuccess }) {
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && activeDrawer) {
+        onClose();
+      }
+    };
+    if (activeDrawer) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeDrawer, onClose]);
+
   if (!activeDrawer) return null;
   return (
     <DashboardDrawersInner
@@ -198,6 +210,8 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
     defaultValues = { supplier_name: '', phone: '', email: '', address: '', city: '', state: 'Gujarat', gstin: '', opening_balance: 0 };
   }
 
+  const fallbackSchema = z.object({});
+
   const {
     register,
     control,
@@ -207,8 +221,8 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
     reset,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues,
+    resolver: zodResolver(schema || fallbackSchema),
+    defaultValues: defaultValues || {},
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -294,16 +308,19 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
   const details = getDrawerDetails();
 
   return (
-    <div className="db-drawer-overlay" onClick={onClose}>
+    <div className="db-drawer-overlay" onClick={onClose} role="presentation">
       <div
         className={`db-drawer animate-slide-in-right ${details.wide ? 'db-drawer--wide' : ''}`}
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawer-title"
       >
         {/* Drawer Header */}
         <div className="db-drawer-header">
           <div className="db-drawer-title-wrap">
             <span className="db-drawer-icon">{details.icon}</span>
-            <h3>{details.title}</h3>
+            <h3 id="drawer-title">{details.title}</h3>
           </div>
           <button className="db-drawer-close" onClick={onClose} aria-label="Close drawer">✕</button>
         </div>

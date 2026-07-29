@@ -1,74 +1,19 @@
-/* ─── Premium Gemini AI Cockpit Style ─── */
+/* ────────────────────────────────────────────────────────────
+   VyaparBuddy — Today View: Professional Business Dashboard
+──────────────────────────────────────────────────────────── */
 
 .dp-today-view {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 16px 24px;
+  gap: 24px;
+  width: 100%;
+  padding: 24px 32px 48px;
+  box-sizing: border-box;
   position: relative;
 }
 
-/* ─── Luxury Animated Ambient Glowing Orbs Background ─── */
-.dp-ambient-glow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.dp-glow-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(140px);
-  opacity: 0.08;
-  mix-blend-mode: screen;
-  animation: float-orbs 25s infinite ease-in-out;
-}
-
-.orb-1 {
-  width: 450px;
-  height: 450px;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.7) 0%, rgba(139, 92, 246, 0) 70%);
-  top: -100px;
-  left: 10%;
-}
-
-.orb-2 {
-  width: 550px;
-  height: 550px;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.6) 0%, rgba(37, 99, 235, 0) 70%);
-  bottom: 100px;
-  right: -100px;
-  animation-delay: -5s;
-  animation-duration: 30s;
-}
-
-.orb-3 {
-  width: 350px;
-  height: 350px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.3) 0%, rgba(16, 185, 129, 0) 70%);
-  top: 35%;
-  left: 40%;
-  animation-delay: -10s;
-}
-
-@keyframes float-orbs {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(40px, -60px) scale(1.1);
-  }
-  66% {
-    transform: translate(-30px, 30px) scale(0.95);
-  }
-}
+/* Orb class stubs — no-op, just prevent layout shift */
+.dp-ambient-glow, .dp-glow-orb, .orb-1, .orb-2, .orb-3 { display: none; }
 
 /* ─── 1. Top Snapshot Strip ─── */
 .dp-top-snapshot-strip {
@@ -102,41 +47,48 @@
 }
 
 .compact-kpi {
-  background: rgba(22, 24, 33, 0.45) !important;
-  border: 1px solid var(--dp-border) !important;
-  backdrop-filter: blur(20px);
-  padding: 12px 18px !important;
-  border-radius: 12px !important;
+  background: #161B22 !important;           /* solid, not glass */
+  border: 1px solid #21262D !important;      /* GitHub-style quiet border */
+  border-top: 2px solid transparent !important;
+  padding: 14px 18px !important;
+  border-radius: 10px !important;
   display: flex !important;
   flex-direction: column !important;
-  justify-content: center;
-  gap: 6px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  justify-content: space-between;
+  gap: 8px !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+  position: relative;
 }
+
+/* Accent colour bars per KPI type (top border) */
+.dp-kpi--revenue   { border-top-color: #3FB950 !important; }
+.dp-kpi--profit    { border-top-color: #58A6FF !important; }
+.dp-kpi--expenses  { border-top-color: #F85149 !important; }
+.dp-kpi--cash      { border-top-color: #F0883E !important; }
+.dp-kpi--payments  { border-top-color: #BC8CFF !important; }
+.dp-kpi--inventory { border-top-color: #26B6E8 !important; }
 
 .compact-kpi:hover {
-  transform: translateY(-2px) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-}
-
-.compact-kpi::before {
-  height: 2px !important;
+  border-color: #30363D !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
 }
 
 .compact-kpi .dp-kpi-title {
-  font-size: 9px !important;
-  font-weight: 700;
+  font-size: 10px !important;
+  font-weight: 600;
   text-transform: uppercase;
-  color: var(--dp-muted);
-  letter-spacing: 0.5px;
+  color: #8B949E !important;               /* GitHub muted grey */
+  letter-spacing: 0.6px;
 }
 
 .compact-kpi .dp-kpi-val {
-  font-size: 16px !important;
-  font-weight: 800;
+  font-size: 18px !important;
+  font-weight: 700;
   margin: 0;
-  color: white;
+  color: #E6EDF3 !important;               /* crisp off-white */
+  letter-spacing: -0.3px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ─── 2. Split Workspace Layout ─── */
@@ -167,28 +119,27 @@
   flex-direction: column;
 }
 
-/* ─── Hero Section ─── */
+/* ─── Hero Section: Professional header ─── */
 .dp-workspace-hero {
   text-align: left;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #21262D;
 }
 
 .dp-workspace-greeting {
-  font-family: 'Outfit', sans-serif;
-  font-size: 34px;
-  font-weight: 800;
-  color: white;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: #E6EDF3;
   margin: 0;
-  letter-spacing: -0.5px;
-  background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.3px;
 }
 
 .dp-workspace-subtitle {
-  font-size: 14px;
-  color: var(--dp-muted);
-  font-weight: 500;
-  margin-top: 4px;
+  font-size: 13px;
+  color: #8B949E;
+  font-weight: 400;
+  margin-top: 3px;
 }
 
 /* ─── Gemini AI Chat Box ─── */

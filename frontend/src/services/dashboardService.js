@@ -64,25 +64,31 @@ async function saveEntry(type, amount, description) {
 
     // ── Asynchronously save to PostgreSQL via Django REST API ──
     try {
-      const localProds = JSON.parse(localStorage.getItem('vyaparbuddy_manual_products') || '[]');
-      const defaultProductId = localProds.length > 0 ? localProds[0].id : null;
+      let productUuid = null;
+      try {
+        const prodRes = await api.get('/products/');
+        const prods = prodRes.data.results || prodRes.data;
+        if (Array.isArray(prods) && prods.length > 0 && prods[0].uuid) {
+          productUuid = prods[0].uuid;
+        }
+      } catch (e) {
+        // Fallback if products endpoint unavailable
+      }
 
       if (type === 'sale') {
         const payload = {
-          invoice_number: 'INV-' + Date.now().toString().slice(-6),
           total_amount: parseFloat(amount) || 0,
           payment_status: 'paid',
           payment_mode: 'cash',
-          items: defaultProductId ? [{ product: defaultProductId, qty: 1, selling_price: parseFloat(amount) || 0 }] : []
+          items: productUuid ? [{ product: productUuid, qty: 1, selling_price: parseFloat(amount) || 0 }] : []
         };
         await api.post('/transactions/invoices/', payload);
       } else if (type === 'purchase') {
         const payload = {
-          bill_number: 'BILL-' + Date.now().toString().slice(-6),
           total_amount: parseFloat(amount) || 0,
           payment_status: 'paid',
           payment_mode: 'bank',
-          items: defaultProductId ? [{ product: defaultProductId, qty: 1, cost_price: parseFloat(amount) || 0 }] : []
+          items: productUuid ? [{ product: productUuid, qty: 1, cost_price: parseFloat(amount) || 0 }] : []
         };
         await api.post('/transactions/bills/', payload);
       } else if (type === 'expense') {

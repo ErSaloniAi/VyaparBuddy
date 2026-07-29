@@ -1,0 +1,192 @@
+[
+  {
+    "category": "English",
+    "request_url": "POST /api/ai/chat/",
+    "request_headers": {
+      "X-Business-Id": "16",
+      "Content-Type": "application/json"
+    },
+    "request_body": {
+      "message": "What is my total sales?",
+      "business_id": "16",
+      "context": {
+        "language": "gu",
+        "screen": "today"
+      }
+    },
+    "response_status": 200,
+    "response_json": {
+      "success": true,
+      "response": "Tamara business (Metro Electronics) nu kul vechan ₹40,000.00 chhe.",
+      "reply": "Tamara business (Metro Electronics) nu kul vechan ₹40,000.00 chhe.",
+      "intent": "GET_TOTAL_SALES",
+      "metadata": {
+        "request_id": "req_b3ebeeab",
+        "language": "gu",
+        "input_script": "gu_roman",
+        "normalized_meaning": "Request for total sales",
+        "confidence": 0.95,
+        "entities": {
+          "time_range": "ALL_TIME"
+        },
+        "needs_clarification": false,
+        "backend_function": "get_total_sales",
+        "sources": [
+          "Authentic DB Query - Tenant Scoped"
+        ]
+      }
+    }
+  },
+  {
+    "category": "Gujarati Script",
+    "request_url": "POST /api/ai/chat/",
+    "request_headers": {
+      "X-Business-Id": "16",
+      "Content-Type": "application/json"
+    },
+    "request_body": {
+      "message": "આજનો ચોખ્ખો નફો કેટલો છે?",
+      "business_id": "16",
+      "context": {
+        "language": "gu",
+        "screen": "today"
+      }
+    },
+    "response_status": 200,
+    "response_json": {
+      "success": true,
+      "response": "તમારા બિઝનેસ (Metro Electronics) નો આજનો ચોખ્ખો નફો ₹33,000.00 છે. ✅",
+      "reply": "તમારા બિઝનેસ (Metro Electronics) નો આજનો ચોખ્ખો નફો ₹33,000.00 છે. ✅",
+      "intent": "GET_TODAY_PROFIT",
+      "metadata": {
+        "request_id": "req_488c5c96",
+        "language": "gu",
+        "input_script": "gu_script",
+        "normalized_meaning": "Request for today profit",
+        "confidence": 0.95,
+        "entities": {
+          "time_range": "TODAY"
+        },
+        "needs_clarification": false,
+        "backend_function": "get_today_profit",
+        "sources": [
+          "Authentic DB Query - Tenant Scoped"
+        ]
+      }
+    }
+  },
+  {
+    "category": "Romanized Gujarati",
+    "request_url": "POST /api/ai/chat/",
+    "request_headers": {
+      "X-Business-Id": "16",
+      "Content-Type": "application/json"
+    },
+    "request_body": {
+      "message": "mane kul nafo kaho",
+      "business_id": "16",
+      "context": {
+        "language": "gu",
+        "screen": "today"
+      }
+    },
+    "response_status": 200,
+    "response_json": {
+      "success": true,
+      "response": "Tamara business (Metro Electronics) no kul net profit ₹33,000.00 chhe. ✅",
+      "reply": "Tamara business (Metro Electronics) no kul net profit ₹33,000.00 chhe. ✅",
+      "intent": "GET_TOTAL_PROFIT",
+      "metadata": {
+        "request_id": "req_8e4b51fd",
+        "language": "gu",
+        "input_script": "gu_roman",
+        "normalized_meaning": "Request for total profit",
+        "confidence": 0.95,
+        "entities": {
+          "time_range": "ALL_TIME"
+        },
+        "needs_clarification": false,
+        "backend_function": "get_total_profit",
+        "sources": [
+          "Authentic DB Query - Tenant Scoped"
+        ]
+      }
+    }
+  },
+  {
+    "category": "Hindi Script",
+    "request_url": "POST /api/ai/chat/",
+    "request_headers": {
+      "X-Business-Id": "16",
+      "Content-Type": "application/json"
+    },
+    "request_body": {
+      "message": "आज की कुल बिक्री कितनी हुई?",
+      "business_id": "16",
+      "context": {
+        "language": "gu",
+        "screen": "today"
+      }
+    },
+    "response_status": 200,
+    "response_json": {
+      "success": true,
+      "response": "आपके बिज़नेस (Metro Electronics) की आज की बिक्री ₹40,000.00 है।",
+      "reply": "आपके बिज़नेस (Metro Electronics) की आज की बिक्री ₹40,000.00 है।",
+      "intent": "GET_TODAY_SALES",
+      "metadata": {
+        "request_id": "req_9f0eb944",
+        "language": "hi",
+        "input_script": "hi_script",
+        "normalized_meaning": "Request for today sales",
+        "confidence": 0.95,
+        "entities": {
+          "time_range": "TODAY"
+        },
+        "needs_clarification": false,
+        "backend_function": "get_today_sales",
+        "sources": [
+          "Authentic DB Query - Tenant Scoped"
+        ]
+      }
+    }
+  },
+  {
+    "category": "Mixed Language",
+    "request_url": "POST /api/ai/chat/",
+    "request_headers": {
+      "X-Business-Id": "16",
+      "Content-Type": "application/json"
+    },
+    "request_body": {
+      "message": "Total customer udhari details please",
+      "business_id": "16",
+      "context": {
+        "language": "gu",
+        "screen": "today"
+      }
+    },
+    "response_status": 200,
+    "response_json": {
+      "success": true,
+      "response": "Tamara 2 grahak pase kul ₹12,700.00 udhari baki chhe.",
+      "reply": "Tamara 2 grahak pase kul ₹12,700.00 udhari baki chhe.",
+      "intent": "GET_PENDING_CUSTOMER_PAYMENTS",
+      "metadata": {
+        "request_id": "req_0505a618",
+        "language": "gu",
+        "input_script": "gu_roman",
+        "normalized_meaning": "Request for pending customer dues",
+        "confidence": 0.95,
+        "entities": {
+          "time_range": "ALL_TIME"
+        },
+        "needs_clarification": false,
+        "backend_function": "get_pending_customer_payments",
+        "sources": [
+          "Authentic DB Query - Tenant Scoped"
+        ]
+      }
+    }
+  }
+]

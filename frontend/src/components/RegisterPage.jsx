@@ -27,6 +27,7 @@ function RegisterPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (loading) return;
     setError('');
 
     if (form.password !== form.confirm_password) {

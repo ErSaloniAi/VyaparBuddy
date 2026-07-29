@@ -1,0 +1,94 @@
+TIME-RANGE EXTRACTION TEST RESULTS: Passed 15/15
+
+[
+  {
+    "phrasing": "What is my profit today?",
+    "expected_time_range": "TODAY",
+    "extracted_time_range": "TODAY",
+    "pass": true
+  },
+  {
+    "phrasing": "Show today's sales",
+    "expected_time_range": "TODAY",
+    "extracted_time_range": "TODAY",
+    "pass": true
+  },
+  {
+    "phrasing": "aajno nafo ketlo chhe",
+    "expected_time_range": "TODAY",
+    "extracted_time_range": "TODAY",
+    "pass": true
+  },
+  {
+    "phrasing": "aajnu vechan ketlu thayu",
+    "expected_time_range": "TODAY",
+    "extracted_time_range": "TODAY",
+    "pass": true
+  },
+  {
+    "phrasing": "aajna kharcha batao",
+    "expected_time_range": "TODAY",
+    "extracted_time_range": "TODAY",
+    "pass": true
+  },
+  {
+    "phrasing": "આજનું કુલ વેચાણ કેટલું થયું?",
+    "expected_time_range": "TODAY",
+    "extracted_time_range": "TODAY",
+    "pass": true
+  },
+  {
+    "phrasing": "આજનો કુલ ખર્ચ કેટલો છે?",
+    "expected_time_range": "TODAY",
+    "extracted_time_range": "TODAY",
+    "pass": true
+  },
+  {
+    "phrasing": "आज का कुल खर्च कितना है?",
+    "expected_time_range": "TODAY",
+    "extracted_time_range": "TODAY",
+    "pass": true
+  },
+  {
+    "phrasing": "आज की कुल बिक्री कितनी हुई?",
+    "expected_time_range": "TODAY",
+    "extracted_time_range": "TODAY",
+    "pass": true
+  },
+  {
+    "phrasing": "Show expenses for this month",
+    "expected_time_range": "THIS_MONTH",
+    "extracted_time_range": "THIS_MONTH",
+    "pass": true
+  },
+  {
+    "phrasing": "aa mahine ketlu vechan thayu",
+    "expected_time_range": "THIS_MONTH",
+    "extracted_time_range": "THIS_MONTH",
+    "pass": true
+  },
+  {
+    "phrasing": "is mahine ka profit batao",
+    "expected_time_range": "THIS_MONTH",
+    "extracted_time_range": "THIS_MONTH",
+    "pass": true
+  },
+  {
+    "phrasing": "આ મહિને કેટલો ખર્ચ થયો?",
+    "expected_time_range": "THIS_MONTH",
+    "extracted_time_range": "THIS_MONTH",
+    "pass": true
+  },
+  {
+    "phrasing": "Show total sales all time",
+    "expected_time_range": "ALL_TIME",
+    "extracted_time_range": "ALL_TIME",
+    "pass": true
+  },
+  {
+    "phrasing": "kul vechan ketlu chhe",
+    "expected_time_range": "ALL_TIME",
+    "extracted_time_range": "ALL_TIME",
+    "pass": true
+  }
+]

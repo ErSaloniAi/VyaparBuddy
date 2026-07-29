@@ -16,18 +16,18 @@ export default function ImportHub({ onImportSuccess }) {
       desc: t('importhub.items.products_desc', 'Add the items you sell — name, price, and how much stock you have.'),
       tier: 1,
       fields: [
-        { key: 'product_name', label: t('onboarding.business_info.name_label', 'Product Name'), required: true, type: 'text' },
-        { key: 'sku', label: t('common.sku_code', 'Product Code'), required: true, type: 'text' },
-        { key: 'barcode', label: t('common.barcode', 'Barcode'), required: false, type: 'text' },
-        { key: 'category', label: t('settings.profile.category', 'Category'), required: false, type: 'text', defaultValue: 'General' },
-        { key: 'brand', label: t('common.brand', 'Brand'), required: false, type: 'text' },
-        { key: 'unit', label: t('common.unit', 'Unit'), required: false, type: 'text', defaultValue: 'pcs' },
-        { key: 'cost_price', label: t('common.cost_price', 'What you pay (₹)'), required: true, type: 'number' },
-        { key: 'selling_price', label: t('common.selling_price', 'What you charge (₹)'), required: true, type: 'number' },
-        { key: 'stock_quantity', label: t('common.stock', 'How many in stock'), required: false, type: 'number', defaultValue: 0 },
-        { key: 'min_stock', label: t('common.min_stock', 'Alert me when below'), required: false, type: 'number', defaultValue: 5 },
-        { key: 'supplier', label: t('common.supplier_from', 'Where you buy from'), required: false, type: 'text' },
-        { key: 'location', label: t('common.location', 'Shelf / location'), required: false, type: 'text' },
+        { key: 'product_name', label: t('importhub.fields.product_name', 'Item / Product Name'), required: true, type: 'text' },
+        { key: 'sku', label: t('importhub.fields.sku', 'Product Code / SKU'), required: true, type: 'text' },
+        { key: 'barcode', label: t('importhub.fields.barcode', 'Barcode'), required: false, type: 'text' },
+        { key: 'category', label: t('importhub.fields.category', 'Category'), required: false, type: 'text', defaultValue: 'General' },
+        { key: 'brand', label: t('importhub.fields.brand', 'Brand'), required: false, type: 'text' },
+        { key: 'unit', label: t('importhub.fields.unit', 'Unit'), required: false, type: 'text', defaultValue: 'pcs' },
+        { key: 'cost_price', label: t('importhub.fields.cost_price', 'Cost Price (₹)'), required: true, type: 'number' },
+        { key: 'selling_price', label: t('importhub.fields.selling_price', 'Selling Price (₹)'), required: true, type: 'number' },
+        { key: 'stock_quantity', label: t('importhub.fields.stock_quantity', 'Stock Quantity'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'min_stock', label: t('importhub.fields.min_stock', 'Min Stock Alert'), required: false, type: 'number', defaultValue: 5 },
+        { key: 'supplier', label: t('importhub.fields.supplier', 'Supplier Source'), required: false, type: 'text' },
+        { key: 'location', label: t('importhub.fields.location', 'Shelf Location'), required: false, type: 'text' },
       ]
     },
     sales: {
@@ -36,16 +36,16 @@ export default function ImportHub({ onImportSuccess }) {
       desc: t('importhub.items.sales_desc', "Record today's sales — what was sold, to whom, and how they paid."),
       tier: 1,
       fields: [
-        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
-        { key: 'invoice_number', label: t('common.bill_number', 'Bill number'), required: true, type: 'text' },
-        { key: 'customer_name', label: t('common.customer_name', 'Customer name'), required: true, type: 'text', defaultValue: 'Cash Sale' },
-        { key: 'product_name', label: t('onboarding.business_info.name_label', 'What was sold'), required: true, type: 'text' },
-        { key: 'qty', label: t('common.qty', 'How many'), required: true, type: 'number' },
-        { key: 'selling_price', label: t('common.selling_price', 'Price each (₹)'), required: true, type: 'number' },
-        { key: 'discount', label: t('common.discount', 'Discount (₹)'), required: false, type: 'number', defaultValue: 0 },
-        { key: 'tax_rate', label: t('common.tax_rate', 'Tax %'), required: false, type: 'number', defaultValue: 18 },
-        { key: 'payment_mode', label: t('settings.financials.default_mode', 'Paid by'), required: true, type: 'select', options: ['cash', 'upi', 'bank'] },
-        { key: 'total_amount', label: t('common.amount', 'Total amount (₹)'), required: true, type: 'number' },
+        { key: 'date', label: t('importhub.fields.date', 'Date'), required: true, type: 'date' },
+        { key: 'invoice_number', label: t('importhub.fields.invoice_number', 'Bill / Invoice Number'), required: true, type: 'text' },
+        { key: 'customer_name', label: t('importhub.fields.customer_name', 'Customer Name'), required: true, type: 'text', defaultValue: 'Cash Sale' },
+        { key: 'product_name', label: t('importhub.fields.item_sold', 'Item / Product Name'), required: true, type: 'text' },
+        { key: 'qty', label: t('importhub.fields.qty', 'Quantity'), required: true, type: 'number', defaultValue: 1 },
+        { key: 'selling_price', label: t('importhub.fields.selling_price', 'Selling Price (₹)'), required: true, type: 'number' },
+        { key: 'discount', label: t('importhub.fields.discount', 'Discount (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'tax_rate', label: t('importhub.fields.tax_rate', 'Tax %'), required: false, type: 'number', defaultValue: 18 },
+        { key: 'payment_mode', label: t('importhub.fields.payment_mode', 'Paid By'), required: true, type: 'select', options: ['cash', 'upi', 'bank'] },
+        { key: 'total_amount', label: t('importhub.fields.total_amount', 'Total Amount (₹)'), required: true, type: 'number' },
       ]
     },
     expenses: {
@@ -54,11 +54,11 @@ export default function ImportHub({ onImportSuccess }) {
       desc: t('importhub.items.expenses_desc', 'Add your expenses — rent, wages, electricity, transport, anything you paid.'),
       tier: 1,
       fields: [
-        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
-        { key: 'category', label: t('settings.profile.category', 'What for'), required: true, type: 'select', options: ['Rent', 'Salary', 'Electricity', 'Internet', 'Transport', 'Marketing', 'Packaging', 'Other'] },
-        { key: 'description', label: t('common.desc', 'Short note'), required: true, type: 'text' },
-        { key: 'amount', label: t('common.amount', 'Amount (₹)'), required: true, type: 'number' },
-        { key: 'payment_mode', label: t('settings.financials.default_mode', 'Paid by'), required: true, type: 'select', options: ['cash', 'upi', 'bank'] },
+        { key: 'date', label: t('importhub.fields.date', 'Date'), required: true, type: 'date' },
+        { key: 'category', label: t('importhub.fields.expense_category', 'What For (Category)'), required: true, type: 'select', options: ['Rent', 'Salary', 'Electricity', 'Internet', 'Transport', 'Marketing', 'Packaging', 'Other'] },
+        { key: 'description', label: t('importhub.fields.description', 'Short Note / Description'), required: true, type: 'text' },
+        { key: 'amount', label: t('importhub.fields.amount', 'Amount (₹)'), required: true, type: 'number' },
+        { key: 'payment_mode', label: t('importhub.fields.payment_mode', 'Paid By'), required: true, type: 'select', options: ['cash', 'upi', 'bank'] },
       ]
     },
     customers: {
@@ -67,13 +67,13 @@ export default function ImportHub({ onImportSuccess }) {
       desc: t('manual.modules.customers.desc', 'Add your customers and track how much they owe you.'),
       tier: 2,
       fields: [
-        { key: 'customer_name', label: t('common.customer_name', 'Customer name'), required: true, type: 'text' },
-        { key: 'phone', label: t('onboarding.business_info.phone_label', 'Phone number'), required: true, type: 'text' },
-        { key: 'email', label: t('settings.profile.email', 'Email'), required: false, type: 'text' },
-        { key: 'address', label: t('settings.profile.address', 'Address'), required: false, type: 'text' },
-        { key: 'gstin', label: t('settings.profile.gstin', 'GST number (optional)'), required: false, type: 'text' },
-        { key: 'credit_limit', label: t('common.credit_limit', "Max credit you'll give (₹)"), required: false, type: 'number' },
-        { key: 'opening_balance', label: t('common.opening_balance', 'How much they owe now (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'customer_name', label: t('importhub.fields.customer_name', 'Customer Name'), required: true, type: 'text' },
+        { key: 'phone', label: t('importhub.fields.phone', 'Phone Number'), required: true, type: 'text' },
+        { key: 'email', label: t('importhub.fields.email', 'Email Address'), required: false, type: 'text' },
+        { key: 'address', label: t('importhub.fields.address', 'Address'), required: false, type: 'text' },
+        { key: 'gstin', label: t('importhub.fields.gstin', 'GST Number (Optional)'), required: false, type: 'text' },
+        { key: 'credit_limit', label: t('importhub.fields.credit_limit', 'Max Credit Limit (₹)'), required: false, type: 'number' },
+        { key: 'opening_balance', label: t('importhub.fields.opening_balance', 'Opening Balance (₹)'), required: false, type: 'number', defaultValue: 0 },
       ]
     },
     suppliers: {
@@ -82,12 +82,12 @@ export default function ImportHub({ onImportSuccess }) {
       desc: t('manual.modules.suppliers.desc', 'Add suppliers you buy from and track what you owe them.'),
       tier: 2,
       fields: [
-        { key: 'supplier_name', label: t('common.supplier_name', 'Supplier name'), required: true, type: 'text' },
-        { key: 'phone', label: t('onboarding.business_info.phone_label', 'Phone number'), required: true, type: 'text' },
-        { key: 'gstin', label: t('settings.profile.gstin', 'GST number (optional)'), required: false, type: 'text' },
-        { key: 'email', label: t('settings.profile.email', 'Email'), required: false, type: 'text' },
-        { key: 'address', label: t('settings.profile.address', 'Address'), required: false, type: 'text' },
-        { key: 'opening_balance', label: t('common.opening_balance', 'How much you owe them (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'supplier_name', label: t('importhub.fields.supplier_name', 'Supplier Name'), required: true, type: 'text' },
+        { key: 'phone', label: t('importhub.fields.phone', 'Phone Number'), required: true, type: 'text' },
+        { key: 'gstin', label: t('importhub.fields.gstin', 'GST Number (Optional)'), required: false, type: 'text' },
+        { key: 'email', label: t('importhub.fields.email', 'Email Address'), required: false, type: 'text' },
+        { key: 'address', label: t('importhub.fields.address', 'Address'), required: false, type: 'text' },
+        { key: 'opening_balance', label: t('importhub.fields.opening_balance', 'Opening Balance (₹)'), required: false, type: 'number', defaultValue: 0 },
       ]
     },
     purchases: {
@@ -96,14 +96,13 @@ export default function ImportHub({ onImportSuccess }) {
       desc: t('manual.modules.suppliers.desc', 'Record the goods you purchased from suppliers.'),
       tier: 2,
       fields: [
-        { key: 'supplier_name', label: t('common.supplier_name', 'Bought from'), required: true, type: 'text' },
-        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
-        { key: 'bill_number', label: t('common.bill_number', 'Bill number'), required: true, type: 'text' },
-        { key: 'product_name', label: t('onboarding.business_info.name_label', 'What you bought'), required: true, type: 'text' },
-        { key: 'qty', label: t('common.qty', 'How many'), required: true, type: 'number' },
-        { key: 'cost_price', label: t('common.cost_price', 'Price each (₹)'), required: true, type: 'number' },
-        { key: 'gst_rate', label: t('common.tax_rate', 'Tax %'), required: false, type: 'number', defaultValue: 18 },
-        { key: 'total_amount', label: t('common.amount', 'Total paid (₹)'), required: true, type: 'number' },
+        { key: 'supplier_name', label: t('importhub.fields.bought_from', 'Bought From'), required: true, type: 'text' },
+        { key: 'date', label: t('importhub.fields.date', 'Date'), required: true, type: 'date' },
+        { key: 'invoice_number', label: t('importhub.fields.invoice_number', 'Bill / Invoice Number'), required: true, type: 'text' },
+        { key: 'product_name', label: t('importhub.fields.product_name', 'Product Name'), required: true, type: 'text' },
+        { key: 'qty', label: t('importhub.fields.qty', 'Quantity'), required: true, type: 'number', defaultValue: 1 },
+        { key: 'cost_price', label: t('importhub.fields.cost_price', 'Cost Price (₹)'), required: true, type: 'number' },
+        { key: 'total_amount', label: t('importhub.fields.total_amount', 'Total Amount (₹)'), required: true, type: 'number' },
       ]
     },
     payments: {
@@ -155,7 +154,7 @@ export default function ImportHub({ onImportSuccess }) {
       tier: 3,
       fields: [
         { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
-        { key: 'employee_name', label: t('onboarding.business_info.owner_label', 'Name'), required: true, type: 'text' },
+        { key: 'employee_name', label: t('importhub.fields.employee_name', 'Staff Name'), required: true, type: 'text' },
         { key: 'attendance', label: t('common.attendance', 'Present today?'), required: true, type: 'select', options: ['Present', 'Absent', 'Leave'] },
         { key: 'salary', label: t('common.salary', 'Salary paid (₹)'), required: false, type: 'number', defaultValue: 0 },
         { key: 'incentives', label: t('common.bonus', 'Bonus (₹)'), required: false, type: 'number', defaultValue: 0 },
@@ -170,7 +169,7 @@ export default function ImportHub({ onImportSuccess }) {
         { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
         { key: 'type', label: t('common.return_type', 'Who returned'), required: true, type: 'select', options: ['Customer returned', 'Sent back to supplier'] },
         { key: 'invoice_ref', label: t('common.original_bill', 'Original bill no.'), required: true, type: 'text' },
-        { key: 'product_name', label: t('onboarding.business_info.name_label', 'Product'), required: true, type: 'text' },
+        { key: 'product_name', label: t('common.product_name', 'Product Name'), required: true, type: 'text' },
         { key: 'qty', label: t('common.qty', 'How many'), required: true, type: 'number' },
         { key: 'refund_amount', label: t('common.refund_amount', 'Refund amount (₹)'), required: true, type: 'number' },
       ]
@@ -456,8 +455,7 @@ export default function ImportHub({ onImportSuccess }) {
       const matched = fileHeaders.find(h => {
         const hClean = h.toLowerCase().replace(/[\s_-]/g, '');
         const keyClean = field.key.toLowerCase().replace(/[\s_-]/g, '');
-        const lblClean = field.label.toLowerCase().replace(/[\s_-]/g, '');
-        return hClean === keyClean || hClean === lblClean || hClean.includes(keyClean);
+        return hClean === keyClean;
       });
       newMapping[field.key] = matched || '';
     });
@@ -478,7 +476,8 @@ export default function ImportHub({ onImportSuccess }) {
 
       schema.fields.forEach(field => {
         const h = mapping[field.key];
-        data[field.key] = h ? String(row[h] || '').trim() : (field.defaultValue !== undefined ? String(field.defaultValue) : '');
+        const rawVal = h ? String(row[h] ?? '').trim() : '';
+        data[field.key] = rawVal !== '' ? rawVal : (field.defaultValue !== undefined ? String(field.defaultValue) : '');
 
         // 1. Required fields check
         if (field.required && !data[field.key]) {
@@ -516,10 +515,8 @@ export default function ImportHub({ onImportSuccess }) {
         }
       }
       if (activeModule === 'sales') {
-        // Warn if product is missing in catalog
-        const hasProd = localProducts.some(p => p.product_name.toLowerCase() === data.product_name.toLowerCase());
-        if (!hasProd) {
-          errors.push('Product name not found in catalog');
+        if (!data.product_name) {
+          errors.push('Item / Product Name is required');
         }
       }
 
@@ -565,116 +562,58 @@ export default function ImportHub({ onImportSuccess }) {
     setValidationRows(updated);
   };
 
-  // ─── Commit Import & Recalculate Dashboard ─────────────────────────────────
-  const commitImportData = () => {
-    setProgressMsg('Processing records...');
-    const savedRecords = [];
-    const localProducts = manualDataService.getRecords('products');
-    const localCustomers = manualDataService.getRecords('customers');
-    const localSuppliers = manualDataService.getRecords('suppliers');
+  // ─── Commit Import & Sync to PostgreSQL Database ───────────────────────────
+  const commitImportData = async () => {
+    setProgressMsg('Saving records to PostgreSQL database...');
+    const validRecords = [];
 
     validationRows.forEach(row => {
-      // Don't import rows with errors
-      if (row.errors.length > 0) return;
-
-      const record = { ...row.data };
-      record.id = 'rec_' + Math.floor(100000 + Math.random() * 900000);
-
-      // Handle duplicate checks
-      if (row.isDuplicate) {
-        if (duplicateMode === 'skip') return;
-        if (duplicateMode === 'overwrite') {
-          // Overwrite logic
-          if (activeModule === 'products') {
-            const idx = localProducts.findIndex(p => p.sku === record.sku);
-            if (idx !== -1) localProducts[idx] = { ...localProducts[idx], ...record };
-          }
-          if (activeModule === 'customers') {
-            const idx = localCustomers.findIndex(c => c.phone === record.phone);
-            if (idx !== -1) localCustomers[idx] = { ...localCustomers[idx], ...record };
-          }
-          if (activeModule === 'suppliers') {
-            const idx = localSuppliers.findIndex(s => s.phone === record.phone);
-            if (idx !== -1) localSuppliers[idx] = { ...localSuppliers[idx], ...record };
-          }
-          savedRecords.push(record);
-          return;
-        }
-        if (duplicateMode === 'merge') {
-          // Add stocks or merge values
-          if (activeModule === 'products') {
-            const idx = localProducts.findIndex(p => p.sku === record.sku);
-            if (idx !== -1) {
-              localProducts[idx].stock_quantity = (parseFloat(localProducts[idx].stock_quantity) || 0) + (parseFloat(record.stock_quantity) || 0);
-            }
-          }
-          if (activeModule === 'customers') {
-            const idx = localCustomers.findIndex(c => c.phone === record.phone);
-            if (idx !== -1) {
-              localCustomers[idx].opening_balance = (parseFloat(localCustomers[idx].opening_balance) || 0) + (parseFloat(record.opening_balance) || 0);
-            }
-          }
-          savedRecords.push(record);
-          return;
-        }
+      if (!row.errors || row.errors.length === 0) {
+        validRecords.push(row.data);
       }
-
-      // Add as new record
-      if (activeModule === 'products') {
-        manualDataService.saveRecord('products', record);
-      } else if (activeModule === 'customers') {
-        manualDataService.saveRecord('customers', record);
-      } else if (activeModule === 'suppliers') {
-        manualDataService.saveRecord('suppliers', record);
-      } else if (activeModule === 'expenses') {
-        manualDataService.saveRecord('expenses', record);
-        dashboardService.saveEntry('expense', parseFloat(record.amount) || 0, `Expense: ${record.category} (${record.description})`);
-      } else if (activeModule === 'sales') {
-        // Save to dashboard transactions log
-        dashboardService.saveEntry('sale', parseFloat(record.total_amount) || 0, `Sale Invoice ${record.invoice_number} to ${record.customer_name}`);
-        // De-stock item if matches in catalog
-        const match = localProducts.find(p => p.product_name.toLowerCase() === record.product_name.toLowerCase());
-        if (match) {
-          match.stock_quantity = Math.max(0, (parseFloat(match.stock_quantity) || 0) - (parseFloat(record.qty) || 0));
-        }
-      } else if (activeModule === 'purchases') {
-        dashboardService.saveEntry('purchase', parseFloat(record.total_amount) || 0, `Procured ${record.qty}x ${record.product_name} from ${record.supplier_name}`);
-        // Add to inventory if matches
-        const match = localProducts.find(p => p.product_name.toLowerCase() === record.product_name.toLowerCase());
-        if (match) {
-          match.stock_quantity = (parseFloat(match.stock_quantity) || 0) + (parseFloat(record.qty) || 0);
-        }
-      } else if (activeModule === 'payments') {
-        dashboardService.saveEntry(record.type, parseFloat(record.amount) || 0, `Payment details logged for ${record.party_name}`);
-      }
-
-      savedRecords.push(record);
     });
 
-    // Save catalog overwrites
-    if (activeModule === 'products') localStorage.setItem('vyaparbuddy_products', JSON.stringify(localProducts));
-    if (activeModule === 'customers') localStorage.setItem('vyaparbuddy_customers', JSON.stringify(localCustomers));
-    if (activeModule === 'suppliers') localStorage.setItem('vyaparbuddy_suppliers', JSON.stringify(localSuppliers));
+    if (validRecords.length === 0) {
+      alert('No valid records to import.');
+      setProgressMsg('');
+      return;
+    }
 
-    // Save this history log entry
-    const newLog = {
-      id: 'import_' + Date.now(),
-      module: activeModule,
-      date: new Date().toISOString(),
-      count: savedRecords.length,
-      records: savedRecords,
-    };
+    try {
+      const { api } = await import('../../api/authService');
+      const payload = {
+        products: activeModule === 'products' ? validRecords : [],
+        customers: activeModule === 'customers' ? validRecords : [],
+        suppliers: activeModule === 'suppliers' ? validRecords : [],
+        expenses: activeModule === 'expenses' ? validRecords : [],
+        invoices: activeModule === 'sales' ? validRecords : []
+      };
 
-    const updatedHistory = [newLog, ...importHistory];
-    localStorage.setItem('vyaparbuddy_import_history', JSON.stringify(updatedHistory));
-    setImportHistory(updatedHistory);
+      await api.post('/dashboard/migrate-local-data/', payload);
 
-    setProgressMsg('');
-    setUploadStep(4);
-    if (onImportSuccess) {
-      onImportSuccess(`${savedRecords.length} records processed in ${schema.label}.`);
+      const newLog = {
+        id: 'import_' + Date.now(),
+        module: activeModule,
+        date: new Date().toISOString(),
+        count: validRecords.length,
+        records: validRecords,
+      };
+
+      const updatedHistory = [newLog, ...importHistory];
+      localStorage.setItem('vyaparbuddy_import_history', JSON.stringify(updatedHistory));
+      setImportHistory(updatedHistory);
+
+      setProgressMsg('');
+      setUploadStep(4);
+      if (onImportSuccess) {
+        onImportSuccess(`${validRecords.length} records saved to database.`);
+      }
+    } catch (err) {
+      setProgressMsg('');
+      alert(`Database Sync Error: ${err?.response?.data?.error || err.message}`);
     }
   };
+
 
   // Undo last import rollback
   const handleUndoImport = (historyId) => {

@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { manualDataService } from '../../services/manualDataService';
 import { dashboardService } from '../../services/dashboardService';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 export default function LedgersView({ tab, onAddClick, showToast }) {
   const [records, setRecords] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
 
   const isSales = tab === 'sales';
   const isPurchases = tab === 'purchases';
@@ -28,15 +30,19 @@ export default function LedgersView({ tab, onAddClick, showToast }) {
   }, [tab]);
 
   const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to delete this record?')) {
-      if (isProducts || isCustomers || isSuppliers || isExpenses) {
-        manualDataService.deleteRecord(tab, id);
-      } else {
-        dashboardService.deleteEntry(id);
-      }
-      showToast('Record deleted successfully.');
-      loadData();
+    setDeleteTargetId(id);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTargetId) return;
+    if (isProducts || isCustomers || isSuppliers || isExpenses) {
+      manualDataService.deleteRecord(tab, deleteTargetId);
+    } else {
+      dashboardService.deleteEntry(deleteTargetId);
     }
+    if (showToast) showToast('Record deleted successfully.');
+    setDeleteTargetId(null);
+    loadData();
   };
 
   const filteredRecords = records.filter((rec) => {
@@ -307,6 +313,15 @@ export default function LedgersView({ tab, onAddClick, showToast }) {
           </table>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={!!deleteTargetId}
+        title="Delete Record?"
+        message="Are you sure you want to delete this record? This action cannot be undone."
+        variant="danger"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
   );
 }

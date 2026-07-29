@@ -33,7 +33,7 @@ export default function SmartRouteGuard({ children, type }) {
   // ── 3. Onboarding routes ─────────────────────────────────────────────────
   if (type === 'onboarding') {
     // Fully set-up users should use the dashboard, not revisit onboarding.
-    if (status.setupCompleted && pathname !== '/dashboard') {
+    if (status.setupCompleted && status.overallSetupPercentage === 100 && pathname !== '/dashboard') {
       return <Navigate to="/dashboard" replace />;
     }
     return children;

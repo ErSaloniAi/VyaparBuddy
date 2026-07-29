@@ -27,8 +27,8 @@ export default function VerifyEmailPage() {
       setVerifying(false);
       setSuccess(true);
       setTimeout(() => {
-        navigate('/onboarding', { replace: true });
-      }, 1500);
+        navigate('/dashboard', { replace: true });
+      }, 1200);
     }, 2000);
   };
 

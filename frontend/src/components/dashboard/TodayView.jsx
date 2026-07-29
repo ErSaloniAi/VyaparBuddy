@@ -8,6 +8,14 @@ import { manualDataService } from '../../services/manualDataService';
 import { preferencesService } from '../../services/preferencesService';
 import { setupStatusService } from '../../services/setupStatusService';
 import './TodayView.css';
+import HealthRing from './HealthRing';
+import GstTimelineCard from './GstTimelineCard';
+import TransactionCardRow from './TransactionCardRow';
+import AiChatboard from './AiChatboard';
+import UndoToast from '../common/UndoToast';
+import { useCountUp } from '../../hooks/useCountUp';
+
+
 
 export default function TodayView({
   todayStats,
@@ -33,8 +41,161 @@ export default function TodayView({
     navigate(status.nextStepPath || '/onboarding');
   };
 
-  // Stats summaries
-  const netProfit = (todayStats.sales || 0) - (todayStats.purchases || 0) - (todayStats.expenses || 0);
+  const [liveKpis, setLiveKpis] = useState(null);
+  const [dailyStatus, setDailyStatus] = useState(null);
+
+  // CSV Upload & Parsing Handlers for Each Section
+  const [csvUploadNotice, setCsvUploadNotice] = useState(null);
+  const salesCsvInputRef = React.useRef(null);
+  const expenseCsvInputRef = React.useRef(null);
+  const inventoryCsvInputRef = React.useRef(null);
+  const paymentsCsvInputRef = React.useRef(null);
+
+  const handleSectionCsvUpload = (e, sectionType) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const text = evt.target?.result;
+        if (typeof text !== 'string') return;
+
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length < 1) {
+          setCsvUploadNotice({ type: 'error', text: `Selected ${sectionType} CSV file is empty.` });
+          return;
+        }
+
+        let importedCount = 0;
+        const { saveEntry } = await import('../../services/dashboardService');
+        const startIndex = (lines[0].toLowerCase().includes('type') || lines[0].toLowerCase().includes('amount') || lines[0].toLowerCase().includes('name') || lines[0].toLowerCase().includes('item')) ? 1 : 0;
+
+        for (let i = startIndex; i < lines.length; i++) {
+          const parts = lines[i].split(',').map(p => p.trim());
+          if (parts.length < 2) continue;
+
+          let entryType = sectionType;
+          let amount = parseFloat(parts[1]) || parseFloat(parts[0]) || 0;
+          let notes = parts[2] || parts[0] || `${sectionType.toUpperCase()} entry via CSV`;
+
+          if (amount > 0) {
+            await saveEntry(entryType === 'payment' ? 'sale' : entryType, amount, `${sectionType.toUpperCase()}: ${notes}`);
+            importedCount++;
+          }
+        }
+
+        // Mark the specific section completed
+        const mapSectionKey = {
+          sale: 'sales',
+          expense: 'expenses',
+          purchase: 'inventory',
+          payment: 'payments'
+        };
+        handleMarkNoActivity(mapSectionKey[sectionType] || sectionType);
+
+        setCsvUploadNotice({
+          type: 'success',
+          text: `🎉 Successfully imported ${importedCount} ${sectionType.toUpperCase()} record(s) from "${file.name}"!`
+        });
+
+        fetchDailyStatus();
+      } catch (err) {
+        setCsvUploadNotice({ type: 'error', text: `Failed to parse ${sectionType} CSV: ${err.message}` });
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = ''; // Reset file input
+  };
+
+
+  const handleDownloadSampleCsv = () => {
+    const csvContent = `Type,Amount,Category,Notes
+Sale,5500,Sales,Counter cash sale
+Sale,12000,Sales,Bulk order payment
+Expense,850,Utilities,Electricity bill
+Expense,1500,Salary,Helper daily wages
+Purchase,9400,Inventory,Stock replenishment`;
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'VyaparBuddy_Today_Update_Sample.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const fetchDailyStatus = async () => {
+    try {
+      const { api } = await import('../../api/authService');
+      const { data } = await api.get('/reports/daily-status/today/');
+      if (data && data.success) {
+        setDailyStatus(data);
+      }
+    } catch (err) {
+      // Fallback
+    }
+  };
+
+
+  const handleMarkNoActivity = async (section) => {
+    try {
+      const { api } = await import('../../api/authService');
+      const { data } = await api.post('/reports/daily-status/mark-no-activity/', { section });
+      if (data && data.success) {
+        fetchDailyStatus();
+      }
+    } catch (err) {
+      // Fallback
+    }
+  };
+
+  React.useEffect(() => {
+    window.scrollTo(0, 0);
+    const fetchKpis = async () => {
+      try {
+        const { api } = await import('../../api/authService');
+        const lang = i18n.language || 'en';
+        const [kpiRes, biRes] = await Promise.allSettled([
+          api.get('/dashboard/summary/'),
+          api.get(`/ai/business-intelligence/?lang=${lang}`)
+        ]);
+
+        let combined = {};
+        if (kpiRes.status === 'fulfilled' && kpiRes.value?.data) {
+          combined = { ...kpiRes.value.data };
+        }
+        if (biRes.status === 'fulfilled' && biRes.value?.data) {
+          combined.bi = biRes.value.data;
+          if (biRes.value.data.today_actions) {
+            combined.ai_action_items = biRes.value.data.today_actions.map(a => ({
+              id: `bi-${a.category}-${Date.now()}`,
+              title: a.title,
+              type: a.category.toLowerCase(),
+              priority: a.priority,
+              due: a.reason,
+              action_type: 'none',
+              action_payload: {}
+            }));
+          }
+        }
+        setLiveKpis(combined);
+      } catch (err) {
+        // Fallback gracefully
+      }
+    };
+    fetchKpis();
+    fetchDailyStatus();
+  }, [i18n.language]);
+
+  // Stats summaries (prefer live backend KPIs if available)
+  const salesVal = liveKpis ? parseFloat(liveKpis.sales_today) : (todayStats.sales || 0);
+  const purchVal = liveKpis ? parseFloat(liveKpis.purchases_today) : (todayStats.purchases || 0);
+  const expVal = liveKpis ? parseFloat(liveKpis.expenses_today) : (todayStats.expenses || 0);
+  const netProfit = liveKpis ? parseFloat(liveKpis.net_cash_flow) : (salesVal - purchVal - expVal);
+  
   const totalOutstanding = manualDataService.getRecords('customers')
     .reduce((acc, c) => acc + (parseFloat(c.opening_balance) || 0), 0);
 
@@ -53,6 +214,30 @@ export default function TodayView({
     return Math.round(((totalProducts - lowStockItems.length) / totalProducts) * 100);
   }, [products, lowStockItems]);
 
+  // Dynamic computation of daily status sections and progress percentage
+  const computedSections = useMemo(() => {
+    const hasSalesEntry = todayEntries.some(e => e.type === 'sale') || salesVal > 0;
+    const hasExpenseEntry = todayEntries.some(e => e.type === 'expense') || expVal > 0;
+    const hasPurchaseEntry = todayEntries.some(e => e.type === 'purchase') || purchVal > 0 || products.length > 0;
+    const hasCustomerPayments = totalOutstanding > 0 || manualDataService.getRecords('customers').length > 0;
+
+    const sales = dailyStatus?.sections?.sales || (hasSalesEntry ? 'COMPLETED' : 'NOT_STARTED');
+    const expenses = dailyStatus?.sections?.expenses || (hasExpenseEntry ? 'COMPLETED' : 'NOT_STARTED');
+    const inventory = dailyStatus?.sections?.inventory || (hasPurchaseEntry ? 'COMPLETED' : 'NOT_STARTED');
+    const payments = dailyStatus?.sections?.payments || (hasCustomerPayments ? 'COMPLETED' : 'NOT_STARTED');
+
+    return { sales, expenses, inventory, payments };
+  }, [dailyStatus, todayEntries, salesVal, expVal, purchVal, products, totalOutstanding]);
+
+  const computedProgressPercentage = useMemo(() => {
+    if (dailyStatus?.progress_percentage !== undefined && dailyStatus?.progress_percentage !== null) {
+      return dailyStatus.progress_percentage;
+    }
+    const completedCount = Object.values(computedSections).filter(s => s === 'COMPLETED' || s === 'NO_ACTIVITY').length;
+    return Math.round((completedCount / 4) * 100);
+  }, [dailyStatus, computedSections]);
+
+
   // Welcome Nudge / Greeting Helper
   const getGreeting = (name) => {
     const hr = new Date().getHours();
@@ -61,300 +246,276 @@ export default function TodayView({
     return t('today.greeting_evening', { name });
   };
 
-  // Mock answers mapping based on keyword checks
-  const getSimulatedAIResponse = (query) => {
-    const lowerQuery = query.toLowerCase();
-    const lang = i18n.language || 'en';
+  const handleAskQuestion = async (textToSend) => {
+    if (!textToSend || !textToSend.trim()) return { text: '', confidence: '0%', sources: 'None' };
 
-    // 💰 Profit
-    if (lowerQuery.includes('profit') || lowerQuery.includes('earn') || lowerQuery.includes('नफा') || lowerQuery.includes('मुनाफा') || lowerQuery.includes('कमाई')) {
-      const data = [
-        { day: 'Mon', Profit: 6000 },
-        { day: 'Tue', Profit: 9000 },
-        { day: 'Wed', Profit: 9000 },
-        { day: 'Thu', Profit: 3000 },
-        { day: 'Fri', Profit: 12000 },
-        { day: 'Sat', Profit: 12000 },
-        { day: 'Sun', Profit: 13000 },
-      ];
-      
-      let text = `Your weekly net profit is running steady at ₹74,000. Today's profit stands at ₹${netProfit.toLocaleString('en-IN')}. Margins look positive at 34%. Here is your weekly profit trend:`;
-      if (lang === 'hi') {
-        text = `आपका साप्ताहिक कुल मुनाफा ₹74,000 पर स्थिर है। आज का मुनाफा ₹${netProfit.toLocaleString('en-IN')} है। मार्जिन 34% पर सकारात्मक है। यह आपका साप्ताहिक मुनाफा ग्राफ है:`;
-      } else if (lang === 'gu') {
-        text = `તમારો સાપ્તાહિક ચોખ્ખો નફો ₹74,000 પર સ્થિર છે. આજનો નફો ₹${netProfit.toLocaleString('en-IN')} છે. માર્જિન 34% પર પોઝિટિવ છે. આ તમારો સાપ્તાહિક નફાનો આલેખ છે:`;
-      }
+    let aiText = '';
+    let confidence = '95% Authenticated Pipeline';
+    let sources = 'VyaparBuddy Backend AI Engine';
 
-      return {
-        text,
-        confidence: lang === 'en' ? "98% Confidence" : lang === 'hi' ? "98% भरोसा" : "98% ભરોસો",
-        sources: lang === 'en' ? "General Ledgers, Cash Journals" : lang === 'hi' ? "सामान्य बहीखाता, कैश जर्नल" : "સામાન્ય ચોપડા, કેશ જર્નલ",
-        chart: (
-          <div style={{ width: '100%', height: 160, marginTop: '12px' }}>
-            <ResponsiveContainer>
-              <AreaChart data={data}>
-                <defs>
-                  <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="day" stroke="#94a3b8" fontSize={10} />
-                <Tooltip contentStyle={{ backgroundColor: '#16171e', borderColor: 'rgba(255,255,255,0.08)' }} />
-                <Area type="monotone" dataKey="Profit" stroke="#10b981" fillOpacity={1} fill="url(#colorProfit)" strokeWidth={2} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        )
-      };
-    }
-
-    // 📦 Low Stock
-    if (lowerQuery.includes('stock') || lowerQuery.includes('inventory') || lowerQuery.includes('item') || lowerQuery.includes('सामान') || lowerQuery.includes('સ્ટોક')) {
-      if (lowStockItems.length === 0) {
-        return {
-          text: lang === 'en' 
-            ? "All inventory products are stocked above safety margins. Your stock levels look completely healthy! ✅"
-            : lang === 'hi'
-            ? "सभी सामान सुरक्षा सीमा से ऊपर हैं। आपका स्टॉक बिल्कुल सही है! ✅"
-            : "બધો માલ સેફ્ટી લિમિટથી ઉપર છે. તમારો સ્ટોક બિલકુલ બરાબર છે! ✅",
-          confidence: "100%",
-          sources: "Inventory Logs"
-        };
-      }
-      return {
-        text: lang === 'en' 
-          ? `You have ${lowStockItems.length} products running below safety levels:`
-          : lang === 'hi'
-          ? `आपके पास ${lowStockItems.length} सामान सुरक्षा सीमा से नीचे चल रहे हैं:`
-          : `તમારી પાસે ${lowStockItems.length} વસ્તુઓ સેફ્ટી લિમિટથી ઓછી છે:`,
-        confidence: "95%",
-        sources: "Inventory",
-        table: (
-          <div className="dp-ai-table-wrapper" style={{ marginTop: '10px' }}>
-            <table className="dp-ai-msg-table">
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>Current Stock</th>
-                  <th>Min Level</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lowStockItems.slice(0, 3).map(p => (
-                  <tr key={p.id}>
-                    <td><strong>{p.product_name}</strong></td>
-                    <td className="text-danger">{p.stock_quantity} {p.unit || 'pcs'}</td>
-                    <td>{p.min_stock} {p.unit || 'pcs'}</td>
-                    <td><button className="tb-action-btn" onClick={() => setActiveDrawer('purchase')}>{t('today.timeline.restock')}</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      };
-    }
-
-    // 👥 Customer Overdue
-    if (lowerQuery.includes('customer') || lowerQuery.includes('pay') || lowerQuery.includes('due') || lowerQuery.includes('outstanding') || lowerQuery.includes('उधार') || lowerQuery.includes('બાકી')) {
-      const customers = manualDataService.getRecords('customers').filter(c => parseFloat(c.opening_balance) > 0);
-      if (customers.length === 0) {
-        return {
-          text: lang === 'en'
-            ? "Great news! You have no outstanding receivables or customer credit balances pending. 🎉"
-            : lang === 'hi'
-            ? "अच्छी खबर! ग्राहकों से कोई उधारी लेना बाकी नहीं है। 🎉"
-            : "સારા સમાચાર! કોઈ ગ્રાહક પાસે ઉધારી બાકી નથી. 🎉",
-          confidence: "100%",
-          sources: "Customer Dues"
-        };
-      }
-      return {
-        text: lang === 'en'
-          ? `You have ₹${totalOutstanding.toLocaleString('en-IN')} pending across ${customers.length} customer ledgers. Follow-up is recommended:`
-          : lang === 'hi'
-          ? `ग्राहकों से कुल ₹${totalOutstanding.toLocaleString('en-IN')} उधारी लेना बाकी है। रिमाइंडर भेजने की सलाह है:`
-          : `ગ્રાહકો પાસેથી કુલ ₹${totalOutstanding.toLocaleString('en-IN')} ઉધારી લેવાની બાકી છે. રિમાઇન્ડર મોકલવા જેવું છે:`,
-        confidence: "99%",
-        sources: "Ledger",
-        table: (
-          <div className="dp-ai-table-wrapper" style={{ marginTop: '10px' }}>
-            <table className="dp-ai-msg-table">
-              <thead>
-                <tr>
-                  <th>Customer</th>
-                  <th>Dues Pending</th>
-                  <th>Contact</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {customers.map(c => (
-                  <tr key={c.id}>
-                    <td><strong>{c.customer_name}</strong></td>
-                    <td className="text-warning">₹{parseFloat(c.opening_balance).toLocaleString('en-IN')}</td>
-                    <td>{c.phone || '—'}</td>
-                    <td>
-                      <button 
-                        className="tb-action-btn" 
-                        onClick={() => window.open(`https://wa.me/91${c.phone}?text=Friendly%20reminder%20that%20your%20dues%20are%20Rs.%20${c.opening_balance}.`)}
-                      >
-                        WhatsApp
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      };
-    }
-
-    // 📊 Compare
-    if (lowerQuery.includes('compare') || lowerQuery.includes('month') || lowerQuery.includes('vs') || lowerQuery.includes('last') || lowerQuery.includes('તુલના') || lowerQuery.includes('तुलना')) {
-      const data = [
-        { month: 'Last Month', Sales: 165000, Purchases: 110000 },
-        { month: 'This Month', Sales: 184500, Purchases: 120500 },
-      ];
-      return {
-        text: lang === 'en'
-          ? "Comparison report for Sales vs Purchases over the last 30 days. Sales are up by 11.8%, while procurement overheads increased by 9.5%:"
-          : lang === 'hi'
-          ? "पिछले 30 दिनों की खरीद बनाम बिक्री तुलना। बिक्री 11.8% बढ़ी है, जबकि खरीद खर्च 9.5% बढ़ा है:"
-          : "છેલ્લા ૩૦ દિવસની ખરીદી અને વેચાણની સરખામણી. વેચાણ ૧૧.૮% વધ્યું છે, ખરીદી ખર્ચ ૯.૫% વધ્યો છે:",
-        confidence: "94%",
-        sources: "Invoices & Receipts",
-        chart: (
-          <div style={{ width: '100%', height: 160, marginTop: '12px' }}>
-            <ResponsiveContainer>
-              <BarChart data={data}>
-                <XAxis dataKey="month" stroke="#94a3b8" fontSize={10} />
-                <Tooltip contentStyle={{ backgroundColor: '#16171e', borderColor: 'rgba(255,255,255,0.08)' }} />
-                <Bar dataKey="Sales" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Purchases" fill="#a855f7" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )
-      };
-    }
-
-    // 🧾 Today Summary
-    if (lowerQuery.includes('summarize') || lowerQuery.includes('today') || lowerQuery.includes('report') || lowerQuery.includes('activity') || lowerQuery.includes('सारांश') || lowerQuery.includes('અહેવાલ')) {
-      return {
-        text: isBlankDay 
-          ? (lang === 'en' 
-            ? "No transaction entries registered in your logs today yet. Start logging transactions by clicking the Quick Action buttons below."
-            : lang === 'hi'
-            ? "आज अभी तक कोई ट्रांजैक्शन नहीं लिखा गया है। तुरंत जोड़ने के लिए नीचे दिए बटनों का उपयोग करें।"
-            : "આજે હજી સુધી કોઈ એન્ટ્રી થઈ નથી. હિસાબ નોંધવા નીચેના બટનોનો ઉપયોગ કરો.")
-          : (lang === 'en'
-            ? `You have logged ${todayEntries.length} transaction entries today, totaling ₹${(todayStats.sales || 0).toLocaleString('en-IN')} in sales and ₹${(todayStats.expenses || 0).toLocaleString('en-IN')} in expenses:`
-            : lang === 'hi'
-            ? `आपने आज ${todayEntries.length} ट्रांजैक्शन लिखे हैं, कुल ₹${(todayStats.sales || 0).toLocaleString('en-IN')} की बिक्री और ₹${(todayStats.expenses || 0).toLocaleString('en-IN')} का खर्च:`
-            : `તમે આજે ${todayEntries.length} એન્ટ્રી નોંધી છે, જેમાં વેચાણ ₹${(todayStats.sales || 0).toLocaleString('en-IN')} અને ખર્ચ ₹${(todayStats.expenses || 0).toLocaleString('en-IN')} છે:`),
-        confidence: "100%",
-        sources: "Ledger Journals",
-        table: !isBlankDay && (
-          <div className="dp-ai-table-wrapper" style={{ marginTop: '10px' }}>
-            <table className="dp-ai-msg-table">
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Description</th>
-                  <th>Amount</th>
-                  <th>Type</th>
-                </tr>
-              </thead>
-              <tbody>
-                {todayEntries.map(e => (
-                  <tr key={e.id}>
-                    <td>{e.time}</td>
-                    <td>{e.description}</td>
-                    <td><strong>₹{e.amount.toLocaleString('en-IN')}</strong></td>
-                    <td><span className={`status-badge badge--${e.type === 'sale' ? 'settled' : 'paid'}`}>{e.type}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      };
-    }
-
-    // Default Fallback
-    return {
-      text: lang === 'en'
-        ? "I scanned your ledger accounts. Daily operations look stable. Try asking about profit summaries, stock levels, overdue collections, or comparing monthly records."
-        : lang === 'hi'
-        ? "मैंने आपके खातों की जांच की है। रोजाना का काम सामान्य चल रहा है। मुनाफे, स्टॉक या उधारी के बारे में कुछ भी पूछें।"
-        : "મેં તમારા ખાતાની તપાસ કરી છે. સાધારણ રીતે ધંધો બરાબર ચાલે છે. નફો, સ્ટોક અથવા ઉધારી વિશે કંઈ પણ પૂછો.",
-      confidence: "90%",
-      sources: "Logs"
-    };
-  };
-
-  const handleAskQuestion = (textToSend) => {
-    if (!textToSend.trim()) return;
-
-    // Add user message to history
-    const userMsg = { id: Date.now().toString(), sender: 'user', text: textToSend };
-    setChatHistory(prev => [...prev, userMsg]);
-    setInputText('');
-    setIsThinking(true);
-
-    // Simulate Gemini streaming/thinking delay
-    setTimeout(() => {
-      const response = getSimulatedAIResponse(textToSend);
-      const aiMsgId = (Date.now() + 1).toString();
-      
-      // Initialize empty AI message for streaming
-      const initialAiMsg = {
-        id: aiMsgId,
-        sender: 'ai',
-        text: '',
-        confidence: response.confidence,
-        sources: response.sources,
-        chart: null,
-        table: null
-      };
-      
-      setIsThinking(false);
-      setChatHistory(prev => [...prev, initialAiMsg]);
-
-      // Stream words
-      const words = response.text.split(' ');
-      let currentWordIndex = 0;
-      let currentText = '';
-      
-      const streamInterval = setInterval(() => {
-        if (currentWordIndex < words.length) {
-          currentText += (currentWordIndex === 0 ? '' : ' ') + words[currentWordIndex];
-          setChatHistory(prev => 
-            prev.map(msg => msg.id === aiMsgId ? { ...msg, text: currentText } : msg)
-          );
-          currentWordIndex++;
-          // Scroll dynamically
-          document.getElementById('dp-chat-anchor')?.scrollIntoView({ behavior: 'smooth' });
-        } else {
-          clearInterval(streamInterval);
-          // Once text completes, inject tables/charts
-          setChatHistory(prev => 
-            prev.map(msg => msg.id === aiMsgId ? { ...msg, chart: response.chart, table: response.table } : msg)
-          );
-          setTimeout(() => {
-            document.getElementById('dp-chat-anchor')?.scrollIntoView({ behavior: 'smooth' });
-          }, 80);
+    try {
+      const { api } = await import('../../api/authService');
+      const { data } = await api.post('/ai/chat/', {
+        message: textToSend,
+        context: {
+          screen: 'today',
+          active_tab: 'overview',
+          language: i18n.language || 'en'
         }
-      }, 35);
-    }, 1000);
+      });
+
+      if (data && (data.response || data.reply)) {
+        aiText = data.response || data.reply;
+        if (data.metadata && data.metadata.confidence) {
+          confidence = `${Math.round(data.metadata.confidence * 100)}% Confidence (${data.metadata.input_script || 'semantic'})`;
+        }
+        if (data.metadata && data.metadata.sources) {
+          sources = Array.isArray(data.metadata.sources) ? data.metadata.sources.join(', ') : data.metadata.sources;
+        }
+      } else {
+        throw new Error('Invalid backend response');
+      }
+    } catch (err) {
+      console.error('Backend AI service call failed:', err);
+      const lang = i18n.language || 'en';
+      aiText = lang === 'gu'
+        ? "નેટવર્ક ક્ષતિ: સરવર સાથે સંપર્ક થઈ શક્યો નથી. કૃપા કરીને થોડીવાર પછી પ્રયત્ન કરો."
+        : lang === 'hi'
+        ? "नेटवर्क त्रुटि: सर्वर से संपर्क नहीं हो सका। कृपया पुनः प्रयास करें।"
+        : "Network error: Unable to connect to VyaparBuddy AI Engine. Please check your connection and try again.";
+      confidence = "0% Network Failure";
+    }
+
+    return { text: aiText, confidence, sources };
   };
+
 
   return (
     <div className="dp-today-view animate-fade-in">
+
+      {/* ── Daily Business Data Collection Progress Card ── */}
+      <div style={{
+        background: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)',
+        borderRadius: '16px',
+        padding: '20px 24px',
+        marginBottom: '24px',
+        border: '1px solid #334155',
+        color: '#F8FAFC',
+        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.3)'
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span>📅 Today's Business Update</span>
+              <span style={{
+                fontSize: '11px',
+                padding: '2px 8px',
+                borderRadius: '12px',
+                background: computedProgressPercentage === 100 ? '#10B98120' : '#F59E0B20',
+                color: computedProgressPercentage === 100 ? '#10B981' : '#F59E0B',
+                border: `1px solid ${computedProgressPercentage === 100 ? '#10B98140' : '#F59E0B40'}`,
+                fontWeight: 600
+              }}>
+                {computedProgressPercentage === 100 ? '✓ Completed' : `${computedProgressPercentage}% Completed`}
+              </span>
+            </h3>
+            <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#94A3B8' }}>
+              {computedProgressPercentage === 100
+                ? "Your daily business data is fully updated! AI report will be delivered at 9:00 PM."
+                : "Update today's activity via quick forms or CSV upload for accurate profit analysis and AI reports."}
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '24px', fontWeight: 800, color: computedProgressPercentage === 100 ? '#10B981' : '#38BDF8' }}>
+              {computedProgressPercentage}%
+            </span>
+          </div>
+
+        </div>
+
+        {/* CSV Upload Status Notice Banner */}
+        {csvUploadNotice && (
+          <div style={{
+            margin: '0 0 12px 0',
+            padding: '8px 14px',
+            borderRadius: '8px',
+            fontSize: '12px',
+            fontWeight: 500,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            background: csvUploadNotice.type === 'success' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+            border: `1px solid ${csvUploadNotice.type === 'success' ? '#10B98140' : '#EF444440'}`,
+            color: csvUploadNotice.type === 'success' ? '#34D399' : '#FCA5A5'
+          }}>
+            <span>{csvUploadNotice.text}</span>
+            <button
+              onClick={() => setCsvUploadNotice(null)}
+              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontWeight: 700 }}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {/* Progress Bar */}
+        <div style={{ width: '100%', height: '10px', background: '#334155', borderRadius: '5px', overflow: 'hidden', marginBottom: '16px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
+          <div style={{
+            height: '100%',
+            width: `${computedProgressPercentage}%`,
+            background: computedProgressPercentage === 100
+              ? 'linear-gradient(90deg, #10B981 0%, #059669 100%)'
+              : computedProgressPercentage > 25
+              ? 'linear-gradient(90deg, #38BDF8 0%, #6366F1 100%)'
+              : '#F59E0B',
+            transition: 'width 0.6s cubic-bezier(0.4, 0, 0.2, 1)'
+          }} />
+        </div>
+
+        {/* 4 Section Cards with Individual CSV & No Activity Buttons */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+          {/* Sales Section */}
+
+          <div style={{ background: '#0F172A', padding: '12px 14px', borderRadius: '10px', border: '1px solid #1E293B' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: '#CBD5E1' }}>🛒 Sales</span>
+              <span style={{ fontSize: '11px', color: computedSections.sales === 'COMPLETED' ? '#10B981' : computedSections.sales === 'NO_ACTIVITY' ? '#94A3B8' : '#F59E0B' }}>
+                {computedSections.sales === 'COMPLETED' ? '✓ Added' : computedSections.sales === 'NO_ACTIVITY' ? '➖ No Activity' : '⏳ Pending'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button onClick={() => setActiveDrawer('invoice')} style={{ flex: 1, padding: '5px 8px', fontSize: '11px', borderRadius: '6px', background: '#2563EB', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }}>
+                + Add Sale
+              </button>
+              <input type="file" ref={salesCsvInputRef} accept=".csv" onChange={(e) => handleSectionCsvUpload(e, 'sale')} style={{ display: 'none' }} />
+              <button onClick={() => salesCsvInputRef.current?.click()} style={{ padding: '5px 8px', fontSize: '11px', borderRadius: '6px', background: '#1D4ED8', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }} title="Upload Sales CSV">
+                📁 CSV
+              </button>
+              <button
+                onClick={() => handleMarkNoActivity('sales')}
+                style={{
+                  padding: '5px 8px',
+                  fontSize: '11px',
+                  borderRadius: '6px',
+                  background: computedSections.sales === 'NO_ACTIVITY' ? '#10B98120' : '#334155',
+                  color: computedSections.sales === 'NO_ACTIVITY' ? '#10B981' : '#94A3B8',
+                  border: computedSections.sales === 'NO_ACTIVITY' ? '1px solid #10B98140' : 'none',
+                  cursor: 'pointer',
+                  fontWeight: 600
+                }}
+              >
+                {computedSections.sales === 'NO_ACTIVITY' ? '✓ No Sales' : 'No Sales'}
+              </button>
+            </div>
+          </div>
+
+          {/* Expenses Section */}
+          <div style={{ background: '#0F172A', padding: '12px 14px', borderRadius: '10px', border: '1px solid #1E293B' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: '#CBD5E1' }}>💸 Expenses</span>
+              <span style={{ fontSize: '11px', color: computedSections.expenses === 'COMPLETED' ? '#10B981' : computedSections.expenses === 'NO_ACTIVITY' ? '#94A3B8' : '#F59E0B' }}>
+                {computedSections.expenses === 'COMPLETED' ? '✓ Added' : computedSections.expenses === 'NO_ACTIVITY' ? '➖ No Activity' : '⏳ Pending'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button onClick={() => setActiveDrawer('expense')} style={{ flex: 1, padding: '5px 8px', fontSize: '11px', borderRadius: '6px', background: '#EF4444', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }}>
+                + Add Expense
+              </button>
+              <input type="file" ref={expenseCsvInputRef} accept=".csv" onChange={(e) => handleSectionCsvUpload(e, 'expense')} style={{ display: 'none' }} />
+              <button onClick={() => expenseCsvInputRef.current?.click()} style={{ padding: '5px 8px', fontSize: '11px', borderRadius: '6px', background: '#DC2626', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }} title="Upload Expense CSV">
+                📁 CSV
+              </button>
+              <button
+                onClick={() => handleMarkNoActivity('expenses')}
+                style={{
+                  padding: '5px 8px',
+                  fontSize: '11px',
+                  borderRadius: '6px',
+                  background: computedSections.expenses === 'NO_ACTIVITY' ? '#10B98120' : '#334155',
+                  color: computedSections.expenses === 'NO_ACTIVITY' ? '#10B981' : '#94A3B8',
+                  border: computedSections.expenses === 'NO_ACTIVITY' ? '1px solid #10B98140' : 'none',
+                  cursor: 'pointer',
+                  fontWeight: 600
+                }}
+              >
+                {computedSections.expenses === 'NO_ACTIVITY' ? '✓ No Expense' : 'No Expense'}
+              </button>
+            </div>
+          </div>
+
+          {/* Inventory Section */}
+          <div style={{ background: '#0F172A', padding: '12px 14px', borderRadius: '10px', border: '1px solid #1E293B' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: '#CBD5E1' }}>📦 Inventory</span>
+              <span style={{ fontSize: '11px', color: computedSections.inventory === 'COMPLETED' ? '#10B981' : computedSections.inventory === 'NO_ACTIVITY' ? '#94A3B8' : '#F59E0B' }}>
+                {computedSections.inventory === 'COMPLETED' ? '✓ Updated' : computedSections.inventory === 'NO_ACTIVITY' ? '➖ No Changes' : '⏳ Pending'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button onClick={() => setSidebarTab('products')} style={{ flex: 1, padding: '5px 8px', fontSize: '11px', borderRadius: '6px', background: '#8B5CF6', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }}>
+                Manage Stock
+              </button>
+              <input type="file" ref={inventoryCsvInputRef} accept=".csv" onChange={(e) => handleSectionCsvUpload(e, 'purchase')} style={{ display: 'none' }} />
+              <button onClick={() => inventoryCsvInputRef.current?.click()} style={{ padding: '5px 8px', fontSize: '11px', borderRadius: '6px', background: '#7C3AED', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }} title="Upload Inventory CSV">
+                📁 CSV
+              </button>
+              <button
+                onClick={() => handleMarkNoActivity('inventory')}
+                style={{
+                  padding: '5px 8px',
+                  fontSize: '11px',
+                  borderRadius: '6px',
+                  background: computedSections.inventory === 'NO_ACTIVITY' ? '#10B98120' : '#334155',
+                  color: computedSections.inventory === 'NO_ACTIVITY' ? '#10B981' : '#94A3B8',
+                  border: computedSections.inventory === 'NO_ACTIVITY' ? '1px solid #10B98140' : 'none',
+                  cursor: 'pointer',
+                  fontWeight: 600
+                }}
+              >
+                {computedSections.inventory === 'NO_ACTIVITY' ? '✓ No Changes' : 'No Changes'}
+              </button>
+            </div>
+          </div>
+
+          {/* Customer Payments Section */}
+          <div style={{ background: '#0F172A', padding: '12px 14px', borderRadius: '10px', border: '1px solid #1E293B' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: '#CBD5E1' }}>💳 Payments</span>
+              <span style={{ fontSize: '11px', color: computedSections.payments === 'COMPLETED' ? '#10B981' : computedSections.payments === 'NO_ACTIVITY' ? '#94A3B8' : '#F59E0B' }}>
+                {computedSections.payments === 'COMPLETED' ? '✓ Recorded' : computedSections.payments === 'NO_ACTIVITY' ? '➖ No Dues' : '⏳ Pending'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button onClick={() => setSidebarTab('customers')} style={{ flex: 1, padding: '5px 8px', fontSize: '11px', borderRadius: '6px', background: '#10B981', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }}>
+                Record Payment
+              </button>
+              <input type="file" ref={paymentsCsvInputRef} accept=".csv" onChange={(e) => handleSectionCsvUpload(e, 'payment')} style={{ display: 'none' }} />
+              <button onClick={() => paymentsCsvInputRef.current?.click()} style={{ padding: '5px 8px', fontSize: '11px', borderRadius: '6px', background: '#059669', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }} title="Upload Payments CSV">
+                📁 CSV
+              </button>
+              <button
+                onClick={() => handleMarkNoActivity('payments')}
+                style={{
+                  padding: '5px 8px',
+                  fontSize: '11px',
+                  borderRadius: '6px',
+                  background: computedSections.payments === 'NO_ACTIVITY' ? '#10B98120' : '#334155',
+                  color: computedSections.payments === 'NO_ACTIVITY' ? '#10B981' : '#94A3B8',
+                  border: computedSections.payments === 'NO_ACTIVITY' ? '1px solid #10B98140' : 'none',
+                  cursor: 'pointer',
+                  fontWeight: 600
+                }}
+              >
+                {computedSections.payments === 'NO_ACTIVITY' ? '✓ No Dues' : 'No Dues'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+
 
       {/* ── 1. Compact Business Operating Snapshot Strip (At Top of Page) ── */}
       <section className="dp-top-snapshot-strip">
@@ -376,28 +537,149 @@ export default function TodayView({
           {/* Card 3: Expenses */}
           <div className="dp-premium-kpi-card dp-kpi--expenses compact-kpi animate-slide-up dp-stagger-3">
             <span className="dp-kpi-title">{t('today.kpis.expenses')}</span>
-            <strong className="dp-kpi-val">₹{(todayStats.expenses || 0).toLocaleString('en-IN')}</strong>
+            <strong className="dp-kpi-val">
+              ₹{(liveKpis?.expenses_today !== undefined ? liveKpis.expenses_today : (todayStats.expenses || 0)).toLocaleString('en-IN')}
+            </strong>
           </div>
 
-          {/* Card 4: Cash Drawer */}
-          <div className="dp-premium-kpi-card dp-kpi--cash compact-kpi animate-slide-up dp-stagger-4">
-            <span className="dp-kpi-title">{t('today.kpis.cash')}</span>
-            <strong className="dp-kpi-val">₹{totalCashAsset.toLocaleString('en-IN')}</strong>
+          {/* Card 4: Cash & Bank Liquidity */}
+          <div className="dp-premium-kpi-card dp-kpi--cash compact-kpi animate-slide-up dp-stagger-4" title={`Cash: ₹${(liveKpis?.cash_balance || 0).toLocaleString('en-IN')} | Bank: ₹${(liveKpis?.bank_balance || 0).toLocaleString('en-IN')}`}>
+            <span className="dp-kpi-title">Cash & Bank</span>
+            <strong className="dp-kpi-val">
+              ₹{(liveKpis?.total_liquidity !== undefined ? liveKpis.total_liquidity : totalCashAsset).toLocaleString('en-IN')}
+            </strong>
           </div>
 
-          {/* Card 5: Pending Payments */}
+          {/* Card 5: Pending Receivables */}
           <div className="dp-premium-kpi-card dp-kpi--payments compact-kpi animate-slide-up dp-stagger-5">
             <span className="dp-kpi-title">{t('today.kpis.pending')}</span>
-            <strong className="dp-kpi-val">₹{totalOutstanding.toLocaleString('en-IN')}</strong>
+            <strong className="dp-kpi-val">
+              ₹{(liveKpis?.total_receivables !== undefined ? liveKpis.total_receivables : totalOutstanding).toLocaleString('en-IN')}
+            </strong>
           </div>
 
-          {/* Card 6: Inventory Health */}
+          {/* Card 6: Inventory Health Score */}
           <div className="dp-premium-kpi-card dp-kpi--inventory compact-kpi animate-slide-up dp-stagger-5">
             <span className="dp-kpi-title">{t('today.kpis.stock_health')}</span>
-            <strong className="dp-kpi-val">{inventoryHealthPct}%</strong>
+            <strong className="dp-kpi-val">
+              {liveKpis?.inventory_health_score !== undefined ? liveKpis.inventory_health_score : inventoryHealthPct}%
+            </strong>
+          </div>
+        </div>
+
+        {/* ── Phase 2: Circular "Health Ring" Progress Indicators Strip ── */}
+
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: '16px',
+          marginTop: '16px'
+        }}>
+          <HealthRing
+            percentage={liveKpis?.gross_margin_pct || 85}
+            label="Profit Margin"
+            valText={`${liveKpis?.gross_margin_pct || 0}% Gross`}
+            color="#10B981"
+            subtext={`Net Margin: ${liveKpis?.net_margin_pct || 0}%`}
+          />
+
+          <HealthRing
+            percentage={Math.max(10, 100 - Math.min(90, Math.round(((liveKpis?.total_receivables || 0) / 50000) * 100)))}
+            label="Receivables Control"
+            valText={`₹${(liveKpis?.total_receivables || 0).toLocaleString('en-IN')}`}
+            color="#F59E0B"
+            subtext={`${liveKpis?.top_overdue_customers?.length || 0} overdue parties`}
+          />
+
+          <HealthRing
+            percentage={liveKpis?.inventory_health_score !== undefined ? liveKpis.inventory_health_score : 100}
+            label="Inventory Stock Health"
+            valText={liveKpis?.inventory_status || 'Healthy'}
+            color={ (liveKpis?.inventory_health_score || 100) >= 80 ? '#10B981' : '#EF4444' }
+            subtext={`${liveKpis?.low_stock_count || 0} items low stock`}
+          />
+        </div>
+
+        {/* ── Phase 7: GST Compliance Timeline Card ── */}
+        <GstTimelineCard onPrepareReport={() => setSidebarTab('reports')} />
+
+        {/* ── Business Health Score & Overdue Receivables Summary Strip ── */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gap: '16px',
+          marginTop: '16px'
+        }}>
+
+          {/* Business Health Score Gauge */}
+          <div style={{
+            background: '#0F172A',
+            border: '1px solid #1E293B',
+            borderRadius: '12px',
+            padding: '16px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justify: 'space-between'
+          }}>
+            <div>
+              <span style={{ fontSize: '11px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                Business Health Score
+              </span>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '4px' }}>
+                <strong style={{ fontSize: '28px', fontWeight: 800, color: (liveKpis?.business_health_score || 100) >= 80 ? '#10B981' : (liveKpis?.business_health_score || 100) >= 60 ? '#F59E0B' : '#EF4444' }}>
+                  {liveKpis?.business_health_score !== undefined ? liveKpis.business_health_score : 100}/100
+                </strong>
+                <span style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: '10px',
+                  background: (liveKpis?.business_health_score || 100) >= 80 ? '#10B98120' : '#F59E0B20',
+                  color: (liveKpis?.business_health_score || 100) >= 80 ? '#10B981' : '#F59E0B'
+                }}>
+                  {liveKpis?.health_band || 'Healthy'}
+                </span>
+              </div>
+              <div style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>
+                Gross Margin: {liveKpis?.gross_margin_pct || 0}% | Net Margin: {liveKpis?.net_margin_pct || 0}%
+              </div>
+            </div>
+            <div style={{ fontSize: '32px' }}>
+              {(liveKpis?.business_health_score || 100) >= 80 ? '🟢' : (liveKpis?.business_health_score || 100) >= 60 ? '🟡' : '🔴'}
+            </div>
+          </div>
+
+          {/* Top Overdue Receivables Highlight */}
+          <div style={{
+            background: '#0F172A',
+            border: '1px solid #1E293B',
+            borderRadius: '12px',
+            padding: '16px 20px'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                Top Overdue Customers
+              </span>
+              <button onClick={() => setSidebarTab('customers')} style={{ background: 'none', border: 'none', color: '#38BDF8', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}>
+                View All →
+              </button>
+            </div>
+            {liveKpis?.top_overdue_customers && liveKpis.top_overdue_customers.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                {liveKpis.top_overdue_customers.slice(0, 2).map(c => (
+                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#CBD5E1' }}>
+                    <span>👤 {c.name} ({c.phone})</span>
+                    <strong style={{ color: '#FCA5A5' }}>₹{c.amount.toLocaleString('en-IN')}</strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div style={{ fontSize: '12px', color: '#64748B' }}>✓ No overdue customer balances!</div>
+            )}
           </div>
         </div>
       </section>
+
 
       {/* ── 2. Split Workspace Layout ── */}
       <div className="dp-split-workspace">
@@ -459,100 +741,9 @@ export default function TodayView({
             <p className="dp-workspace-subtitle">{t('today.timeline.setup_desc')}</p>
           </section>
 
-          <section className="dp-gemini-chat-workspace">
-            <div className="dp-gemini-chat-box">
-              {/* AI Console Header with Interactive Orb */}
-              <div className="dp-ai-console-header">
-                <div className="dp-ai-presence-box">
-                  <span className={`dp-ai-orb-glow ${isThinking ? 'thinking' : ''}`}></span>
-                  <div className="dp-ai-presence-meta">
-                    <strong>{t('partner.ai_badge')}</strong>
-                    <span className="status">{isThinking ? 'Scanning ledger accounts...' : 'Active Presence'}</span>
-                  </div>
-                </div>
-                <div className="dp-ai-engine-badge">GEMINI 2.0</div>
-              </div>
+          {/* 🌟 Attraction Point: AI Business Advisor Chatboard Centerpiece */}
+          {/* AiChatboard moved to top */}
 
-              {/* Messages list */}
-              <div className="dp-chat-history">
-                {chatHistory.length === 0 && (
-                  <div className="dp-chat-intro">
-                    <span>🤖</span>
-                    <p>{t('partner.default_greeting')}</p>
-                  </div>
-                )}
-
-                {chatHistory.map(msg => (
-                  <div key={msg.id} className={`dp-chat-bubble dp-chat-bubble--${msg.sender}`}>
-                    <div className="bubble-avatar">
-                      {msg.sender === 'user' ? '👤' : '🤖'}
-                    </div>
-                    <div className="bubble-content">
-                      <p className="bubble-text">{msg.text}</p>
-                      {msg.chart && <div className="bubble-chart">{msg.chart}</div>}
-                      {msg.table && <div className="bubble-table">{msg.table}</div>}
-                      
-                      {msg.sender === 'ai' && (
-                        <div className="bubble-meta">
-                          <span>🎯 {msg.confidence}</span>
-                          <span>🔍 Source: {msg.sources}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-
-                {isThinking && (
-                  <div className="dp-chat-bubble dp-chat-bubble--ai dp-chat-bubble--thinking">
-                    <div className="bubble-avatar">🤖</div>
-                    <div className="bubble-content">
-                      <div className="dp-skeleton-line" />
-                      <div className="dp-skeleton-line short" />
-                    </div>
-                  </div>
-                )}
-                
-                <div id="dp-chat-anchor" />
-              </div>
-
-              {/* Large Rounded Gemini Input */}
-              <div className="dp-gemini-input-container">
-                <span className="dp-search-brand-icon">🔍</span>
-                <input
-                  type="text"
-                  className="dp-gemini-input"
-                  placeholder={t('today.ask_placeholder')}
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleAskQuestion(inputText);
-                  }}
-                />
-                <div className="dp-input-actions">
-                  <button type="button" className="action-btn" title="Image upload" onClick={() => alert('Image attachments requires workspace premium subscription.')}>🖼️</button>
-                  <button type="button" className="action-btn" title="Voice query" onClick={() => alert('Voice queries will utilize browser speech engines.')}>🎤</button>
-                  <button 
-                    type="button" 
-                    className="action-submit-btn" 
-                    onClick={() => handleAskQuestion(inputText)}
-                    disabled={!inputText.trim()}
-                  >
-                    ➔
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Suggestion Chips */}
-            <div className="dp-suggestion-chips-container">
-              <button onClick={() => handleAskQuestion(t('today.suggested_questions.profit'))}>{t('today.suggested_questions.profit')}</button>
-              <button onClick={() => handleAskQuestion(t('today.suggested_questions.loss'))}>{t('today.suggested_questions.loss')}</button>
-              <button onClick={() => handleAskQuestion(t('today.suggested_questions.stock'))}>{t('today.suggested_questions.stock')}</button>
-              <button onClick={() => handleAskQuestion(t('today.suggested_questions.customer'))}>{t('today.suggested_questions.customer')}</button>
-              <button onClick={() => handleAskQuestion(t('today.suggested_questions.compare'))}>{t('today.suggested_questions.compare')}</button>
-              <button onClick={() => handleAskQuestion(t('today.suggested_questions.summary'))}>{t('today.suggested_questions.summary')}</button>
-            </div>
-          </section>
 
         </div>
 
@@ -592,28 +783,86 @@ export default function TodayView({
                 </div>
               )}
 
-              {/* Tasks list */}
+              {/* AI Model Recommended Action Items */}
               <div className="dp-actionable-card card-tasks">
                 <div className="dp-actionable-header">
-                  <h3>📋 {t('today.timeline.tasks')}</h3>
-                  <span className="count-badge">{tasks.length}</span>
+                  <h3>🤖 AI Model Recommended Actions</h3>
+                  <span className="count-badge" style={{ background: '#8B5CF620', color: '#8B5CF6', border: '1px solid #8B5CF640' }}>
+                    {liveKpis?.ai_action_items ? liveKpis.ai_action_items.length : 0}
+                  </span>
                 </div>
-                {tasks.length === 0 ? (
-                  <p className="empty-nudge">All clean! No scheduled tasks today.</p>
-                ) : (
+                {liveKpis?.ai_action_items && liveKpis.ai_action_items.length > 0 ? (
                   <div className="dp-tasks-mini-list">
-                    {tasks.map(t => (
-                      <div key={t.id} className="dp-task-item">
-                        <button className="dp-task-check-circle" onClick={() => handleCompleteTask(t.id, t.title)}>✓</button>
-                        <div className="dp-task-details">
-                          <strong>{t.title}</strong>
-                          <span>Due: {t.due || 'Today'}</span>
+                    {liveKpis.ai_action_items.map(item => (
+                      <div key={item.id} className="dp-task-item" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px', padding: '10px 12px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                          <span style={{
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            padding: '1px 6px',
+                            borderRadius: '6px',
+                            background: item.priority === 'CRITICAL' ? '#EF444420' : item.priority === 'HIGH' ? '#F59E0B20' : '#3B82F620',
+                            color: item.priority === 'CRITICAL' ? '#EF4444' : item.priority === 'HIGH' ? '#F59E0B' : '#3B82F6',
+                            border: `1px solid ${item.priority === 'CRITICAL' ? '#EF444440' : item.priority === 'HIGH' ? '#F59E0B40' : '#3B82F640'}`
+                          }}>
+                            {item.priority} • {item.due}
+                          </span>
+
+                          {item.action_type === 'whatsapp_reminder' && (
+                            <button
+                              className="dp-action-reminder-btn"
+                              style={{ padding: '3px 8px', fontSize: '11px' }}
+                              onClick={() => window.open(`https://wa.me/91${item.action_payload.phone}?text=Hello%20${encodeURIComponent(item.action_payload.name)},%20this%20is%20a%20friendly%20payment%20reminder%20for%20Rs.%20${item.action_payload.amount}.`)}
+                            >
+                              💬 Remind
+                            </button>
+                          )}
+                          {item.action_type === 'switch_tab_products' && (
+                            <button
+                              onClick={() => setSidebarTab('products')}
+                              style={{ padding: '3px 8px', fontSize: '11px', borderRadius: '6px', background: '#8B5CF6', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                            >
+                              📦 Stock
+                            </button>
+                          )}
+                          {item.action_type === 'open_drawer_sale' && (
+                            <button
+                              onClick={() => setActiveDrawer('invoice')}
+                              style={{ padding: '3px 8px', fontSize: '11px', borderRadius: '6px', background: '#2563EB', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                            >
+                              ⚡ Add Sale
+                            </button>
+                          )}
+                          {item.action_type === 'open_drawer_purchase' && (
+                            <button
+                              onClick={() => setActiveDrawer('purchase')}
+                              style={{ padding: '3px 8px', fontSize: '11px', borderRadius: '6px', background: '#059669', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                            >
+                              🛒 Pay Bill
+                            </button>
+                          )}
+                          {item.action_type === 'open_drawer_expense' && (
+                            <button
+                              onClick={() => setActiveDrawer('expense')}
+                              style={{ padding: '3px 8px', fontSize: '11px', borderRadius: '6px', background: '#EF4444', color: '#FFF', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                            >
+                              💸 Expense
+                            </button>
+                          )}
                         </div>
+
+                        <strong style={{ fontSize: '12px', color: '#F8FAFC', fontWeight: 600 }}>
+                          {item.title}
+                        </strong>
                       </div>
                     ))}
                   </div>
+                ) : (
+                  <p className="empty-nudge">✨ All clean! No AI recommendations pending for today.</p>
                 )}
               </div>
+
+
 
               {/* Pending Collections */}
               <div className="dp-actionable-card card-payments">
@@ -645,30 +894,55 @@ export default function TodayView({
                 </div>
               </div>
 
-              {/* Inventory Alerts */}
+              {/* AI Model Low Stock Forecast & Recommendations */}
               <div className="dp-actionable-card card-stock">
                 <div className="dp-actionable-header">
-                  <h3>📦 {t('today.timeline.low_stock')}</h3>
-                  <span className="count-badge">{lowStockItems.length}</span>
+                  <h3>🤖 AI Low Stock Recommendations</h3>
+                  <span className="count-badge" style={{ background: '#EF444420', color: '#EF4444', border: '1px solid #EF444440' }}>
+                    {liveKpis?.ai_low_stock_recommendations ? liveKpis.ai_low_stock_recommendations.length : 0}
+                  </span>
                 </div>
                 <div className="dp-actionable-body">
-                  {lowStockItems.length === 0 ? (
-                    <p className="empty-nudge">All stocks are at healthy levels.</p>
-                  ) : (
+                  {liveKpis?.ai_low_stock_recommendations && liveKpis.ai_low_stock_recommendations.length > 0 ? (
                     <div className="dp-stock-mini-list">
-                      {lowStockItems.slice(0, 3).map(p => (
-                        <div key={p.id} className="dp-stock-row">
-                          <div className="info">
-                            <strong>{p.product_name}</strong>
-                            <span>Remaining: {p.stock_quantity} {p.unit || 'pcs'}</span>
+                      {liveKpis.ai_low_stock_recommendations.map(p => (
+                        <div key={p.id} className="dp-stock-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px', padding: '10px 12px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                            <div className="info">
+                              <strong style={{ fontSize: '13px', color: '#F8FAFC' }}>{p.product_name}</strong>
+                              <span style={{ fontSize: '11px', color: '#94A3B8' }}>
+                                Stock: <b style={{ color: p.severity === 'CRITICAL' ? '#EF4444' : '#F59E0B' }}>{p.stock_quantity} {p.unit}</b> (Min: {p.min_stock})
+                              </span>
+                            </div>
+                            <button
+                              className="dp-restock-btn"
+                              style={{ padding: '4px 10px', fontSize: '11px', fontWeight: 700 }}
+                              onClick={() => setActiveDrawer('purchase')}
+                            >
+                              🛒 Restock
+                            </button>
                           </div>
-                          <button className="dp-restock-btn" onClick={() => setActiveDrawer('purchase')}>{t('today.timeline.restock')}</button>
+
+                          <div style={{
+                            fontSize: '11px',
+                            color: '#CBD5E1',
+                            background: 'rgba(30, 41, 59, 0.6)',
+                            padding: '6px 8px',
+                            borderRadius: '6px',
+                            width: '100%',
+                            borderLeft: `3px solid ${p.severity === 'CRITICAL' ? '#EF4444' : '#F59E0B'}`
+                          }}>
+                            {p.ai_recommendation}
+                          </div>
                         </div>
                       ))}
                     </div>
+                  ) : (
+                    <p className="empty-nudge">✨ All stock levels are healthy according to AI inventory analysis.</p>
                   )}
                 </div>
               </div>
+
             </div>
           </section>
 

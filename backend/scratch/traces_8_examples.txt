@@ -1,0 +1,104 @@
+========================================
+EXAMPLE #1
+INPUT: "What is my total profit?"
+  -> normalized_meaning: Request for total profit
+  -> language/script detected: en / en
+  -> intent: IntentEnum.GET_TOTAL_PROFIT
+  -> confidence: 0.95
+  -> entities: {'time_range': 'ALL_TIME'}
+  -> backend function called: get_total_profit
+  -> DB query executed: AIServiceExecutor.get_total_profit(biz=Metro Electronics, entities={'time_range': 'ALL_TIME'})
+  -> raw DB result: {"intent": "GET_TOTAL_PROFIT", "time_range": "ALL_TIME", "total_sales": 40000.0, "total_purchases": 0.0, "total_expenses": 7000.0, "total_profit": 33000.0, "currency": "INR", "business_name": "Metro Electronics"}
+  -> final response returned to user: "Total net profit for Metro Electronics is ₹33,000.00. ✅"
+
+========================================
+EXAMPLE #2
+INPUT: "મારો કુલ નફો કેટલો છે?"
+  -> normalized_meaning: Request for total profit
+  -> language/script detected: gu / gu_script
+  -> intent: IntentEnum.GET_TOTAL_PROFIT
+  -> confidence: 0.95
+  -> entities: {'time_range': 'ALL_TIME'}
+  -> backend function called: get_total_profit
+  -> DB query executed: AIServiceExecutor.get_total_profit(biz=Metro Electronics, entities={'time_range': 'ALL_TIME'})
+  -> raw DB result: {"intent": "GET_TOTAL_PROFIT", "time_range": "ALL_TIME", "total_sales": 40000.0, "total_purchases": 0.0, "total_expenses": 7000.0, "total_profit": 33000.0, "currency": "INR", "business_name": "Metro Electronics"}
+  -> final response returned to user: "તમારા બિઝનેસ (Metro Electronics) નો કુલ ચોખ્ખો નફો ₹33,000.00 છે. ✅"
+
+========================================
+EXAMPLE #3
+INPUT: "ગ્રાહકો પાસે કેટલી ઉધારી બાકી છે?"
+  -> normalized_meaning: Request for pending customer dues
+  -> language/script detected: gu / gu_script
+  -> intent: IntentEnum.GET_PENDING_CUSTOMER_PAYMENTS
+  -> confidence: 0.95
+  -> entities: {'time_range': 'ALL_TIME'}
+  -> backend function called: get_pending_customer_payments
+  -> DB query executed: AIServiceExecutor.get_pending_customer_payments(biz=Metro Electronics, entities={'time_range': 'ALL_TIME'})
+  -> raw DB result: {"intent": "GET_PENDING_CUSTOMER_PAYMENTS", "total_receivables": 12700.0, "due_customers_count": 2, "top_due_customers": [{"name": "Ramesh Bhai", "phone": "9876543210", "pending_amount": 8500.0}, {"name": "Suresh Patel", "phone": "9876543211", "pending_amount": 4200.0}], "currency": "INR", "business_name": "Metro Electronics"}
+  -> final response returned to user: "તમારા 2 ગ્રાહકો પાસે કુલ ₹12,700.00 ઉધારી રકમ બાકી છે."
+
+========================================
+EXAMPLE #4
+INPUT: "mane kul nafo kaho"
+  -> normalized_meaning: Request for total profit
+  -> language/script detected: gu / gu_roman
+  -> intent: IntentEnum.GET_TOTAL_PROFIT
+  -> confidence: 0.95
+  -> entities: {'time_range': 'ALL_TIME'}
+  -> backend function called: get_total_profit
+  -> DB query executed: AIServiceExecutor.get_total_profit(biz=Metro Electronics, entities={'time_range': 'ALL_TIME'})
+  -> raw DB result: {"intent": "GET_TOTAL_PROFIT", "time_range": "ALL_TIME", "total_sales": 40000.0, "total_purchases": 0.0, "total_expenses": 7000.0, "total_profit": 33000.0, "currency": "INR", "business_name": "Metro Electronics"}
+  -> final response returned to user: "Tamara business (Metro Electronics) no kul net profit ₹33,000.00 chhe. ✅"
+
+========================================
+EXAMPLE #5
+INPUT: "aajnu vechan ketlu thayu"
+  -> normalized_meaning: Request for today sales
+  -> language/script detected: gu / gu_roman
+  -> intent: IntentEnum.GET_TODAY_SALES
+  -> confidence: 0.95
+  -> entities: {'time_range': 'TODAY'}
+  -> backend function called: get_today_sales
+  -> DB query executed: AIServiceExecutor.get_today_sales(biz=Metro Electronics, entities={'time_range': 'TODAY'})
+  -> raw DB result: {"intent": "GET_TODAY_SALES", "time_range": "TODAY", "sales_today": 40000.0, "orders_count": 2, "currency": "INR", "business_name": "Metro Electronics"}
+  -> final response returned to user: "Tamara business (Metro Electronics) nu aajnu vechan ₹40,000.00 chhe."
+
+========================================
+EXAMPLE #6
+INPUT: "आज की कुल बिक्री कितनी हुई?"
+  -> normalized_meaning: Request for today sales
+  -> language/script detected: hi / hi_script
+  -> intent: IntentEnum.GET_TODAY_SALES
+  -> confidence: 0.95
+  -> entities: {'time_range': 'TODAY'}
+  -> backend function called: get_today_sales
+  -> DB query executed: AIServiceExecutor.get_today_sales(biz=Metro Electronics, entities={'time_range': 'TODAY'})
+  -> raw DB result: {"intent": "GET_TODAY_SALES", "time_range": "TODAY", "sales_today": 40000.0, "orders_count": 2, "currency": "INR", "business_name": "Metro Electronics"}
+  -> final response returned to user: "आपके बिज़नेस (Metro Electronics) की आज की बिक्री ₹40,000.00 है।"
+
+========================================
+EXAMPLE #7
+INPUT: "Total customer udhari details please"
+  -> normalized_meaning: Request for pending customer dues
+  -> language/script detected: gu / gu_roman
+  -> intent: IntentEnum.GET_PENDING_CUSTOMER_PAYMENTS
+  -> confidence: 0.95
+  -> entities: {'time_range': 'ALL_TIME'}
+  -> backend function called: get_pending_customer_payments
+  -> DB query executed: AIServiceExecutor.get_pending_customer_payments(biz=Metro Electronics, entities={'time_range': 'ALL_TIME'})
+  -> raw DB result: {"intent": "GET_PENDING_CUSTOMER_PAYMENTS", "total_receivables": 12700.0, "due_customers_count": 2, "top_due_customers": [{"name": "Ramesh Bhai", "phone": "9876543210", "pending_amount": 8500.0}, {"name": "Suresh Patel", "phone": "9876543211", "pending_amount": 4200.0}], "currency": "INR", "business_name": "Metro Electronics"}
+  -> final response returned to user: "Tamara 2 grahak pase kul ₹12,700.00 udhari baki chhe."
+
+========================================
+EXAMPLE #8
+INPUT: "aaj ka hisab?"
+  -> normalized_meaning: Ambiguous query regarding account calculations or business summary
+  -> language/script detected: hi / hi_roman
+  -> intent: IntentEnum.NEEDS_CLARIFICATION
+  -> confidence: 0.48
+  -> entities: {'time_range': 'TODAY'}
+  -> backend function called: NONE_CLARIFICATION
+  -> DB query executed: NO_DB_QUERY_EXECUTED (Clarification requested)
+  -> raw DB result: {}
+  -> final response returned to user: "क्या आप आज के शुद्ध मुनाफे के बारे में पूछ रहे हैं या पूरे दिन के हिसाब (सारांश) के बारे में?"
+

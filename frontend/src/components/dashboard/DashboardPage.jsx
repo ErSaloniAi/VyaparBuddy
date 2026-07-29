@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { authService } from '../../api/authService';
@@ -14,10 +14,17 @@ import ImportHub from './ImportHub';
 import DashboardDrawers from './DashboardDrawers';
 import SettingsView from './SettingsView';
 import ContextualNav from './ContextualNav';
+import GlobalSearchBar from './GlobalSearchBar';
 import TodayEntryForm from './TodayEntryForm';
+
+import ConfirmDialog from '../common/ConfirmDialog';
+import { ToastContainer } from '../common/Toast';
+import MobileBottomNav from './MobileBottomNav';
 import logoImg from '../../assets/logo.png';
 import luxuryBgImg from '../../assets/luxury_background.png';
 import './DashboardPage.css';
+import AiChatboard from './AiChatboard';
+
 
 export default function DashboardPage() {
   const { t, i18n } = useTranslation();
@@ -32,6 +39,14 @@ export default function DashboardPage() {
   const [tasks, setTasks]                 = useState([]);
   const [activeDrawer, setActiveDrawer]   = useState(null);
   const [toast, setToast]                 = useState('');
+  const [toasts, setToasts]               = useState([]);
+  const [confirmConfig, setConfirmConfig] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    variant: 'danger',
+    onConfirm: () => {},
+  });
   const [sidebarTab, setSidebarTab]       = useState('dashboard');
   const [importSkipped, setImportSkipped] = useState(false);
   const [setupBannerDismissed, setSetupBannerDismissed] = useState(false);
@@ -104,17 +119,43 @@ export default function DashboardPage() {
     setSetupStatus(setupStatusService.getSetupStatus());
   };
 
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3500);
+  const addToast = (msg, type = 'info', duration = 4000) => {
+    const id = Date.now() + Math.random();
+    setToasts((prev) => [...prev, { id, message: msg, type, duration }]);
+  };
+
+  const removeToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const showToast = (msg, type = 'success') => {
+    addToast(msg, type);
     refreshData();
   };
 
+  const openConfirm = ({ title, message, variant = 'danger', onConfirm }) => {
+    setConfirmConfig({
+      isOpen: true,
+      title,
+      message,
+      variant,
+      onConfirm: () => {
+        onConfirm();
+        setConfirmConfig((prev) => ({ ...prev, isOpen: false }));
+      },
+    });
+  };
+
   const handleDeleteEntry = (id) => {
-    if (window.confirm('Delete this transaction?')) {
-      dashboardService.deleteEntry(id);
-      showToast('Transaction deleted.');
-    }
+    openConfirm({
+      title: 'Delete Transaction?',
+      message: 'Are you sure you want to delete this transaction record? This action cannot be undone.',
+      variant: 'danger',
+      onConfirm: () => {
+        dashboardService.deleteEntry(id);
+        addToast('Transaction deleted successfully.', 'success');
+      },
+    });
   };
 
   const handleCompleteTask = (id, title) => {
@@ -144,7 +185,7 @@ export default function DashboardPage() {
           />
         );
       case 'reports':
-        return <ReportsView />;
+        return <ReportsView initialReport="daily_gst" />;
       case 'import':
         return (
           <ImportHub
@@ -302,11 +343,11 @@ export default function DashboardPage() {
                       <button type="button" className="dp-dropdown-item active">
                         🏢 {businessName} <span className="active-dot">●</span>
                       </button>
-                      <button type="button" className="dp-dropdown-item" onClick={() => alert('Multiple workspaces is a premium enterprise feature.')}>
+                      <button type="button" className="dp-dropdown-item" onClick={() => addToast('Multiple workspaces is a premium enterprise feature.', 'info')}>
                         🏢 Secondary Retail Shop
                       </button>
                       <div className="dp-dropdown-divider"></div>
-                      <button type="button" className="dp-dropdown-item action" onClick={() => alert('New workspace initialization...')}>
+                      <button type="button" className="dp-dropdown-item action" onClick={() => addToast('Workspace creation wizard coming soon.', 'info')}>
                         ➕ Create Workspace
                       </button>
                     </div>
@@ -316,15 +357,12 @@ export default function DashboardPage() {
             </div>
 
             {/* Global Search */}
-            <div className="dp-global-search">
-              <span className="dp-search-icon">🔍</span>
-              <input
-                id="global-search-input"
-                type="text"
-                placeholder="Search ledgers, products, queries (Ctrl+F)..."
-                className="dp-search-input"
-              />
-            </div>
+            <GlobalSearchBar
+              setSidebarTab={setSidebarTab}
+              setActiveDrawer={setActiveDrawer}
+              navigate={navigate}
+            />
+
 
             {/* Notification and Profile controls */}
             <div className="dp-topbar-right">
@@ -337,7 +375,7 @@ export default function DashboardPage() {
               <button 
                 type="button" 
                 className="dp-notification-bell" 
-                onClick={() => alert('You have no new notifications.')}
+                onClick={() => addToast('You have 2 pending system notifications.', 'info')}
                 title="Notifications"
               >
                 🔔
@@ -412,15 +450,39 @@ export default function DashboardPage() {
           )}
 
           {/* Render Tab Contents */}
+      <AiChatboard liveKpis={todayStats} />
           {renderTabContent()}
         </main>
       </div>
 
+      {/* ── Mobile Bottom Navigation Bar & FAB (+) ── */}
+      <MobileBottomNav
+        activeTab={sidebarTab}
+        onSelectTab={(tabKey) => {
+          if (tabKey === 'today') setSidebarTab('dashboard');
+          else setSidebarTab(tabKey);
+        }}
+        onOpenFab={() => openDrawer('invoice')}
+      />
+
+
       {/* ── Sliding Drawers ──────────────────────────────────────────────────── */}
+
       <DashboardDrawers
         activeDrawer={activeDrawer}
         onClose={() => setActiveDrawer(null)}
         onSuccess={showToast}
+      />
+
+      {/* ── Toast Notifications & Confirm Dialog ── */}
+      <ToastContainer toasts={toasts} onClose={removeToast} />
+      <ConfirmDialog
+        isOpen={confirmConfig.isOpen}
+        title={confirmConfig.title}
+        message={confirmConfig.message}
+        variant={confirmConfig.variant}
+        onConfirm={confirmConfig.onConfirm}
+        onCancel={() => setConfirmConfig((prev) => ({ ...prev, isOpen: false }))}
       />
     </div>
   );

@@ -9,6 +9,11 @@ class CustomerSerializer(serializers.ModelSerializer):
             "gstin", "credit_limit", "opening_balance", "created_at", "updated_at"
         )
 
+    def validate_phone(self, value):
+        if not value or not str(value).strip():
+            return None
+        return value
+
     def create(self, validated_data):
         validated_data['business'] = self.context['request'].user.business_profile
         return super().create(validated_data)
