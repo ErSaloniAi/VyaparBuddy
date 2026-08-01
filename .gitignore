@@ -1,12 +1,36 @@
+# Environments & Virtual Environments
 venv/
+.venv/
+env/
+ENV/
+
+# Python Cache & Bytecode
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 
+# Environment Variables & Secrets
 .env
+.env.*
+!.env.example
 
+# Node / Frontend Build
 node_modules/
+dist/
+build/
 
+# Celery & Task Schedules
+celerybeat-schedule*
+
+# Databases & Dev Artifacts
+*.sqlite3
 db.sqlite3
+scratch/
+*.log
 
-.idea/
+# IDE & OS Files
 .vscode/
+.idea/
+.DS_Store
+Thumbs.db

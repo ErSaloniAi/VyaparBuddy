@@ -20,7 +20,7 @@ import TodayEntryForm from './TodayEntryForm';
 import ConfirmDialog from '../common/ConfirmDialog';
 import { ToastContainer } from '../common/Toast';
 import MobileBottomNav from './MobileBottomNav';
-import logoImg from '../../assets/logo.png';
+import Logo from '../common/Logo';
 import luxuryBgImg from '../../assets/luxury_background.png';
 import './DashboardPage.css';
 import AiChatboard from './AiChatboard';
@@ -296,15 +296,23 @@ export default function DashboardPage() {
           paddingBottom: sidebarTab === 'entry' ? 0 : '80px',
         }}
       >
-        {/* Decorative Global Ambient Glowing Orbs Background */}
-        <div className="dp-ambient-glow">
-          <div className="dp-glow-orb orb-1"></div>
-          <div className="dp-glow-orb orb-2"></div>
-          <div className="dp-glow-orb orb-3"></div>
+        {/* HomePage Theme Background Layer (Aurora Mesh & Sweep) */}
+        <div className="dp-homepage-bg-layer" aria-hidden="true" />
+        <div className="dp-aurora-sweep" aria-hidden="true" />
+
+        {/* Animated Drifting Mesh Blobs (matching HomePage) */}
+        <div className="dp-mesh-blobs" aria-hidden="true">
+          <div className="dp-blob dp-blob--1" />
+          <div className="dp-blob dp-blob--2" />
+          <div className="dp-blob dp-blob--3" />
+          <div className="dp-blob dp-blob--4" />
         </div>
 
+        {/* Noise Texture Overlay */}
+        <div className="dp-noise-overlay" aria-hidden="true" />
+
         {/* Global Floating Particles (Matching HomePage theme) */}
-        <div className="dp-particles">
+        <div className="dp-particles" aria-hidden="true">
           <div className="dp-particle" />
           <div className="dp-particle" />
           <div className="dp-particle" />
@@ -323,11 +331,11 @@ export default function DashboardPage() {
             {/* Logo and Workspace Switcher */}
             <div className="dp-topbar-left">
               <div className="dp-brand-box">
-                <img 
-                  src={logoImg} 
-                  alt="VyaparBuddy Logo" 
-                  className="dp-header-logo" 
-                  style={{ cursor: 'pointer' }}
+                <Logo
+                  size="sm"
+                  variant="gradient"
+                  showText={false}
+                  clickable
                   onClick={() => setSidebarTab('dashboard')}
                 />
                 <div className="dp-workspace-switcher" onClick={() => setIsWorkspaceOpen(!isWorkspaceOpen)}>

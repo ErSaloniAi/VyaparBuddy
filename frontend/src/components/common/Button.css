@@ -1,0 +1,126 @@
+.vb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+  font-weight: 600;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  outline: none;
+}
+
+.vb-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.vb-btn:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.35);
+}
+
+.vb-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.vb-btn--full {
+  width: 100%;
+}
+
+/* Sizes */
+.vb-btn--sm {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+}
+
+.vb-btn--md {
+  height: 42px;
+  padding: 0 18px;
+  font-size: 0.875rem;
+}
+
+.vb-btn--lg {
+  height: 50px;
+  padding: 0 24px;
+  font-size: 1rem;
+}
+
+/* Variants */
+.vb-btn--primary {
+  background: linear-gradient(135deg, #FF6B35 0%, #F59E0B 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(255, 107, 53, 0.3);
+}
+
+.vb-btn--primary:hover:not(:disabled) {
+  box-shadow: 0 6px 20px rgba(255, 107, 53, 0.45);
+  transform: translateY(-1px);
+}
+
+.vb-btn--secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #F1F5F9;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.vb-btn--secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.vb-btn--outline {
+  background: transparent;
+  color: #F1F5F9;
+  border-color: rgba(255, 107, 53, 0.5);
+}
+
+.vb-btn--outline:hover:not(:disabled) {
+  background: rgba(255, 107, 53, 0.1);
+  border-color: #FF6B35;
+}
+
+.vb-btn--ghost {
+  background: transparent;
+  color: #94A3B8;
+}
+
+.vb-btn--ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  color: #F1F5F9;
+}
+
+.vb-btn--danger {
+  background: rgba(239, 68, 68, 0.15);
+  color: #EF4444;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.vb-btn--danger:hover:not(:disabled) {
+  background: #EF4444;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+}
+
+/* Spinner for loading state */
+.vb-btn__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: vbSpin 0.7s linear infinite;
+  display: inline-block;
+}
+
+@keyframes vbSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

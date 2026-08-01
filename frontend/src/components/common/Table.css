@@ -1,0 +1,55 @@
+.vb-table-container {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-lg, 14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #161B22;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  -webkit-overflow-scrolling: touch;
+}
+
+.vb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.vb-table__head {
+  background: rgba(15, 23, 42, 0.8);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.vb-table__th {
+  padding: 14px 18px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94A3B8;
+  white-space: nowrap;
+}
+
+.vb-table__body tr {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  transition: background-color 150ms ease;
+}
+
+.vb-table__body tr:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.vb-table__body td {
+  padding: 14px 18px;
+  color: #F1F5F9;
+  vertical-align: middle;
+}
+
+.vb-table__empty-td {
+  padding: 40px 20px !important;
+  text-align: center;
+}

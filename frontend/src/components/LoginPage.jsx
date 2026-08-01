@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { authService } from '../api/authService';
 import { setupStatusService } from '../services/setupStatusService';
-import logoImg from '../assets/logo.png';
+import Logo from './common/Logo';
+import Input from './common/Input';
+import Button from './common/Button';
 import './AuthPage.css';
 
 function LoginPage() {
@@ -27,11 +29,10 @@ function LoginPage() {
     setLoading(true);
 
     try {
-      const user = await authService.login({
+      await authService.login({
         email: form.email.trim().toLowerCase(),
         password: form.password,
       });
-      // Check if onboarding draft exists (incomplete onboarding)
       const status = setupStatusService.getSetupStatus();
       if (status.setupCompleted) {
         navigate('/dashboard', { replace: true });
@@ -49,16 +50,15 @@ function LoginPage() {
 
   return (
     <div className="auth-page">
-      {/* Absolute language switcher at top right of Auth page */}
-      <div style={{ position: 'absolute', top: '16px', right: '16px', display: 'flex', gap: '8px' }}>
+      {/* Absolute language switcher at top right */}
+      <div style={{ position: 'absolute', top: '20px', right: '20px', display: 'flex', gap: '8px', zIndex: 10 }}>
         {['en', 'hi', 'gu'].map((lng) => {
           const isSelected = i18n.language === lng;
           return (
-            <button
+            <Button
               key={lng}
-              type="button"
-              className={`ob-btn ${isSelected ? 'ob-btn--primary' : 'ob-btn--ghost'}`}
-              style={{ padding: '4px 10px', fontSize: '11px', minWidth: 'auto' }}
+              variant={isSelected ? 'primary' : 'ghost'}
+              size="sm"
               onClick={() => {
                 i18n.changeLanguage(lng);
                 localStorage.setItem('vyaparbuddy_language', lng);
@@ -66,16 +66,15 @@ function LoginPage() {
               }}
             >
               {lng === 'en' ? 'English' : lng === 'hi' ? 'हिंदी' : 'ગુજરાતી'}
-            </button>
+            </Button>
           );
         })}
       </div>
 
-      <section className="auth-panel">
-        <Link to="/" className="auth-brand" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <img src={logoImg} alt="VyaparBuddy Logo" style={{ width: '36px', height: '36px', borderRadius: '6px' }} />
-          <span>VyaparBuddy</span>
-        </Link>
+      <section className="auth-panel animate-scale-in">
+        <div className="auth-brand-wrapper" style={{ marginBottom: '24px' }}>
+          <Logo size="lg" clickable href="/" />
+        </div>
 
         <div className="auth-heading">
           <h1>{t('auth.login.title')}</h1>
@@ -85,35 +84,39 @@ function LoginPage() {
         <form className="auth-form" onSubmit={handleSubmit}>
           {error && <div className="auth-error">{error}</div>}
 
-          <div className="auth-field">
-            <label htmlFor="email">{t('auth.login.email_label')}</label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={form.email}
-              onChange={updateField}
-              required
-            />
-          </div>
+          <Input
+            label={t('auth.login.email_label')}
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={updateField}
+            required
+            placeholder="owner@example.com"
+          />
 
-          <div className="auth-field">
-            <label htmlFor="password">{t('auth.login.password_label')}</label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={form.password}
-              onChange={updateField}
-              required
-            />
-          </div>
+          <Input
+            label={t('auth.login.password_label')}
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            value={form.password}
+            onChange={updateField}
+            required
+            placeholder="••••••••"
+          />
 
-          <button className="auth-submit" type="submit" disabled={loading}>
-            {loading ? t('common.saving') : t('auth.login.submit_btn')}
-          </button>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            fullWidth
+            isLoading={loading}
+          >
+            {t('auth.login.submit_btn')}
+          </Button>
         </form>
 
         <p className="auth-switch">

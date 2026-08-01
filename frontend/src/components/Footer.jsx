@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import Logo from './common/Logo';
 import './Footer.css';
 
 const SocialIcons = () => (
@@ -70,10 +71,7 @@ export default function Footer() {
         <div className="footer__top">
           {/* Brand */}
           <div className="footer__brand">
-            <a href="#" className="footer__logo">
-              <span className="footer__logo-icon">⚡</span>
-              <span className="footer__logo-text">VyaparBuddy</span>
-            </a>
+            <Logo size="md" clickable href="#" />
             <p className="footer__tagline">
               {t('landing.footer.tagline', 'AI-powered business intelligence for smarter decisions.')}
             </p>
@@ -120,7 +118,7 @@ export default function Footer() {
         {/* Bottom */}
         <div className="footer__bottom">
           <p className="footer__copyright">
-            {t('landing.footer.copyright', '© 2024 VyaparBuddy. All rights reserved.')}
+            {t('landing.footer.copyright', '© 2026 VyaparBuddy. All rights reserved.')}
           </p>
           <SocialIcons />
         </div>

@@ -1,9 +1,24 @@
+@import './components/common/Logo.css';
+@import './components/common/Button.css';
+@import './components/common/Card.css';
+@import './components/common/Modal.css';
+@import './components/common/Skeleton.css';
+@import './components/common/Input.css';
+@import './components/common/Table.css';
+
 :root {
   /* Brand/Accent Colors (Deep Saffron #FF6B35 & Turmeric Gold #F59E0B) */
   --dp-primary: #FF6B35;
   --dp-primary-glow: rgba(255, 107, 53, 0.22);
   --dp-accent: #F59E0B;
   --dp-accent-glow: rgba(245, 158, 11, 0.2);
+
+  /* Standardized Animations & Timing Tokens */
+  --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 350ms;
 
   /* Status Colors */
   --dp-status-paid: #10B981;
@@ -32,6 +47,7 @@
   --text-section: 1.375rem;
   --text-body: 0.875rem;
   --text-caption: 0.75rem;
+
 
 
   /* Backward Compatibility Mapping */

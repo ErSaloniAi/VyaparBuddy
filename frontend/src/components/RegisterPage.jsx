@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { authService } from '../api/authService';
-import logoImg from '../assets/logo.png';
+import Logo from './common/Logo';
+import Input from './common/Input';
+import Button from './common/Button';
 import './AuthPage.css';
 
 function RegisterPage() {
@@ -55,16 +57,15 @@ function RegisterPage() {
 
   return (
     <div className="auth-page">
-      {/* Absolute language switcher at top right of Auth page */}
-      <div style={{ position: 'absolute', top: '16px', right: '16px', display: 'flex', gap: '8px' }}>
+      {/* Absolute language switcher at top right */}
+      <div style={{ position: 'absolute', top: '20px', right: '20px', display: 'flex', gap: '8px', zIndex: 10 }}>
         {['en', 'hi', 'gu'].map((lng) => {
           const isSelected = i18n.language === lng;
           return (
-            <button
+            <Button
               key={lng}
-              type="button"
-              className={`ob-btn ${isSelected ? 'ob-btn--primary' : 'ob-btn--ghost'}`}
-              style={{ padding: '4px 10px', fontSize: '11px', minWidth: 'auto' }}
+              variant={isSelected ? 'primary' : 'ghost'}
+              size="sm"
               onClick={() => {
                 i18n.changeLanguage(lng);
                 localStorage.setItem('vyaparbuddy_language', lng);
@@ -72,16 +73,15 @@ function RegisterPage() {
               }}
             >
               {lng === 'en' ? 'English' : lng === 'hi' ? 'हिंदी' : 'ગુજરાતી'}
-            </button>
+            </Button>
           );
         })}
       </div>
 
-      <section className="auth-panel">
-        <Link to="/" className="auth-brand" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <img src={logoImg} alt="VyaparBuddy Logo" style={{ width: '36px', height: '36px', borderRadius: '6px' }} />
-          <span>VyaparBuddy</span>
-        </Link>
+      <section className="auth-panel animate-scale-in">
+        <div className="auth-brand-wrapper" style={{ marginBottom: '24px' }}>
+          <Logo size="lg" clickable href="/" />
+        </div>
 
         <div className="auth-heading">
           <h1>{t('auth.register.title')}</h1>
@@ -91,74 +91,75 @@ function RegisterPage() {
         <form className="auth-form" onSubmit={handleSubmit}>
           {error && <div className="auth-error">{error}</div>}
 
-          <div className="auth-field">
-            <label htmlFor="full_name">{t('auth.register.name_label')}</label>
-            <input
-              id="full_name"
-              name="full_name"
-              type="text"
-              autoComplete="name"
-              value={form.full_name}
-              onChange={updateField}
-            />
-          </div>
+          <Input
+            label={t('auth.register.name_label')}
+            id="full_name"
+            name="full_name"
+            type="text"
+            autoComplete="name"
+            value={form.full_name}
+            onChange={updateField}
+            placeholder="Rahul Sharma"
+          />
 
-          <div className="auth-field">
-            <label htmlFor="business_name">{t('auth.register.biz_label')}</label>
-            <input
-              id="business_name"
-              name="business_name"
-              type="text"
-              autoComplete="organization"
-              value={form.business_name}
-              onChange={updateField}
-            />
-          </div>
+          <Input
+            label={t('auth.register.biz_label')}
+            id="business_name"
+            name="business_name"
+            type="text"
+            autoComplete="organization"
+            value={form.business_name}
+            onChange={updateField}
+            placeholder="Sharma General Store"
+          />
 
-          <div className="auth-field">
-            <label htmlFor="email">{t('auth.register.email_label')}</label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={form.email}
-              onChange={updateField}
-              required
-            />
-          </div>
+          <Input
+            label={t('auth.register.email_label')}
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={updateField}
+            required
+            placeholder="owner@example.com"
+          />
 
-          <div className="auth-field">
-            <label htmlFor="password">{t('auth.register.password_label')}</label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={10}
-              value={form.password}
-              onChange={updateField}
-              required
-            />
-          </div>
+          <Input
+            label={t('auth.register.password_label')}
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={10}
+            value={form.password}
+            onChange={updateField}
+            required
+            placeholder="Minimum 10 characters"
+          />
 
-          <div className="auth-field">
-            <label htmlFor="confirm_password">{t('auth.register.confirm_password_label')}</label>
-            <input
-              id="confirm_password"
-              name="confirm_password"
-              type="password"
-              autoComplete="new-password"
-              minLength={10}
-              value={form.confirm_password}
-              onChange={updateField}
-              required
-            />
-          </div>
+          <Input
+            label={t('auth.register.confirm_password_label')}
+            id="confirm_password"
+            name="confirm_password"
+            type="password"
+            autoComplete="new-password"
+            minLength={10}
+            value={form.confirm_password}
+            onChange={updateField}
+            required
+            placeholder="Re-enter password"
+          />
 
-          <button className="auth-submit" type="submit" disabled={loading}>
-            {loading ? t('common.saving') : t('auth.register.submit_btn')}
-          </button>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            fullWidth
+            isLoading={loading}
+          >
+            {t('auth.register.submit_btn')}
+          </Button>
         </form>
 
         <p className="auth-switch">

@@ -1,91 +1,97 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import Logo from './common/Logo';
+import Button from './common/Button';
 import './Navbar.css';
 
 function Navbar({ onLogin, onRegister }) {
   const { t, i18n } = useTranslation();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('features');
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
+
+      // Detect active hash section on scroll
+      const sections = ['features', 'how-it-works', 'reports', 'ai-assistant'];
+      for (const sectionId of sections) {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= 150 && rect.bottom >= 150) {
+            setActiveSection(sectionId);
+            break;
+          }
+        }
+      }
     };
+
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const navLinks = [
-    { label: t('landing.nav.features'), href: '#features' },
-    { label: t('landing.nav.how_it_works'), href: '#how-it-works' },
-    { label: t('landing.nav.reports'), href: '#reports' },
-    { label: t('landing.nav.ai_assistant'), href: '#ai-assistant' },
+    { label: t('landing.nav.features', 'Features'), href: '#features', id: 'features' },
+    { label: t('landing.nav.how_it_works', 'How It Works'), href: '#how-it-works', id: 'how-it-works' },
+    { label: t('landing.nav.reports', 'Reports'), href: '#reports', id: 'reports' },
+    { label: t('landing.nav.ai_assistant', 'AI Assistant'), href: '#ai-assistant', id: 'ai-assistant' },
   ];
 
   return (
     <header className={`navbar ${scrolled ? 'navbar--scrolled' : ''}`} id="navbar">
       <div className="navbar__inner container">
-        <a href="#" className="navbar__logo" id="logo">
-          <div className="navbar__logo-icon">
-            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-              <rect width="28" height="28" rx="8" fill="url(#logo-grad)" />
-              <path d="M8 14L12 10L16 14L20 10" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M8 18L12 14L16 18L20 14" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" />
-              <defs>
-                <linearGradient id="logo-grad" x1="0" y1="0" x2="28" y2="28">
-                  <stop stopColor="#8B5CF6" />
-                  <stop offset="1" stopColor="#06D6A0" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-          <span className="navbar__logo-text">
-            Vyapar<span className="navbar__logo-accent">Buddy</span>
-          </span>
-        </a>
+        <Logo size="md" clickable href="#" />
 
         <nav className={`navbar__nav ${mobileMenuOpen ? 'navbar__nav--open' : ''}`} id="main-nav">
-          {navLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="navbar__link"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {link.label}
-            </a>
-          ))}
+          {navLinks.map((link) => {
+            const isActive = activeSection === link.id;
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                className={`navbar__link ${isActive ? 'navbar__link--active' : ''}`}
+                onClick={() => {
+                  setActiveSection(link.id);
+                  setMobileMenuOpen(false);
+                }}
+              >
+                {link.label}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="navbar__actions">
-          {/* Language selection pills */}
-          <div style={{ display: 'flex', gap: '4px', marginRight: '8px' }}>
+          {/* Language Selection Pills */}
+          <div className="navbar__lang-pills">
             {['en', 'hi', 'gu'].map((lng) => {
               const isSelected = i18n.language === lng;
               return (
                 <button
                   key={lng}
                   type="button"
-                  className={`ob-btn ${isSelected ? 'ob-btn--primary' : 'ob-btn--ghost'}`}
-                  style={{ padding: '4px 8px', fontSize: '9px', minWidth: 'auto', height: '24px' }}
+                  className={`navbar__lang-btn ${isSelected ? 'navbar__lang-btn--active' : ''}`}
                   onClick={() => {
                     i18n.changeLanguage(lng);
                     localStorage.setItem('vyaparbuddy_language', lng);
                     window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
                   }}
                 >
-                  {lng === 'en' ? 'EN' : lng === 'hi' ? 'HI' : 'GU'}
+                  {lng.toUpperCase()}
                 </button>
               );
             })}
           </div>
 
-          <button onClick={onLogin} className="navbar__btn navbar__btn--ghost" id="login-btn">
-            {t('landing.nav.login')}
-          </button>
-          <button onClick={onRegister} className="navbar__btn navbar__btn--primary" id="signup-btn">
-            {t('landing.nav.get_started')}
-          </button>
+          <Button variant="ghost" size="sm" onClick={onLogin} id="login-btn">
+            {t('landing.nav.login', 'Login')}
+          </Button>
+
+          <Button variant="primary" size="sm" onClick={onRegister} id="signup-btn">
+            {t('landing.nav.get_started', 'Get Started')}
+          </Button>
         </div>
 
         <button
@@ -100,29 +106,37 @@ function Navbar({ onLogin, onRegister }) {
         </button>
       </div>
 
+      {/* Mobile Slide-Out Drawer */}
       {mobileMenuOpen && (
-        <div className="navbar__mobile-menu">
-          {navLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="navbar__mobile-link"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {link.label}
-            </a>
-          ))}
+        <div className="navbar__mobile-menu animate-slide-down">
+          <div className="navbar__mobile-links">
+            {navLinks.map((link) => {
+              const isActive = activeSection === link.id;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className={`navbar__mobile-link ${isActive ? 'navbar__mobile-link--active' : ''}`}
+                  onClick={() => {
+                    setActiveSection(link.id);
+                    setMobileMenuOpen(false);
+                  }}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
+          </div>
+
           <div className="navbar__mobile-actions">
-            {/* Language Selector in Mobile Menu */}
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', margin: '8px 0' }}>
+            <div className="navbar__mobile-lang">
               {['en', 'hi', 'gu'].map((lng) => {
                 const isSelected = i18n.language === lng;
                 return (
-                  <button
+                  <Button
                     key={lng}
-                    type="button"
-                    className={`ob-btn ${isSelected ? 'ob-btn--primary' : 'ob-btn--ghost'}`}
-                    style={{ padding: '6px 12px', fontSize: '11px', minWidth: 'auto' }}
+                    variant={isSelected ? 'primary' : 'ghost'}
+                    size="sm"
                     onClick={() => {
                       i18n.changeLanguage(lng);
                       localStorage.setItem('vyaparbuddy_language', lng);
@@ -131,12 +145,33 @@ function Navbar({ onLogin, onRegister }) {
                     }}
                   >
                     {lng === 'en' ? 'English' : lng === 'hi' ? 'हिंदी' : 'ગુજરાતી'}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
-            <button onClick={() => { onLogin(); setMobileMenuOpen(false); }} className="navbar__btn navbar__btn--ghost">{t('landing.nav.login')}</button>
-            <button onClick={() => { onRegister(); setMobileMenuOpen(false); }} className="navbar__btn navbar__btn--primary">{t('landing.nav.get_started')}</button>
+
+            <div className="navbar__mobile-btns">
+              <Button
+                variant="ghost"
+                fullWidth
+                onClick={() => {
+                  onLogin();
+                  setMobileMenuOpen(false);
+                }}
+              >
+                {t('landing.nav.login', 'Login')}
+              </Button>
+              <Button
+                variant="primary"
+                fullWidth
+                onClick={() => {
+                  onRegister();
+                  setMobileMenuOpen(false);
+                }}
+              >
+                {t('landing.nav.get_started', 'Get Started')}
+              </Button>
+            </div>
           </div>
         </div>
       )}
