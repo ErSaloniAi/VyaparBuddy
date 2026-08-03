@@ -1,17 +1,24 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Info, Trash2, X } from 'lucide-react';
 import './ConfirmDialog.css';
 
 export default function ConfirmDialog({
   isOpen,
-  title = 'Are you sure?',
-  message = 'This action cannot be undone.',
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  title,
+  message,
+  confirmText,
+  cancelText,
   variant = 'danger', // 'danger' | 'warning' | 'info'
   onConfirm,
   onCancel,
 }) {
+  const { t } = useTranslation();
+
+  const displayTitle = title || t('common.are_you_sure', 'Are you sure?');
+  const displayMessage = message || t('common.cannot_undo', 'This action cannot be undone.');
+  const displayConfirm = confirmText || t('common.confirm', 'Confirm');
+  const displayCancel = cancelText || t('common.cancel', 'Cancel');
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && isOpen) {
@@ -70,10 +77,10 @@ export default function ConfirmDialog({
           </div>
           <div>
             <h3 id="confirm-dialog-title" className="confirm-dialog-title">
-              {title}
+              {displayTitle}
             </h3>
             <p id="confirm-dialog-message" className="confirm-dialog-message">
-              {message}
+              {displayMessage}
             </p>
           </div>
         </div>
@@ -81,18 +88,17 @@ export default function ConfirmDialog({
         <div className="confirm-dialog-actions">
           <button
             type="button"
-            className="confirm-btn-cancel"
+            className="confirm-dialog-btn cancel"
             onClick={onCancel}
           >
-            {cancelText}
+            {displayCancel}
           </button>
           <button
             type="button"
-            className={`confirm-btn-action variant-${variant}`}
+            className={`confirm-dialog-btn confirm variant-${variant}`}
             onClick={onConfirm}
-            autoFocus
           >
-            {confirmText}
+            {displayConfirm}
           </button>
         </div>
       </div>

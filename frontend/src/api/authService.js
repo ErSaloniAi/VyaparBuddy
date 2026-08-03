@@ -24,14 +24,10 @@ function saveSession(data) {
   if (data.refresh) localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh);
   if (data.user)    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
   
-  if (data.businesses && data.businesses.length > 0) {
-    const biz = data.businesses[0];
-    const userPreferredLang = localStorage.getItem('vyaparbuddy_language');
-    const langToUse = userPreferredLang || biz.language || 'en';
-    localStorage.setItem('vyaparbuddy_language', langToUse);
-    i18n.changeLanguage(langToUse);
-    window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
-  }
+  const currentLang = localStorage.getItem('vyaparbuddy_language') || data.user?.language || (data.businesses && data.businesses[0]?.language) || 'en';
+  localStorage.setItem('vyaparbuddy_language', currentLang);
+  i18n.changeLanguage(currentLang);
+  window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
 
   // Pre-seed onboarding draft with business name so SmartRouteGuard opens dashboard
   const bName = data.user?.business_name || (data.businesses && data.businesses[0]?.name) || 'My Business';
@@ -53,8 +49,10 @@ function clearSession() {
 /**
  * Clear ALL VyaparBuddy app state from localStorage.
  * Called before registration so a new account always starts fresh.
+ * Preserves the user's selected language.
  */
 function clearAllAppState() {
+  const preservedLang = localStorage.getItem('vyaparbuddy_language');
   clearSession();
   const keysToRemove = [];
   for (let i = 0; i < localStorage.length; i++) {
@@ -62,6 +60,10 @@ function clearAllAppState() {
     if (key && key.startsWith('vyaparbuddy_')) keysToRemove.push(key);
   }
   keysToRemove.forEach((k) => localStorage.removeItem(k));
+  if (preservedLang) {
+    localStorage.setItem('vyaparbuddy_language', preservedLang);
+    i18n.changeLanguage(preservedLang);
+  }
 }
 
 // ─── Request interceptor — attach Bearer token ────────────────────────────────

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
@@ -6,10 +6,10 @@ import { manualDataService } from '../../services/manualDataService';
 import { dashboardService } from '../../services/dashboardService';
 
 export default function ImportHub({ onImportSuccess }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
-  // ─── 12 Import Modules — Plain-language labels for shopkeepers ─────────────
-  const SCHEMAS = {
+  // ─── 12 Import Modules — Reactive Plain-language labels ─────────────
+  const SCHEMAS = useMemo(() => ({
     products: {
       label: t('importhub.items.products', 'Your products & stock'),
       icon: '📦',
@@ -62,9 +62,9 @@ export default function ImportHub({ onImportSuccess }) {
       ]
     },
     customers: {
-      label: t('manual.modules.customers.label', 'Who owes you money?'),
+      label: t('importhub.items.customers', 'Who owes you money?'),
       icon: '👥',
-      desc: t('manual.modules.customers.desc', 'Add your customers and track how much they owe you.'),
+      desc: t('importhub.items.customers_desc', 'Add your customers and track how much they owe you.'),
       tier: 2,
       fields: [
         { key: 'customer_name', label: t('importhub.fields.customer_name', 'Customer Name'), required: true, type: 'text' },
@@ -77,9 +77,9 @@ export default function ImportHub({ onImportSuccess }) {
       ]
     },
     suppliers: {
-      label: t('manual.modules.suppliers.label', 'Who do you owe money to?'),
+      label: t('importhub.items.suppliers', 'Who do you owe money to?'),
       icon: '🚚',
-      desc: t('manual.modules.suppliers.desc', 'Add suppliers you buy from and track what you owe them.'),
+      desc: t('importhub.items.suppliers_desc', 'Add suppliers you buy from and track what you owe them.'),
       tier: 2,
       fields: [
         { key: 'supplier_name', label: t('importhub.fields.supplier_name', 'Supplier Name'), required: true, type: 'text' },
@@ -91,9 +91,9 @@ export default function ImportHub({ onImportSuccess }) {
       ]
     },
     purchases: {
-      label: t('common.purchase_bills', 'Stock you bought'),
+      label: t('importhub.items.purchases', 'Stock you bought'),
       icon: '🛒',
-      desc: t('manual.modules.suppliers.desc', 'Record the goods you purchased from suppliers.'),
+      desc: t('importhub.items.purchases_desc', 'Record the goods you purchased from suppliers.'),
       tier: 2,
       fields: [
         { key: 'supplier_name', label: t('importhub.fields.bought_from', 'Bought From'), required: true, type: 'text' },
@@ -106,97 +106,97 @@ export default function ImportHub({ onImportSuccess }) {
       ]
     },
     payments: {
-      label: t('common.payments_label', 'Payments received & given'),
+      label: t('importhub.items.payments', 'Payments received & given'),
       icon: '💳',
-      desc: t('common.payments_desc', 'Track money coming in from customers and going out to suppliers.'),
+      desc: t('importhub.items.payments_desc', 'Track money coming in from customers and going out to suppliers.'),
       tier: 2,
       fields: [
-        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
-        { key: 'party_name', label: t('common.party_name', 'Who'), required: true, type: 'text' },
-        { key: 'type', label: t('common.payment_type', 'Received or given'), required: true, type: 'select', options: ['payment_in', 'payment_out'] },
-        { key: 'amount', label: t('common.amount', 'Amount (₹)'), required: true, type: 'number' },
-        { key: 'payment_mode', label: t('settings.financials.default_mode', 'How'), required: true, type: 'select', options: ['upi', 'cash', 'bank'] },
-        { key: 'ref_number', label: t('common.ref_number', 'Reference / receipt no.'), required: false, type: 'text' },
+        { key: 'date', label: t('importhub.fields.date', 'Date'), required: true, type: 'date' },
+        { key: 'party_name', label: t('importhub.fields.customer_name', 'Who'), required: true, type: 'text' },
+        { key: 'type', label: t('importhub.fields.payment_mode', 'Received or given'), required: true, type: 'select', options: ['payment_in', 'payment_out'] },
+        { key: 'amount', label: t('importhub.fields.amount', 'Amount (₹)'), required: true, type: 'number' },
+        { key: 'payment_mode', label: t('importhub.fields.payment_mode', 'How'), required: true, type: 'select', options: ['upi', 'cash', 'bank'] },
+        { key: 'ref_number', label: t('importhub.fields.invoice_number', 'Reference / receipt no.'), required: false, type: 'text' },
       ]
     },
     stock_movements: {
-      label: t('manual.modules.opening_stock.label', 'Stock changes'),
+      label: t('importhub.items.stock_movements', 'Stock changes'),
       icon: '🔄',
-      desc: t('manual.modules.opening_stock.desc', 'Record returns, damaged items, or fix stock counts.'),
+      desc: t('importhub.items.stock_movements_desc', 'Record returns, damaged items, or fix stock counts.'),
       tier: 3,
       fields: [
-        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
-        { key: 'sku', label: t('common.sku_code', 'Product code'), required: true, type: 'text' },
-        { key: 'type', label: t('common.reason', 'Why'), required: true, type: 'select', options: ['Sold', 'Returned', 'Damaged', 'Expired', 'Corrected'] },
-        { key: 'qty', label: t('common.qty', 'How many (+/-)'), required: true, type: 'number' },
-        { key: 'reason', label: t('common.desc', 'Note'), required: false, type: 'text' },
+        { key: 'date', label: t('importhub.fields.date', 'Date'), required: true, type: 'date' },
+        { key: 'sku', label: t('importhub.fields.sku', 'Product code'), required: true, type: 'text' },
+        { key: 'type', label: t('importhub.fields.category', 'Why'), required: true, type: 'select', options: ['Sold', 'Returned', 'Damaged', 'Expired', 'Corrected'] },
+        { key: 'qty', label: t('importhub.fields.qty', 'How many (+/-)'), required: true, type: 'number' },
+        { key: 'reason', label: t('importhub.fields.description', 'Note'), required: false, type: 'text' },
       ]
     },
     cashflow: {
-      label: t('common.cashflow_label', 'Cash in your register'),
+      label: t('importhub.items.cashflow', 'Cash in your register'),
       icon: '💵',
-      desc: t('common.cashflow_desc', 'Track how much cash you started with, received, and spent each day.'),
+      desc: t('importhub.items.cashflow_desc', 'Track how much cash you started with, received, and spent each day.'),
       tier: 3,
       fields: [
-        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
-        { key: 'opening_cash', label: t('common.opening_cash', 'Started with (₹)'), required: true, type: 'number' },
-        { key: 'cash_in', label: t('common.cash_in', 'Cash came in (₹)'), required: true, type: 'number' },
-        { key: 'cash_out', label: t('common.cash_out', 'Cash went out (₹)'), required: true, type: 'number' },
-        { key: 'closing_cash', label: t('common.closing_cash', 'Ended with (₹)'), required: true, type: 'number' },
-        { key: 'bank_deposit', label: t('common.bank_deposit', 'Deposited to bank (₹)'), required: false, type: 'number', defaultValue: 0 },
-        { key: 'upi_collections', label: t('common.upi_collections', 'UPI received (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'date', label: t('importhub.fields.date', 'Date'), required: true, type: 'date' },
+        { key: 'opening_cash', label: t('importhub.fields.opening_balance', 'Started with (₹)'), required: true, type: 'number' },
+        { key: 'cash_in', label: t('importhub.fields.amount', 'Cash came in (₹)'), required: true, type: 'number' },
+        { key: 'cash_out', label: t('importhub.fields.amount', 'Cash went out (₹)'), required: true, type: 'number' },
+        { key: 'closing_cash', label: t('importhub.fields.amount', 'Ended with (₹)'), required: true, type: 'number' },
+        { key: 'bank_deposit', label: t('importhub.fields.amount', 'Deposited to bank (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'upi_collections', label: t('importhub.fields.amount', 'UPI received (₹)'), required: false, type: 'number', defaultValue: 0 },
       ]
     },
     employees: {
-      label: t('manual.modules.employees.label', 'Staff & salary'),
+      label: t('importhub.items.employees', 'Staff & salary'),
       icon: '👷',
-      desc: t('manual.modules.employees.desc', 'Keep track of your staff, their attendance, and salary payments.'),
+      desc: t('importhub.items.employees_desc', 'Keep track of your staff, their attendance, and salary payments.'),
       tier: 3,
       fields: [
-        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
-        { key: 'employee_name', label: t('importhub.fields.employee_name', 'Staff Name'), required: true, type: 'text' },
-        { key: 'attendance', label: t('common.attendance', 'Present today?'), required: true, type: 'select', options: ['Present', 'Absent', 'Leave'] },
-        { key: 'salary', label: t('common.salary', 'Salary paid (₹)'), required: false, type: 'number', defaultValue: 0 },
-        { key: 'incentives', label: t('common.bonus', 'Bonus (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'date', label: t('importhub.fields.date', 'Date'), required: true, type: 'date' },
+        { key: 'employee_name', label: t('importhub.fields.customer_name', 'Staff Name'), required: true, type: 'text' },
+        { key: 'attendance', label: t('importhub.fields.category', 'Present today?'), required: true, type: 'select', options: ['Present', 'Absent', 'Leave'] },
+        { key: 'salary', label: t('importhub.fields.amount', 'Salary paid (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'incentives', label: t('importhub.fields.discount', 'Bonus (₹)'), required: false, type: 'number', defaultValue: 0 },
       ]
     },
     returns: {
-      label: t('common.returns_label', 'Returns & refunds'),
+      label: t('importhub.items.returns', 'Returns & refunds'),
       icon: '↩️',
-      desc: t('common.returns_desc', 'Record items customers returned or items you sent back to suppliers.'),
+      desc: t('importhub.items.returns_desc', 'Record items customers returned or items you sent back to suppliers.'),
       tier: 3,
       fields: [
-        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
-        { key: 'type', label: t('common.return_type', 'Who returned'), required: true, type: 'select', options: ['Customer returned', 'Sent back to supplier'] },
-        { key: 'invoice_ref', label: t('common.original_bill', 'Original bill no.'), required: true, type: 'text' },
-        { key: 'product_name', label: t('common.product_name', 'Product Name'), required: true, type: 'text' },
-        { key: 'qty', label: t('common.qty', 'How many'), required: true, type: 'number' },
-        { key: 'refund_amount', label: t('common.refund_amount', 'Refund amount (₹)'), required: true, type: 'number' },
+        { key: 'date', label: t('importhub.fields.date', 'Date'), required: true, type: 'date' },
+        { key: 'type', label: t('importhub.fields.category', 'Who returned'), required: true, type: 'select', options: ['Customer returned', 'Sent back to supplier'] },
+        { key: 'invoice_ref', label: t('importhub.fields.invoice_number', 'Original bill no.'), required: true, type: 'text' },
+        { key: 'product_name', label: t('importhub.fields.product_name', 'Product Name'), required: true, type: 'text' },
+        { key: 'qty', label: t('importhub.fields.qty', 'How many'), required: true, type: 'number' },
+        { key: 'refund_amount', label: t('importhub.fields.amount', 'Refund amount (₹)'), required: true, type: 'number' },
       ]
     },
     business_summary: {
-      label: t('common.daily_summary', 'Daily summary'),
+      label: t('importhub.items.business_summary', 'Daily summary'),
       icon: '📊',
-      desc: t('common.daily_summary_desc', 'Log your end-of-day totals — how many customers, total sales, profit.'),
+      desc: t('importhub.items.business_summary_desc', 'Log your end-of-day totals — how many customers, total sales, profit.'),
       tier: 3,
       fields: [
-        { key: 'date', label: t('common.date', 'Date'), required: true, type: 'date' },
-        { key: 'total_orders', label: t('common.total_sales_count', 'How many sales'), required: true, type: 'number' },
-        { key: 'customers_served', label: t('common.customers_served', 'Customers served'), required: true, type: 'number' },
-        { key: 'revenue', label: t('common.total_sales', 'Total sales (₹)'), required: true, type: 'number' },
-        { key: 'profit', label: t('common.profit', 'Profit (₹)'), required: true, type: 'number' },
-        { key: 'loss', label: t('common.loss', 'Loss (₹)'), required: false, type: 'number', defaultValue: 0 },
-        { key: 'pending_orders', label: t('common.pending_orders', 'Pending orders'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'date', label: t('importhub.fields.date', 'Date'), required: true, type: 'date' },
+        { key: 'total_orders', label: t('importhub.fields.qty', 'How many sales'), required: true, type: 'number' },
+        { key: 'customers_served', label: t('importhub.fields.qty', 'Customers served'), required: true, type: 'number' },
+        { key: 'revenue', label: t('importhub.fields.total_amount', 'Total sales (₹)'), required: true, type: 'number' },
+        { key: 'profit', label: t('importhub.fields.total_amount', 'Profit (₹)'), required: true, type: 'number' },
+        { key: 'loss', label: t('importhub.fields.discount', 'Loss (₹)'), required: false, type: 'number', defaultValue: 0 },
+        { key: 'pending_orders', label: t('importhub.fields.qty', 'Pending orders'), required: false, type: 'number', defaultValue: 0 },
       ]
     }
-  };
+  }), [t, i18n.language]);
 
   // ─── Tier definitions for progressive disclosure ─────────────────────────────
-  const TIER_CONFIG = {
-    1: { title: t('importhub.tier1_title', 'Start here — the essentials'), subtitle: t('importhub.tier1_subtitle', "These are the things you'll use every day.") },
-    2: { title: t('importhub.tier2_title', 'People & payments'), subtitle: t('importhub.tier2_subtitle', 'Track who owes you and who you owe.') },
-    3: { title: t('importhub.tier3_title', 'Other records'), subtitle: t('importhub.tier3_subtitle', 'Useful when you need them, but not daily.') },
-  };
+  const TIER_CONFIG = useMemo(() => ({
+    1: { title: t('importhub.essentials', 'Start here — the essentials'), subtitle: t('importhub.essentials_sub', "These are the things you'll use every day.") },
+    2: { title: t('importhub.people', 'People & payments'), subtitle: t('importhub.people_sub', 'Track who owes you and who you owe.') },
+    3: { title: t('importhub.other', 'Other records'), subtitle: t('importhub.other_sub', 'Useful when you need them, but not daily.') },
+  }), [t, i18n.language]);
 
   // Navigation states
   const [activeModule, setActiveModule] = useState(null); // ID of selected module card

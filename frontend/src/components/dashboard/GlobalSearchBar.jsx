@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../api/authService';
 
 export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, navigate }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -12,19 +14,19 @@ export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, naviga
   const inputRef = useRef(null);
 
   // Default navigation and action routes
-  const staticItems = [
-    { id: 'nav-today', type: 'page', title: 'Today & Business Intelligence', category: 'Pages & Navigation', icon: '📊', tab: 'dashboard' },
-    { id: 'nav-customers', type: 'page', title: 'Customer Ledgers & Dues', category: 'Pages & Navigation', icon: '👥', tab: 'customers' },
-    { id: 'nav-suppliers', type: 'page', title: 'Supplier & Dealer Ledgers', category: 'Pages & Navigation', icon: '🏬', tab: 'suppliers' },
-    { id: 'nav-products', type: 'page', title: 'Inventory Products & Stock', category: 'Pages & Navigation', icon: '📦', tab: 'products' },
-    { id: 'nav-reports', type: 'page', title: 'BI Financial Reports & GST', category: 'Pages & Navigation', icon: '📈', tab: 'reports' },
-    { id: 'nav-settings', type: 'page', title: 'Business Profile & Settings', category: 'Pages & Navigation', icon: '⚙️', tab: 'settings' },
-    { id: 'nav-import', type: 'page', title: 'Data Import Hub (Excel/CSV)', category: 'Pages & Navigation', icon: '📥', tab: 'import' },
+  const staticItems = useMemo(() => [
+    { id: 'nav-today', type: 'page', title: t('dashboard.search.nav_today', 'Today & Business Intelligence'), category: t('dashboard.search.cat_nav', 'Pages & Navigation'), icon: '📊', tab: 'dashboard' },
+    { id: 'nav-customers', type: 'page', title: t('dashboard.search.nav_cust', 'Customer Ledgers & Dues'), category: t('dashboard.search.cat_nav', 'Pages & Navigation'), icon: '👥', tab: 'customers' },
+    { id: 'nav-suppliers', type: 'page', title: t('dashboard.search.nav_supp', 'Supplier & Dealer Ledgers'), category: t('dashboard.search.cat_nav', 'Pages & Navigation'), icon: '🏬', tab: 'suppliers' },
+    { id: 'nav-products', type: 'page', title: t('dashboard.search.nav_prod', 'Inventory Products & Stock'), category: t('dashboard.search.cat_nav', 'Pages & Navigation'), icon: '📦', tab: 'products' },
+    { id: 'nav-reports', type: 'page', title: t('dashboard.search.nav_rep', 'BI Financial Reports & GST'), category: t('dashboard.search.cat_nav', 'Pages & Navigation'), icon: '📈', tab: 'reports' },
+    { id: 'nav-settings', type: 'page', title: t('dashboard.search.nav_set', 'Business Profile & Settings'), category: t('dashboard.search.cat_nav', 'Pages & Navigation'), icon: '⚙️', tab: 'settings' },
+    { id: 'nav-import', type: 'page', title: t('dashboard.search.nav_imp', 'Data Import Hub (Excel/CSV)'), category: t('dashboard.search.cat_nav', 'Pages & Navigation'), icon: '📥', tab: 'import' },
 
-    { id: 'act-sale', type: 'action', title: 'Record New Sale / Create Invoice', category: 'Quick Actions', icon: '⚡', drawer: 'sale' },
-    { id: 'act-purchase', type: 'action', title: 'Record Purchase Bill', category: 'Quick Actions', icon: '🛒', drawer: 'purchase' },
-    { id: 'act-expense', type: 'action', title: 'Log Daily Expense Entry', category: 'Quick Actions', icon: '💸', drawer: 'expense' },
-  ];
+    { id: 'act-sale', type: 'action', title: t('dashboard.search.act_sale', 'Record New Sale / Create Invoice'), category: t('dashboard.search.cat_act', 'Quick Actions'), icon: '⚡', drawer: 'sale' },
+    { id: 'act-purchase', type: 'action', title: t('dashboard.search.act_pur', 'Record Purchase Bill'), category: t('dashboard.search.cat_act', 'Quick Actions'), icon: '🛒', drawer: 'purchase' },
+    { id: 'act-expense', type: 'action', title: t('dashboard.search.act_exp', 'Log Daily Expense Entry'), category: t('dashboard.search.cat_act', 'Quick Actions'), icon: '💸', drawer: 'expense' },
+  ], [t]);
 
   // Fetch backend entities when query length >= 2
   useEffect(() => {
@@ -98,8 +100,8 @@ export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, naviga
       id: `cust-${c.id}`,
       key: `cust-${c.id}`,
       type: 'entity-customer',
-      title: c.customer_name || 'Unnamed Customer',
-      subtitle: `Phone: ${c.phone || 'N/A'} | Pending Dues: ₹${c.opening_balance || 0}`,
+      title: c.customer_name || t('manual.fields.customer_name', 'Customer'),
+      subtitle: `${t('manual.fields.phone', 'Phone')}: ${c.phone || 'N/A'} | ${t('today.kpis.dues', 'Pending Dues')}: ₹${c.opening_balance || 0}`,
       icon: '👤',
       tab: 'customers',
       entityData: c
@@ -112,8 +114,8 @@ export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, naviga
       id: `supp-${s.id}`,
       key: `supp-${s.id}`,
       type: 'entity-supplier',
-      title: s.supplier_name || 'Unnamed Supplier',
-      subtitle: `Phone: ${s.phone || 'N/A'} | Payables: ₹${s.opening_balance || 0}`,
+      title: s.supplier_name || t('manual.fields.supplier_name', 'Supplier'),
+      subtitle: `${t('manual.fields.phone', 'Phone')}: ${s.phone || 'N/A'} | ${t('today.kpis.payables', 'Payables')}: ₹${s.opening_balance || 0}`,
       icon: '🏬',
       tab: 'suppliers',
       entityData: s
@@ -126,8 +128,8 @@ export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, naviga
       id: `prod-${p.id}`,
       key: `prod-${p.id}`,
       type: 'entity-product',
-      title: p.product_name || 'Unnamed Product',
-      subtitle: `SKU: ${p.sku || 'N/A'} | Price: ₹${p.selling_price || 0}`,
+      title: p.product_name || t('manual.fields.product_name', 'Product'),
+      subtitle: `${t('manual.fields.sku', 'SKU')}: ${p.sku || 'N/A'} | ${t('manual.fields.selling_price', 'Price')}: ₹${p.selling_price || 0}`,
       icon: '📦',
       tab: 'products',
       entityData: p
@@ -140,8 +142,8 @@ export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, naviga
       id: 'ai-query',
       key: 'ai-query',
       type: 'ai-query',
-      title: `Ask VyaparBuddy AI: "${query}"`,
-      subtitle: 'Executes live semantic business intelligence query',
+      title: `${t('dashboard.search.ask_ai', 'Ask VyaparBuddy AI')}: "${query}"`,
+      subtitle: t('dashboard.search.ai_sub', 'Executes live semantic business intelligence query'),
       icon: '🤖',
       queryText: query
     });
@@ -207,7 +209,7 @@ export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, naviga
           ref={inputRef}
           id="global-search-input"
           type="text"
-          placeholder="Search ledgers, products, queries (Ctrl+F)..."
+          placeholder={t('dashboard.search.placeholder', 'Search ledgers, products, queries (Ctrl+F)...')}
           className="dp-search-input"
           value={query}
           onFocus={() => setIsOpen(true)}
@@ -226,7 +228,7 @@ export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, naviga
               setQuery('');
               setIsOpen(false);
             }}
-            title="Clear search"
+            title={t('common.clear_search', 'Clear search')}
           >
             ✕
           </button>
@@ -239,20 +241,20 @@ export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, naviga
         <div className="dp-search-dropdown-overlay animate-fade-in">
           {isLoading && (
             <div className="dp-search-loading-bar">
-              <span>Searching ledgers & stock...</span>
+              <span>{t('dashboard.search.searching', 'Searching ledgers & stock...')}</span>
             </div>
           )}
 
           {combinedResults.length === 0 ? (
             <div className="dp-search-empty-state">
-              <p>No direct matches found for "{query}".</p>
+              <p>{t('dashboard.search.no_matches', 'No direct matches found for "{{query}}".', { query })}</p>
               {query.trim() && (
                 <button
                   type="button"
                   className="dp-search-ai-btn"
                   onClick={() => handleSelectItem({ type: 'ai-query', queryText: query })}
                 >
-                  🤖 Ask VyaparBuddy AI about "{query}"
+                  🤖 {t('dashboard.search.ask_ai', 'Ask VyaparBuddy AI')} "{query}"
                 </button>
               )}
             </div>

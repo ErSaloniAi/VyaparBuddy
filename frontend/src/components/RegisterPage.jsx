@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { authService } from '../api/authService';
+import { setupStatusService } from '../services/setupStatusService';
 import Logo from './common/Logo';
 import Input from './common/Input';
 import Button from './common/Button';
@@ -47,6 +48,7 @@ function RegisterPage() {
         password: form.password,
         confirm_password: form.confirm_password,
       });
+      setupStatusService.resetSetupProgress();
       navigate('/verify-email', { replace: true });
     } catch (err) {
       setError(err.message);

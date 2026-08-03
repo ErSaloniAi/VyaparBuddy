@@ -231,7 +231,16 @@ class DailyGSTReportView(APIView):
         if not biz:
             return Response({"error": "No business profile found."}, status=status.HTTP_404_NOT_FOUND)
 
-        lang = request.query_params.get('lang') or getattr(biz, 'language', 'en') or 'en'
+        params = request.query_params
+        lang = params.get('lang') or getattr(biz, 'language', 'en') or 'en'
+        period = params.get('period', 'this_month')
+        start_date_str = params.get('start_date')
+        end_date_str = params.get('end_date')
+        product_id = params.get('product_id')
+        customer_id = params.get('customer_id')
+        supplier_id = params.get('supplier_id')
+        payment_method = params.get('payment_method')
+
         today = timezone.localdate()
 
         from transactions.models import Invoice, Expense, PurchaseBill
@@ -239,27 +248,77 @@ class DailyGSTReportView(APIView):
         from suppliers.models import Supplier
         from django.db.models import Sum
         from decimal import Decimal
+        from datetime import datetime, timedelta
 
         sales_qs = Invoice.objects.filter(business=biz).exclude(status='cancelled')
-        today_sales_qs = sales_qs.filter(date=today)
+        expense_qs = Expense.objects.filter(business=biz)
+        purchase_qs = PurchaseBill.objects.filter(business=biz)
+        customer_qs = Customer.objects.filter(business=biz, is_active=True)
+        supplier_qs = Supplier.objects.filter(business=biz, is_active=True)
 
-        tot_rev = float(today_sales_qs.aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.00'))
-        if tot_rev == 0:
-            tot_rev = float(sales_qs.aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.00'))
+        # 1. Date Range Filtering
+        if period == 'today':
+            sales_qs = sales_qs.filter(date=today)
+            expense_qs = expense_qs.filter(date=today)
+            purchase_qs = purchase_qs.filter(date=today)
+        elif period == 'last_7_days':
+            week_start = today - timedelta(days=7)
+            sales_qs = sales_qs.filter(date__gte=week_start)
+            expense_qs = expense_qs.filter(date__gte=week_start)
+            purchase_qs = purchase_qs.filter(date__gte=week_start)
+        elif period == 'this_month':
+            sales_qs = sales_qs.filter(date__year=today.year, date__month=today.month)
+            expense_qs = expense_qs.filter(date__year=today.year, date__month=today.month)
+            purchase_qs = purchase_qs.filter(date__year=today.year, date__month=today.month)
+        elif period == 'this_year':
+            sales_qs = sales_qs.filter(date__year=today.year)
+            expense_qs = expense_qs.filter(date__year=today.year)
+            purchase_qs = purchase_qs.filter(date__year=today.year)
+        elif period == 'custom' and start_date_str and end_date_str:
+            try:
+                s_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+                e_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
+                sales_qs = sales_qs.filter(date__range=[s_date, e_date])
+                expense_qs = expense_qs.filter(date__range=[s_date, e_date])
+                purchase_qs = purchase_qs.filter(date__range=[s_date, e_date])
+            except ValueError:
+                pass
 
+        # 2. Product Filtering
+        if product_id and product_id != 'all':
+            sales_qs = sales_qs.filter(items__product_id=product_id).distinct()
+            purchase_qs = purchase_qs.filter(items__product_id=product_id).distinct()
+
+        # 3. Customer Filtering
+        if customer_id and customer_id != 'all':
+            sales_qs = sales_qs.filter(customer_id=customer_id)
+            customer_qs = customer_qs.filter(id=customer_id)
+
+        # 4. Supplier Filtering
+        if supplier_id and supplier_id != 'all':
+            purchase_qs = purchase_qs.filter(supplier_id=supplier_id)
+            supplier_qs = supplier_qs.filter(id=supplier_id)
+
+        # 5. Payment Method Filtering
+        if payment_method and payment_method != 'all':
+            sales_qs = sales_qs.filter(payment_mode=payment_method)
+            expense_qs = expense_qs.filter(payment_mode=payment_method)
+            purchase_qs = purchase_qs.filter(payment_mode=payment_method)
+
+        tot_rev = float(sales_qs.aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.00'))
         taxable_value = round(tot_rev / 1.18, 2) if tot_rev > 0 else 0.0
         total_gst = round(tot_rev - taxable_value, 2) if tot_rev > 0 else 0.0
         cgst = round(total_gst / 2.0, 2)
         sgst = round(total_gst / 2.0, 2)
 
-        tot_exp = float(Expense.objects.filter(business=biz).aggregate(tot=Sum('amount'))['tot'] or Decimal('0.00'))
-        tot_purch = float(PurchaseBill.objects.filter(business=biz).aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.00'))
+        tot_exp = float(expense_qs.aggregate(tot=Sum('amount'))['tot'] or Decimal('0.00'))
+        tot_purch = float(purchase_qs.aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.00'))
 
-        gross_profit = tot_rev - (tot_rev * 0.7)
-        net_profit = gross_profit - tot_exp
+        gross_profit = round(tot_rev - tot_purch, 2)
+        net_profit = round(gross_profit - tot_exp, 2)
 
-        receivables = float(Customer.objects.filter(business=biz, is_active=True).aggregate(tot=Sum('opening_balance'))['tot'] or Decimal('0.00'))
-        payables = float(Supplier.objects.filter(business=biz, is_active=True).aggregate(tot=Sum('opening_balance'))['tot'] or Decimal('0.00'))
+        receivables = float(customer_qs.aggregate(tot=Sum('opening_balance'))['tot'] or Decimal('0.00'))
+        payables = float(supplier_qs.aggregate(tot=Sum('opening_balance'))['tot'] or Decimal('0.00'))
 
         return Response({
             "success": True,
@@ -268,7 +327,17 @@ class DailyGSTReportView(APIView):
             "owner_name": biz.owner_name or getattr(request.user, 'full_name', 'Business Owner'),
             "address": biz.address or "Gujarat, India",
             "report_date": str(today),
+            "period": period,
             "language": lang,
+            "applied_filters": {
+                "period": period,
+                "start_date": start_date_str,
+                "end_date": end_date_str,
+                "product_id": product_id,
+                "customer_id": customer_id,
+                "supplier_id": supplier_id,
+                "payment_method": payment_method
+            },
             "sales_summary": {
                 "total_revenue": tot_rev,
                 "taxable_value": taxable_value,

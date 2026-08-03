@@ -1,11 +1,19 @@
 /* ── Desktop Horizontal Hover Navbar ── */
 
+.dp-nav-container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
 .dp-desktop-navbar {
   position: relative;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   z-index: 999;
+  margin: 0 auto;
 }
 
 @media (max-width: 900px) {

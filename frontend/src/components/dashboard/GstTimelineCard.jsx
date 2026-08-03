@@ -1,6 +1,8 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 export default function GstTimelineCard({ onPrepareReport }) {
+  const { t } = useTranslation();
   const today = new Date();
   const year = today.getFullYear();
   const month = today.getMonth();
@@ -19,9 +21,9 @@ export default function GstTimelineCard({ onPrepareReport }) {
   const gstr3bDays = daysDiff(gstr3bDueDate);
 
   const getUrgencyBadge = (days) => {
-    if (days <= 3) return { label: 'CRITICAL', color: '#EF4444', bg: '#EF444420' };
-    if (days <= 7) return { label: 'WARNING', color: '#F59E0B', bg: '#F59E0B20' };
-    return { label: 'ON TRACK', color: '#10B981', bg: '#10B98120' };
+    if (days <= 3) return { label: t('gst.critical', 'CRITICAL'), color: '#EF4444', bg: '#EF444420' };
+    if (days <= 7) return { label: t('gst.warning', 'WARNING'), color: '#F59E0B', bg: '#F59E0B20' };
+    return { label: t('gst.on_track', 'ON TRACK'), color: '#10B981', bg: '#10B98120' };
   };
 
   const b1 = getUrgencyBadge(gstr1Days);
@@ -38,7 +40,9 @@ export default function GstTimelineCard({ onPrepareReport }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ fontSize: '18px' }}>🏛️</span>
-          <strong style={{ fontSize: '14px', color: '#F8FAFC', fontWeight: 700 }}>GST Compliance Deadlines</strong>
+          <strong style={{ fontSize: '14px', color: '#F8FAFC', fontWeight: 700 }}>
+            {t('gst.title', 'GST Compliance Deadlines')}
+          </strong>
         </div>
         <button
           onClick={onPrepareReport}
@@ -53,7 +57,7 @@ export default function GstTimelineCard({ onPrepareReport }) {
             cursor: 'pointer'
           }}
         >
-          📄 Prepare GST Report
+          📄 {t('gst.prepare', 'Prepare GST Report')}
         </button>
       </div>
 
@@ -61,26 +65,30 @@ export default function GstTimelineCard({ onPrepareReport }) {
         {/* GSTR-1 */}
         <div style={{ background: '#1E293B50', padding: '10px 14px', borderRadius: '10px', border: '1px solid #334155' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '13px', fontWeight: 700, color: '#CBD5E1' }}>GSTR-1 (Outward Sales)</span>
+            <span style={{ fontSize: '13px', fontWeight: 700, color: '#CBD5E1' }}>
+              {t('gst.gstr1', 'GSTR-1 (Outward Sales)')}
+            </span>
             <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '6px', color: b1.color, background: b1.bg }}>
               {b1.label}
             </span>
           </div>
           <div style={{ fontSize: '12px', color: '#94A3B8', marginTop: '4px' }}>
-            Due: <b>11th of month</b> ({gstr1Days} days remaining)
+            {t('gst.due_11th', 'Due: 11th of month')} ({gstr1Days} {t('gst.days_remaining', 'days remaining')})
           </div>
         </div>
 
         {/* GSTR-3B */}
         <div style={{ background: '#1E293B50', padding: '10px 14px', borderRadius: '10px', border: '1px solid #334155' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '13px', fontWeight: 700, color: '#CBD5E1' }}>GSTR-3B (Monthly Summary)</span>
+            <span style={{ fontSize: '13px', fontWeight: 700, color: '#CBD5E1' }}>
+              {t('gst.gstr3b', 'GSTR-3B (Monthly Summary)')}
+            </span>
             <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '6px', color: b3b.color, background: b3b.bg }}>
               {b3b.label}
             </span>
           </div>
           <div style={{ fontSize: '12px', color: '#94A3B8', marginTop: '4px' }}>
-            Due: <b>20th of month</b> ({gstr3bDays} days remaining)
+            {t('gst.due_20th', 'Due: 20th of month')} ({gstr3bDays} {t('gst.days_remaining', 'days remaining')})
           </div>
         </div>
       </div>

@@ -13,23 +13,32 @@ import monthlyReportUrl from '../../assets/VyaparBuddy_Monthly_Growth.html?url';
 const COLORS = ['#2563EB', '#F59E0B', '#10B981', '#64748B', '#EF4444', '#06B6D4'];
 
 // ─── 12 Report Types ─────────────────────────────────────────────────────────
-const REPORTS = [
-  { id: 'daily_gst',    label: 'Daily Business & GST Report', icon: '📄', category: 'Tax & Compliance' },
-  { id: 'overview',     label: 'Business Overview',     icon: '📊', category: 'Summary' },
-  { id: 'sales',        label: 'Sales Report',          icon: '🧾', category: 'Operations' },
-  { id: 'purchases',    label: 'Purchase Report',       icon: '🛒', category: 'Operations' },
-  { id: 'inventory',    label: 'Inventory Report',      icon: '📦', category: 'Operations' },
-  { id: 'customers',    label: 'Customer Report',       icon: '👥', category: 'Relationships' },
-  { id: 'suppliers',    label: 'Supplier Report',       icon: '🚚', category: 'Relationships' },
-  { id: 'expenses',     label: 'Expense Report',        icon: '💸', category: 'Summary' },
-  { id: 'payments',     label: 'Payment Reports',       icon: '💳', category: 'Operations' },
-  { id: 'cashflow',     label: 'Cash Flow Report',      icon: '💵', category: 'Summary' },
-  { id: 'products',     label: 'Product Performance',   icon: '📈', category: 'Summary' },
-  { id: 'ai_insights',  label: 'AI Business Insights',  icon: '🤖', category: 'AI Intelligence' },
-];
-
 export default function ReportsView({ initialReport = 'daily_gst' }) {
   const { t, i18n } = useTranslation();
+
+  const CATEGORIES = useMemo(() => [
+    { key: 'cat_tax', label: t('reports.cat_tax', 'Tax & Compliance') },
+    { key: 'cat_summary', label: t('reports.cat_summary', 'Summary') },
+    { key: 'cat_ops', label: t('reports.cat_ops', 'Operations') },
+    { key: 'cat_rel', label: t('reports.cat_rel', 'Relationships') },
+    { key: 'cat_ai', label: t('reports.cat_ai', 'AI Intelligence') },
+  ], [t]);
+
+  const REPORTS = useMemo(() => [
+    { id: 'daily_gst',    label: t('reports.daily_gst', 'Daily Business & GST Report'), icon: '📄', categoryKey: 'cat_tax', category: t('reports.cat_tax', 'Tax & Compliance') },
+    { id: 'overview',     label: t('reports.overview', 'Business Overview'),     icon: '📊', categoryKey: 'cat_summary', category: t('reports.cat_summary', 'Summary') },
+    { id: 'sales',        label: t('reports.sales', 'Sales Report'),          icon: '🧾', categoryKey: 'cat_ops', category: t('reports.cat_ops', 'Operations') },
+    { id: 'purchases',    label: t('reports.purchases', 'Purchase Report'),       icon: '🛒', categoryKey: 'cat_ops', category: t('reports.cat_ops', 'Operations') },
+    { id: 'inventory',    label: t('reports.inventory', 'Inventory Report'),      icon: '📦', categoryKey: 'cat_ops', category: t('reports.cat_ops', 'Operations') },
+    { id: 'customers',    label: t('reports.customers', 'Customer Report'),       icon: '👥', categoryKey: 'cat_rel', category: t('reports.cat_rel', 'Relationships') },
+    { id: 'suppliers',    label: t('reports.suppliers', 'Supplier Report'),       icon: '🚚', categoryKey: 'cat_rel', category: t('reports.cat_rel', 'Relationships') },
+    { id: 'expenses',     label: t('reports.expenses', 'Expense Report'),        icon: '💸', categoryKey: 'cat_summary', category: t('reports.cat_summary', 'Summary') },
+    { id: 'payments',     label: t('reports.payments', 'Payment Reports'),       icon: '💳', categoryKey: 'cat_ops', category: t('reports.cat_ops', 'Operations') },
+    { id: 'cashflow',     label: t('reports.cashflow', 'Cash Flow Report'),      icon: '💵', categoryKey: 'cat_summary', category: t('reports.cat_summary', 'Summary') },
+    { id: 'products',     label: t('reports.products', 'Product Performance'),   icon: '📈', categoryKey: 'cat_summary', category: t('reports.cat_summary', 'Summary') },
+    { id: 'ai_insights',  label: t('reports.ai_insights', 'AI Business Insights'),  icon: '🤖', categoryKey: 'cat_ai', category: t('reports.cat_ai', 'AI Intelligence') },
+  ], [t]);
+
   const [selectedReport, setSelectedReport] = useState(initialReport);
 
   useEffect(() => {
@@ -100,11 +109,32 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
   const [gstReportData, setGstReportData] = useState(null);
   const [reportLang, setReportLang] = useState(i18n.language || 'en');
 
+  // Listen to global i18n and vyaparbuddy_lang_changed window events
+  useEffect(() => {
+    const handleLangSync = () => {
+      const current = i18n.language || localStorage.getItem('vyaparbuddy_language') || 'en';
+      setReportLang(current);
+    };
+    handleLangSync();
+    window.addEventListener('vyaparbuddy_lang_changed', handleLangSync);
+    return () => window.removeEventListener('vyaparbuddy_lang_changed', handleLangSync);
+  }, [i18n.language]);
+
   useEffect(() => {
     const fetchGstReport = async () => {
       try {
         const { api } = await import('../../api/authService');
-        const { data } = await api.get(`/reports/daily-gst-report/?lang=${reportLang}`);
+        const queryParams = new URLSearchParams();
+        if (reportLang) queryParams.append('lang', reportLang);
+        if (dateRange) queryParams.append('period', dateRange);
+        if (customStart) queryParams.append('start_date', customStart);
+        if (customEnd) queryParams.append('end_date', customEnd);
+        if (filterProduct && filterProduct !== 'all') queryParams.append('product_id', filterProduct);
+        if (filterCustomer && filterCustomer !== 'all') queryParams.append('customer_id', filterCustomer);
+        if (filterSupplier && filterSupplier !== 'all') queryParams.append('supplier_id', filterSupplier);
+        if (filterPaymentMethod && filterPaymentMethod !== 'all') queryParams.append('payment_method', filterPaymentMethod);
+
+        const { data } = await api.get(`/reports/daily-gst-report/?${queryParams.toString()}`);
         if (data && data.success) {
           setGstReportData(data);
         }
@@ -113,7 +143,7 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
       }
     };
     fetchGstReport();
-  }, [reportLang, selectedReport]);
+  }, [reportLang, selectedReport, dateRange, customStart, customEnd, filterProduct, filterCustomer, filterSupplier, filterPaymentMethod]);
 
   const downloadGSTReportPDF = (langOverride) => {
     const lang = langOverride || reportLang;
@@ -129,6 +159,21 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
 
     const titleText = lang === 'gu' ? 'દૈનિક બિઝનેસ અને જીએસટી નિરીક્ષણ રિપોર્ટ' : lang === 'hi' ? 'दैनिक बिज़नेस एवं जीएसटी आधिकारिक रिपोर्ट' : 'Daily Business & GST Official Report';
     const subTitleText = lang === 'gu' ? 'વ્યાપારબડી ઓટોમેટેડ જીએસટી સિસ્ટમ' : lang === 'hi' ? 'व्यापारबडी ऑटोमेटेड जीएसटी प्रणाली' : 'VyaparBuddy Automated GST & Ledger Compliance Audit';
+
+    const thTaxComp = lang === 'gu' ? 'ટેક્સ ઘટક (Tax Component)' : lang === 'hi' ? 'टैक्स घटक (Tax Component)' : 'Tax Component';
+    const thRate = lang === 'gu' ? 'દર (%)' : lang === 'hi' ? 'दर (%)' : 'Rate (%)';
+    const thTaxVal = lang === 'gu' ? 'ટેક્સેબલ રકમ (₹)' : lang === 'hi' ? 'टैक्स योग्य मूल्य (₹)' : 'Taxable Value (₹)';
+    const thTaxColl = lang === 'gu' ? 'એકત્રિત ટેક્સ (₹)' : lang === 'hi' ? 'एकत्रित टैक्स (₹)' : 'Tax Collected (₹)';
+    const thTotalTax = lang === 'gu' ? 'કુલ ટેક્સ જવાબદારી અને આવક' : lang === 'hi' ? 'कुल टैक्स देनदारी और राजस्व' : 'Total Tax Liability & Taxable Revenue';
+
+    const thMetricCat = lang === 'gu' ? 'મેટ્રિક કેટેગરી' : lang === 'hi' ? 'मेट्रिक श्रेणी' : 'Metric Category';
+    const thAmount = lang === 'gu' ? 'રકમ (₹)' : lang === 'hi' ? 'रकम (₹)' : 'Amount (₹)';
+    const thAuditStatus = lang === 'gu' ? 'ઓડિટ સ્થિતિ' : lang === 'hi' ? 'ऑडिट स्थिति' : 'Audit Status';
+
+    const lblPurchases = lang === 'gu' ? 'કુલ ખરીદી' : lang === 'hi' ? 'कुल खरीद' : 'Total Purchases';
+    const lblExpenses = lang === 'gu' ? 'કુલ ખર્ચ' : lang === 'hi' ? 'कुल खर्च' : 'Total Expenses';
+    const lblReceivables = lang === 'gu' ? 'ગ્રાહક ઉધારી (Receivables)' : lang === 'hi' ? 'ग्राहक उधारी (Receivables)' : 'Customer Receivables (Udhari)';
+    const lblPayables = lang === 'gu' ? 'સપ્લાયર બાકી (Payables)' : lang === 'hi' ? 'सप्लायर बकाया (Payables)' : 'Supplier Dues Payable';
 
     const printWin = window.open('', '_blank', 'width=900,height=1000');
     if (!printWin) return;
@@ -186,10 +231,10 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
         <table>
           <thead>
             <tr>
-              <th>Tax Component</th>
-              <th>Rate (%)</th>
-              <th>Taxable Value (₹)</th>
-              <th>Tax Collected (₹)</th>
+              <th>${thTaxComp}</th>
+              <th>${thRate}</th>
+              <th>${thTaxVal}</th>
+              <th>${thTaxColl}</th>
             </tr>
           </thead>
           <tbody>
@@ -212,7 +257,7 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
               <td>₹0.00</td>
             </tr>
             <tr class="tot-row">
-              <td colspan="3">Total Tax Liability & Taxable Revenue</td>
+              <td colspan="3">${thTotalTax}</td>
               <td>₹${data.sales_summary.total_gst.toLocaleString('en-IN')}</td>
             </tr>
           </tbody>
@@ -222,13 +267,6 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
         <table>
           <thead>
             <tr>
-              <th>Metric Category</th>
-              <th>Amount (₹)</th>
-              <th>Audit Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Total Purchases</td><td>₹${data.financial_summary.total_purchases.toLocaleString('en-IN')}</td><td>Verified</td></tr>
             <tr><td>Total Expenses</td><td>₹${data.financial_summary.total_expenses.toLocaleString('en-IN')}</td><td>Logged</td></tr>
             <tr><td>Customer Receivables (Udhari)</td><td>₹${data.financial_summary.pending_receivables.toLocaleString('en-IN')}</td><td>Pending Collection</td></tr>
             <tr><td>Supplier Dues Payable</td><td>₹${data.financial_summary.pending_payables.toLocaleString('en-IN')}</td><td>Pending Payout</td></tr>
@@ -492,11 +530,11 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
         {dateRange === 'custom' && (
           <div className="dp-filter-item flex gap-2">
             <div>
-              <label>Start Date</label>
+              <label>{t('reports.filters.start_date', 'Start Date')}</label>
               <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} className="ob-field__input" />
             </div>
             <div>
-              <label>End Date</label>
+              <label>{t('reports.filters.end_date', 'End Date')}</label>
               <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} className="ob-field__input" />
             </div>
           </div>
@@ -505,7 +543,7 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
         <div className="dp-filter-item">
           <label>{t('reports.filters.product', 'Filter Product')}</label>
           <select value={filterProduct} onChange={(e) => setFilterProduct(e.target.value)}>
-            <option value="all">All Products</option>
+            <option value="all">{t('reports.filters.all_products', 'All Products')}</option>
             {products.map(p => <option key={p.id} value={p.id}>{p.product_name}</option>)}
           </select>
         </div>
@@ -513,7 +551,7 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
         <div className="dp-filter-item">
           <label>{t('reports.filters.customer', 'Filter Customer')}</label>
           <select value={filterCustomer} onChange={(e) => setFilterCustomer(e.target.value)}>
-            <option value="all">All Customers</option>
+            <option value="all">{t('reports.filters.all_customers', 'All Customers')}</option>
             {customers.map(c => <option key={c.id} value={c.id}>{c.customer_name}</option>)}
           </select>
         </div>
@@ -521,10 +559,10 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
         <div className="dp-filter-item">
           <label>{t('reports.filters.payment', 'Payment Method')}</label>
           <select value={filterPaymentMethod} onChange={(e) => setFilterPaymentMethod(e.target.value)}>
-            <option value="all">All Methods</option>
-            <option value="upi">UPI / QR Codes</option>
-            <option value="cash">Cash In Hand</option>
-            <option value="bank">Bank Transfer</option>
+            <option value="all">{t('reports.filters.all_methods', 'All Methods')}</option>
+            <option value="upi">{t('reports.filters.upi', 'UPI / QR Codes')}</option>
+            <option value="cash">{t('reports.filters.cash', 'Cash In Hand')}</option>
+            <option value="bank">{t('reports.filters.bank', 'Bank Transfer')}</option>
           </select>
         </div>
       </div>
@@ -532,11 +570,11 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
       <div className="dp-reports-workspace">
         {/* Left Side: Report Categories Navigation */}
         <aside className="dp-reports-sidebar">
-          {['Tax & Compliance', 'Summary', 'Operations', 'Relationships', 'AI Intelligence'].map(cat => (
-            <div key={cat} className="dp-reports-cat-group">
-              <span className="dp-reports-cat-title">{t(`reports.categories.${cat.toLowerCase().replace(' ', '_')}`, cat)}</span>
+          {CATEGORIES.map(cat => (
+            <div key={cat.key} className="dp-reports-cat-group">
+              <span className="dp-reports-cat-title">{cat.label}</span>
               <div className="dp-reports-nav-list">
-                {REPORTS.filter(r => r.category === cat).map(rep => (
+                {REPORTS.filter(r => r.categoryKey === cat.key).map(rep => (
                   <button
                     key={rep.id}
                     className={`dp-reports-nav-btn ${selectedReport === rep.id ? 'dp-reports-nav-btn--active' : ''}`}
@@ -589,22 +627,22 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
             {selectedReport === 'daily_gst' && (
               <>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Gross Revenue</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.gross_revenue', 'Gross Revenue')}</span>
                   <span className="dp-bi-kpi-val">{formatINR(gstReportData?.sales_summary?.total_revenue || stats.totalSales)}</span>
                   <span className="dp-bi-kpi-diff pos">✓ Real-time DB Verified</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Taxable Value</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.taxable_value', 'Taxable Value')}</span>
                   <span className="dp-bi-kpi-val">{formatINR(gstReportData?.sales_summary?.taxable_value || Math.round(stats.totalSales / 1.18))}</span>
                   <span className="dp-bi-kpi-diff">Base Sales Amount</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">GST Tax Collected</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.gst_collected', 'GST Tax Collected')}</span>
                   <span className="dp-bi-kpi-val text-indigo-400">{formatINR(gstReportData?.sales_summary?.total_gst || Math.round(stats.totalSales - (stats.totalSales / 1.18)))}</span>
                   <span className="dp-bi-kpi-diff pos">CGST 9% + SGST 9%</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Net Profit</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.net_profit', 'Net Profit')}</span>
                   <span className="dp-bi-kpi-val text-emerald-400">{formatINR(gstReportData?.financial_summary?.net_profit || stats.netProfit)}</span>
                   <span className="dp-bi-kpi-diff pos">▲ Verified Margin</span>
                 </div>
@@ -613,22 +651,22 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
             {selectedReport === 'overview' && (
               <>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Sales Margin</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.sales_margin', 'Sales Margin')}</span>
                   <span className="dp-bi-kpi-val">34.6%</span>
-                  <span className="dp-bi-kpi-diff pos">▲ 1.4% vs last mo</span>
+                  <span className="dp-bi-kpi-diff pos">▲ 1.4% {t('reports.vs_last_month', 'vs last mo')}</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Net Profit</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.net_profit', 'Net Profit')}</span>
                   <span className="dp-bi-kpi-val">{formatINR(stats.netProfit)}</span>
-                  <span className="dp-bi-kpi-diff pos">▲ 4.2% vs last mo</span>
+                  <span className="dp-bi-kpi-diff pos">▲ 4.2% {t('reports.vs_last_month', 'vs last mo')}</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Dues Receivable</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.dues_receivable', 'Dues Receivable')}</span>
                   <span className="dp-bi-kpi-val">{formatINR(stats.pendingReceivables)}</span>
-                  <span className="dp-bi-kpi-diff neg">🚨 3 buyers overdue</span>
+                  <span className="dp-bi-kpi-diff neg">🚨 3 {t('reports.buyers_overdue', 'buyers overdue')}</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Health Score</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.health_score', 'Health Score')}</span>
                   <span className="dp-bi-kpi-val text-indigo-400">{stats.healthScore}/100</span>
                   <span className="dp-bi-kpi-diff pos">▲ Strong Liquidity</span>
                 </div>
@@ -637,17 +675,17 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
             {selectedReport === 'sales' && (
               <>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Avg Invoice Value</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.avg_invoice', 'Avg Invoice Value')}</span>
                   <span className="dp-bi-kpi-val">₹482.00</span>
                   <span className="dp-bi-kpi-diff pos">▲ Stable ticket size</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Invoice Count</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.invoice_count', 'Invoice Count')}</span>
                   <span className="dp-bi-kpi-val">384 bills</span>
                   <span className="dp-bi-kpi-diff pos">▲ 14% volume growth</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Highest Sale</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.highest_sale', 'Highest Sale')}</span>
                   <span className="dp-bi-kpi-val">₹14,500</span>
                   <span className="dp-bi-kpi-diff">Singla Traders</span>
                 </div>
@@ -656,17 +694,17 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
             {selectedReport === 'inventory' && (
               <>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Total Stock Value</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.stock_value', 'Total Stock Value')}</span>
                   <span className="dp-bi-kpi-val">{formatINR(stats.inventoryValue)}</span>
                   <span className="dp-bi-kpi-diff">Cost Valuation</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Low Stock items</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.low_stock', 'Low Stock items')}</span>
                   <span className="dp-bi-kpi-val text-amber-500">3 SKU</span>
                   <span className="dp-bi-kpi-diff neg">⚠️ Reorder needed</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Out of Stock</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.out_of_stock', 'Out of Stock')}</span>
                   <span className="dp-bi-kpi-val text-red-500">1 SKU</span>
                   <span className="dp-bi-kpi-diff neg">🚨 Lost sales warning</span>
                 </div>
@@ -675,17 +713,17 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
             {selectedReport === 'ai_insights' && (
               <>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Cash Flow Forecast</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.cashflow_forecast', 'Cash Flow Forecast')}</span>
                   <span className="dp-bi-kpi-val text-emerald-400">+₹48,000</span>
                   <span className="dp-bi-kpi-diff pos">▲ 92% accuracy index</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Profit Leakages</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.profit_leakages', 'Profit Leakages')}</span>
                   <span className="dp-bi-kpi-val text-red-400">₹2,800</span>
                   <span className="dp-bi-kpi-diff neg">🚨 Excess dead stock</span>
                 </div>
                 <div className="dp-bi-kpi">
-                  <span className="dp-bi-kpi-label">Growth Prediction</span>
+                  <span className="dp-bi-kpi-label">{t('reports.kpis.growth_prediction', 'Growth Prediction')}</span>
                   <span className="dp-bi-kpi-val text-indigo-400">+12% YoY</span>
                   <span className="dp-bi-kpi-diff pos">Demand rising</span>
                 </div>
@@ -708,32 +746,47 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '20px', borderBottom: '1px solid #334155', paddingBottom: '16px' }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#38BDF8', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span>📄 Daily Business & GST Official Report</span>
+                    <span>📄 {t('reports.card.daily_gst_title', 'Daily Business & GST Official Report')}</span>
                   </h3>
                   <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#94A3B8' }}>
-                    Official tax liability, revenue breakdown, and operational summary generated directly from PostgreSQL.
+                    {t('reports.card.daily_gst_desc', 'Official tax liability, revenue breakdown, and operational summary generated directly from PostgreSQL.')}
                   </p>
                 </div>
 
                 {/* Language Switcher Dropdown & PDF Download Button */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#0F172A', padding: '4px 8px', borderRadius: '8px', border: '1px solid #334155' }}>
-                    <span style={{ fontSize: '12px', color: '#94A3B8' }}>🌐 Report Lang:</span>
+                    <span style={{ fontSize: '12px', color: '#94A3B8' }}>🌐 {t('reports.card.report_lang', 'Report Lang:')}</span>
                     <button
-                      onClick={() => setReportLang('en')}
-                      style={{ padding: '3px 8px', fontSize: '11px', borderRadius: '4px', background: reportLang === 'en' ? '#2563EB' : 'transparent', color: reportLang === 'en' ? '#FFF' : '#CBD5E1', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                      type="button"
+                      onClick={async () => {
+                        setReportLang('en');
+                        const { authService } = await import('../../api/authService');
+                        authService.updateUserLanguage('en');
+                      }}
+                      style={{ padding: '3px 8px', fontSize: '11px', borderRadius: '4px', background: (reportLang || 'en').startsWith('en') ? '#2563EB' : 'transparent', color: (reportLang || 'en').startsWith('en') ? '#FFF' : '#CBD5E1', border: 'none', cursor: 'pointer', fontWeight: 600 }}
                     >
                       EN
                     </button>
                     <button
-                      onClick={() => setReportLang('hi')}
-                      style={{ padding: '3px 8px', fontSize: '11px', borderRadius: '4px', background: reportLang === 'hi' ? '#2563EB' : 'transparent', color: reportLang === 'hi' ? '#FFF' : '#CBD5E1', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                      type="button"
+                      onClick={async () => {
+                        setReportLang('hi');
+                        const { authService } = await import('../../api/authService');
+                        authService.updateUserLanguage('hi');
+                      }}
+                      style={{ padding: '3px 8px', fontSize: '11px', borderRadius: '4px', background: (reportLang || '').startsWith('hi') ? '#2563EB' : 'transparent', color: (reportLang || '').startsWith('hi') ? '#FFF' : '#CBD5E1', border: 'none', cursor: 'pointer', fontWeight: 600 }}
                     >
                       हिंदी
                     </button>
                     <button
-                      onClick={() => setReportLang('gu')}
-                      style={{ padding: '3px 8px', fontSize: '11px', borderRadius: '4px', background: reportLang === 'gu' ? '#2563EB' : 'transparent', color: reportLang === 'gu' ? '#FFF' : '#CBD5E1', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                      type="button"
+                      onClick={async () => {
+                        setReportLang('gu');
+                        const { authService } = await import('../../api/authService');
+                        authService.updateUserLanguage('gu');
+                      }}
+                      style={{ padding: '3px 8px', fontSize: '11px', borderRadius: '4px', background: (reportLang || '').startsWith('gu') ? '#2563EB' : 'transparent', color: (reportLang || '').startsWith('gu') ? '#FFF' : '#CBD5E1', border: 'none', cursor: 'pointer', fontWeight: 600 }}
                     >
                       ગુજરાતી
                     </button>
@@ -756,7 +809,7 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
                       boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
                     }}
                   >
-                    <span>📥</span> Download PDF Report ({reportLang.toUpperCase()})
+                    <span>📥</span> {t('reports.card.download_pdf', 'Download PDF Report')} ({reportLang.toUpperCase()})
                   </button>
                 </div>
               </div>
@@ -765,19 +818,19 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
               <div style={{ background: '#090D16', borderRadius: '10px', padding: '18px', border: '1px solid rgba(255,255,255,0.08)' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '16px' }}>
                   <div style={{ background: '#1E293B', padding: '12px', borderRadius: '8px' }}>
-                    <span style={{ fontSize: '11px', color: '#94A3B8' }}>BUSINESS NAME</span>
+                    <span style={{ fontSize: '11px', color: '#94A3B8' }}>{t('reports.card.biz_name', 'BUSINESS NAME')}</span>
                     <strong style={{ display: 'block', fontSize: '14px', color: '#F8FAFC', marginTop: '2px' }}>{gstReportData?.business_name || 'Your Business'}</strong>
                   </div>
                   <div style={{ background: '#1E293B', padding: '12px', borderRadius: '8px' }}>
-                    <span style={{ fontSize: '11px', color: '#94A3B8' }}>GSTIN NUMBER</span>
+                    <span style={{ fontSize: '11px', color: '#94A3B8' }}>{t('reports.card.gstin', 'GSTIN NUMBER')}</span>
                     <strong style={{ display: 'block', fontSize: '14px', color: '#38BDF8', marginTop: '2px' }}>{gstReportData?.gstin || '24AAAAA0000A1Z5'}</strong>
                   </div>
                   <div style={{ background: '#1E293B', padding: '12px', borderRadius: '8px' }}>
-                    <span style={{ fontSize: '11px', color: '#94A3B8' }}>REPORT DATE</span>
+                    <span style={{ fontSize: '11px', color: '#94A3B8' }}>{t('reports.card.report_date', 'REPORT DATE')}</span>
                     <strong style={{ display: 'block', fontSize: '14px', color: '#F8FAFC', marginTop: '2px' }}>{gstReportData?.report_date || new Date().toISOString().slice(0, 10)}</strong>
                   </div>
                   <div style={{ background: '#1E293B', padding: '12px', borderRadius: '8px' }}>
-                    <span style={{ fontSize: '11px', color: '#94A3B8' }}>TOTAL TAX COLLECTED</span>
+                    <span style={{ fontSize: '11px', color: '#94A3B8' }}>{t('reports.card.total_tax', 'TOTAL TAX COLLECTED')}</span>
                     <strong style={{ display: 'block', fontSize: '14px', color: '#10B981', marginTop: '2px' }}>{formatINR(gstReportData?.sales_summary?.total_gst || Math.round(stats.totalSales - (stats.totalSales / 1.18)))}</strong>
                   </div>
                 </div>
@@ -790,7 +843,7 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
                     onClick={() => downloadGSTReportPDF(reportLang)}
                     style={{ background: 'transparent', border: '1px solid #38BDF8', color: '#38BDF8', padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
                   >
-                    🖨️ Print / Save as PDF
+                    🖨️ {t('reports.card.print_pdf', 'Print / Save as PDF')}
                   </button>
                 </div>
               </div>

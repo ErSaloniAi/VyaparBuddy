@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Logo from './common/Logo';
 import Button from './common/Button';
@@ -32,12 +32,12 @@ function Navbar({ onLogin, onRegister }) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
+  const navLinks = useMemo(() => [
     { label: t('landing.nav.features', 'Features'), href: '#features', id: 'features' },
     { label: t('landing.nav.how_it_works', 'How It Works'), href: '#how-it-works', id: 'how-it-works' },
     { label: t('landing.nav.reports', 'Reports'), href: '#reports', id: 'reports' },
     { label: t('landing.nav.ai_assistant', 'AI Assistant'), href: '#ai-assistant', id: 'ai-assistant' },
-  ];
+  ], [t, i18n.language]);
 
   return (
     <header className={`navbar ${scrolled ? 'navbar--scrolled' : ''}`} id="navbar">
@@ -67,7 +67,7 @@ function Navbar({ onLogin, onRegister }) {
           {/* Language Selection Pills */}
           <div className="navbar__lang-pills">
             {['en', 'hi', 'gu'].map((lng) => {
-              const isSelected = i18n.language === lng;
+              const isSelected = (i18n.language || 'en').startsWith(lng);
               return (
                 <button
                   key={lng}
@@ -79,7 +79,7 @@ function Navbar({ onLogin, onRegister }) {
                     window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
                   }}
                 >
-                  {lng.toUpperCase()}
+                  {lng === 'en' ? 'EN' : lng === 'hi' ? 'HI' : 'GU'}
                 </button>
               );
             })}

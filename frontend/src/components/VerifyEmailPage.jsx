@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { authService } from '../api/authService';
+import { setupStatusService } from '../services/setupStatusService';
 import logoImg from '../assets/logo.png';
 import './AuthPage.css';
 
@@ -27,7 +28,12 @@ export default function VerifyEmailPage() {
       setVerifying(false);
       setSuccess(true);
       setTimeout(() => {
-        navigate('/dashboard', { replace: true });
+        const status = setupStatusService.getSetupStatus();
+        if (status.setupCompleted) {
+          navigate('/dashboard', { replace: true });
+        } else {
+          navigate('/onboarding', { replace: true });
+        }
       }, 1200);
     }, 2000);
   };

@@ -415,8 +415,8 @@ LED Bulb,5,pcs,Store usage`;
 
         <form className="te-form" onSubmit={handleSubmit}>
           <div className="te-title-row">
-            <h1>📝 TODAY'S BUSINESS ENTRY</h1>
-            <p>Add your daily sales, expenses, and stock adjustments with real-time calculations.</p>
+            <h1>📝 {t('today.quick_entry.title', "TODAY'S BUSINESS ENTRY")}</h1>
+            <p>{t('today.quick_entry.subtitle', 'Add your daily sales, expenses, and stock adjustments with real-time calculations.')}</p>
           </div>
 
           {csvStatusMsg && (
@@ -428,19 +428,19 @@ LED Bulb,5,pcs,Store usage`;
           {/* Real-time Calculation Summary Bar with High Contrast Labels */}
           <div className="te-summary-strip">
             <div className="te-summary-card">
-              <span className="te-summary-label">REVENUE (TODAY)</span>
+              <span className="te-summary-label">{t('today.quick_entry.revenue_label', 'REVENUE (TODAY)')}</span>
               <div className="te-summary-value te-summary-value--revenue">
                 ₹{calculatedSales.toLocaleString('en-IN')}
               </div>
             </div>
             <div className="te-summary-card">
-              <span className="te-summary-label">EXPENSES (TODAY)</span>
+              <span className="te-summary-label">{t('today.quick_entry.expense_label', 'EXPENSES (TODAY)')}</span>
               <div className="te-summary-value te-summary-value--expense">
                 ₹{calculatedExpenses.toLocaleString('en-IN')}
               </div>
             </div>
             <div className="te-summary-card">
-              <span className="te-summary-label">NET PROFIT</span>
+              <span className="te-summary-label">{t('today.quick_entry.profit_label', 'NET PROFIT')}</span>
               <div className={`te-summary-value ${calculatedNet >= 0 ? 'te-summary-value--profit' : 'te-summary-value--expense'}`}>
                 ₹{calculatedNet.toLocaleString('en-IN')}
               </div>

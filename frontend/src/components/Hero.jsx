@@ -120,8 +120,8 @@ function Hero({ onLaunchDashboard }) {
               </svg>
             </div>
             <div>
-              <div className="hero__float-label">AI Insight</div>
-              <div className="hero__float-value hero__float-value--small">{t('reports.categories.ai_intelligence')}</div>
+              <div className="hero__float-label">{t('partner.ai_badge', 'AI Advisor')}</div>
+              <div className="hero__float-value hero__float-value--small">{t('landing.features.items.ai_advisor', 'AI Business Advisor')}</div>
             </div>
           </div>
         </div>

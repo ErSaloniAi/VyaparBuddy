@@ -37,31 +37,47 @@ const SocialIcons = () => (
 export default function Footer() {
   const { t } = useTranslation();
 
-  const footerLinks = {
-    [t('landing.footer.product_cat', 'Product')]: [
-      { label: t('landing.footer.dashboard', 'Dashboard'), href: '#' },
-      { label: t('landing.nav.reports', 'Reports'), href: '#reports' },
-      { label: t('landing.nav.ai_assistant', 'AI Assistant'), href: '#ai-assistant' },
-      { label: t('landing.footer.alerts', 'Alerts'), href: '#' },
-    ],
-    [t('landing.footer.company_cat', 'Company')]: [
-      { label: t('landing.footer.about_us', 'About Us'), href: '#' },
-      { label: t('landing.footer.blog', 'Blog'), href: '#' },
-      { label: t('landing.footer.careers', 'Careers'), href: '#' },
-      { label: t('landing.footer.contact', 'Contact'), href: '#' },
-    ],
-    [t('landing.footer.resources_cat', 'Resources')]: [
-      { label: t('landing.footer.documentation', 'Documentation'), href: '#' },
-      { label: t('landing.footer.api_reference', 'API Reference'), href: '#' },
-      { label: t('landing.footer.help_center', 'Help Center'), href: '#' },
-      { label: t('landing.footer.status', 'Status'), href: '#' },
-    ],
-    [t('landing.footer.legal_cat', 'Legal')]: [
-      { label: t('landing.footer.privacy', 'Privacy Policy'), href: '#' },
-      { label: t('landing.footer.terms', 'Terms of Service'), href: '#' },
-      { label: t('landing.footer.cookie_policy', 'Cookie Policy'), href: '#' },
-    ],
-  };
+  const footerColumns = [
+    {
+      id: 'product',
+      title: t('landing.footer.product_cat', 'Product'),
+      links: [
+        { label: t('landing.footer.dashboard', 'Dashboard'), href: '#' },
+        { label: t('landing.nav.reports', 'Reports'), href: '#reports' },
+        { label: t('landing.nav.ai_assistant', 'AI Assistant'), href: '#ai-assistant' },
+        { label: t('landing.footer.alerts', 'Alerts'), href: '#' },
+      ],
+    },
+    {
+      id: 'company',
+      title: t('landing.footer.company_cat', 'Company'),
+      links: [
+        { label: t('landing.footer.about_us', 'About Us'), href: '#' },
+        { label: t('landing.footer.blog', 'Blog'), href: '#' },
+        { label: t('landing.footer.careers', 'Careers'), href: '#' },
+        { label: t('landing.footer.contact', 'Contact'), href: '#' },
+      ],
+    },
+    {
+      id: 'resources',
+      title: t('landing.footer.resources_cat', 'Resources'),
+      links: [
+        { label: t('landing.footer.documentation', 'Documentation'), href: '#' },
+        { label: t('landing.footer.api_reference', 'API Reference'), href: '#' },
+        { label: t('landing.footer.help_center', 'Help Center'), href: '#' },
+        { label: t('landing.footer.status', 'Status'), href: '#' },
+      ],
+    },
+    {
+      id: 'legal',
+      title: t('landing.footer.legal_cat', 'Legal'),
+      links: [
+        { label: t('landing.footer.privacy', 'Privacy Policy'), href: '#' },
+        { label: t('landing.footer.terms', 'Terms of Service'), href: '#' },
+        { label: t('landing.footer.cookie_policy', 'Cookie Policy'), href: '#' },
+      ],
+    },
+  ];
 
   return (
     <footer className="footer">
@@ -95,12 +111,12 @@ export default function Footer() {
 
           {/* Link Columns */}
           <div className="footer__links">
-            {Object.entries(footerLinks).map(([category, links]) => (
-              <div key={category} className="footer__col">
-                <h4 className="footer__col-title">{category}</h4>
+            {footerColumns.map((col) => (
+              <div key={col.id} className="footer__col">
+                <h4 className="footer__col-title">{col.title}</h4>
                 <ul className="footer__col-list">
-                  {links.map((link) => (
-                    <li key={link.label}>
+                  {col.links.map((link, idx) => (
+                    <li key={idx}>
                       <a href={link.href} className="footer__link">
                         {link.label}
                       </a>

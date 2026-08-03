@@ -33,7 +33,7 @@ export default function SmartRouteGuard({ children, type }) {
   // ── 3. Onboarding routes ─────────────────────────────────────────────────
   if (type === 'onboarding') {
     // Fully set-up users should use the dashboard, not revisit onboarding.
-    if (status.setupCompleted && status.overallSetupPercentage === 100 && pathname !== '/dashboard') {
+    if (status.setupCompleted && pathname !== '/dashboard') {
       return <Navigate to="/dashboard" replace />;
     }
     return children;
@@ -41,9 +41,7 @@ export default function SmartRouteGuard({ children, type }) {
 
   // ── 4. Dashboard route ────────────────────────────────────────────────────
   if (type === 'dashboard') {
-    // Only gate on the absolute minimum: business name entered.
-    // A half-finished setup should NOT be blocked from the dashboard —
-    // the setup progress card inside the dashboard handles that gracefully.
+    // Gate on business info completion so brand-new empty accounts visit onboarding first
     if (!status.businessInfoCompleted && pathname !== '/onboarding') {
       return <Navigate to="/onboarding" replace />;
     }

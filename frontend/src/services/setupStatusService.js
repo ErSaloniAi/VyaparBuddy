@@ -32,10 +32,10 @@ function getSetupStatus() {
   const storedBusinessName = storedUser?.business_name || (storedUser?.businesses && storedUser.businesses[0]?.name);
 
   // Step Completion Definitions
-  const infoCompleted = Boolean(onboardingData.businessName || storedBusinessName || storedUser?.email);
-  const typeCompleted = Boolean(onboardingData.businessType || storedUser?.id);
+  const infoCompleted = Boolean(onboardingData.businessName || storedBusinessName);
+  const typeCompleted = Boolean(onboardingData.businessType || storedUser?.business_type);
   const draftConfig = typeCompleted && Object.keys(onboardingData.config || {}).length > 0;
-  const configCompleted = Boolean(draftConfig || storedUser?.id);
+  const configCompleted = Boolean(draftConfig || storedUser?.business_type);
   
   // Data import is marked complete if user imported data OR explicitly skipped
   const importCompleted = localStorage.getItem('vyaparbuddy_imported_products') !== null ||
@@ -69,10 +69,9 @@ function getSetupStatus() {
   const completedModules = checklist.filter((item) => item.completed).length;
   const percentage = Math.round((completedModules / totalModules) * 100);
 
-  // Setup is overall complete if user reached finish page, completed critical modules, or is an authenticated account
+  // Setup is overall complete if user reached finish page or explicitly flagged setup complete
   const isFlaggedComplete = localStorage.getItem(OVERALL_SETUP_COMPLETED_KEY) === 'true';
-  const hasUserSession = Boolean(localStorage.getItem('vyaparbuddy_user'));
-  const setupCompleted = isFlaggedComplete || (infoCompleted && typeCompleted) || hasUserSession;
+  const setupCompleted = isFlaggedComplete;
 
   // Determine the exact route where setup was suspended
   let nextStepPath = '/onboarding'; // default starting point

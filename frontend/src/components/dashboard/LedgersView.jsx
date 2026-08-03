@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { manualDataService } from '../../services/manualDataService';
 import { dashboardService } from '../../services/dashboardService';
 import ConfirmDialog from '../common/ConfirmDialog';
 
 export default function LedgersView({ tab, onAddClick, showToast }) {
+  const { t } = useTranslation();
   const [records, setRecords] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [deleteTargetId, setDeleteTargetId] = useState(null);
@@ -40,7 +42,7 @@ export default function LedgersView({ tab, onAddClick, showToast }) {
     } else {
       dashboardService.deleteEntry(deleteTargetId);
     }
-    if (showToast) showToast('Record deleted successfully.');
+    if (showToast) showToast(t('ledgers.record_deleted', 'Record deleted successfully.'));
     setDeleteTargetId(null);
     loadData();
   };
@@ -78,13 +80,13 @@ export default function LedgersView({ tab, onAddClick, showToast }) {
   });
 
   const getTitle = () => {
-    if (isSales) return 'Sales Ledger';
-    if (isPurchases) return 'Purchases Ledger';
-    if (isProducts) return 'Product Catalog';
-    if (isCustomers) return 'Customers Directory';
-    if (isSuppliers) return 'Suppliers Directory';
-    if (isExpenses) return 'Expenses Log';
-    return 'Ledger';
+    if (isSales) return t('dashboard.nav.sales_invoices', 'Sales Ledger');
+    if (isPurchases) return t('dashboard.nav.purchase_bills', 'Purchases Ledger');
+    if (isProducts) return t('dashboard.nav.products_ledger', 'Product Catalog');
+    if (isCustomers) return t('dashboard.nav.customers_list', 'Customers Directory');
+    if (isSuppliers) return t('dashboard.nav.suppliers_ledger', 'Suppliers Directory');
+    if (isExpenses) return t('dashboard.nav.expenses_registry', 'Expenses Log');
+    return t('dashboard.nav.ledgers', 'Ledger');
   };
 
   return (
@@ -93,7 +95,7 @@ export default function LedgersView({ tab, onAddClick, showToast }) {
         <div>
           <h2 className="dp-ledger-title">{getTitle()}</h2>
           <p className="dp-ledger-subtitle">
-            Manage your details, view entries, search, and delete records instantly.
+            {t('ledgers.subtitle', 'Manage your details, view entries, search, and delete records instantly.')}
           </p>
         </div>
         <button
@@ -106,12 +108,12 @@ export default function LedgersView({ tab, onAddClick, showToast }) {
             isSuppliers ? 'supplier' : 'expense'
           )}
         >
-          + Add New {
-            isSales ? 'Sale Invoice' :
-            isPurchases ? 'Purchase' :
-            isProducts ? 'Product' :
-            isCustomers ? 'Customer' :
-            isSuppliers ? 'Supplier' : 'Expense'
+          + {t('common.add', 'Add New')} {
+            isSales ? t('dashboard.drawers.sale_title', 'Sale Invoice') :
+            isPurchases ? t('dashboard.drawers.purchase_title', 'Purchase') :
+            isProducts ? t('dashboard.drawers.product_title', 'Product') :
+            isCustomers ? t('dashboard.drawers.customer_title', 'Customer') :
+            isSuppliers ? t('dashboard.drawers.supplier_title', 'Supplier') : t('dashboard.drawers.expense_title', 'Expense')
           }
         </button>
       </div>
@@ -122,7 +124,7 @@ export default function LedgersView({ tab, onAddClick, showToast }) {
           <span>🔍</span>
           <input
             type="text"
-            placeholder="Search records..."
+            placeholder={t('ledgers.search_placeholder', 'Search records...')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -136,55 +138,55 @@ export default function LedgersView({ tab, onAddClick, showToast }) {
             <thead>
               {isProducts && (
                 <tr>
-                  <th>Product Name</th>
-                  <th>SKU</th>
-                  <th>Category</th>
-                  <th>Cost Price</th>
-                  <th>Selling Price</th>
-                  <th>Stock Qty</th>
-                  <th>Min Stock</th>
-                  <th>Actions</th>
+                  <th>{t('manual.fields.product_name', 'Product Name')}</th>
+                  <th>{t('manual.fields.sku', 'SKU')}</th>
+                  <th>{t('manual.fields.category', 'Category')}</th>
+                  <th>{t('manual.fields.cost_price', 'Cost Price')}</th>
+                  <th>{t('manual.fields.selling_price', 'Selling Price')}</th>
+                  <th>{t('manual.fields.stock_quantity', 'Stock Qty')}</th>
+                  <th>{t('manual.fields.min_stock', 'Min Stock')}</th>
+                  <th>{t('common.actions', 'Actions')}</th>
                 </tr>
               )}
               {isCustomers && (
                 <tr>
-                  <th>Customer Name</th>
-                  <th>Phone</th>
-                  <th>Email</th>
-                  <th>City</th>
-                  <th>GSTIN</th>
-                  <th>Outstanding Dues</th>
-                  <th>Actions</th>
+                  <th>{t('manual.fields.customer_name', 'Customer Name')}</th>
+                  <th>{t('manual.fields.phone', 'Phone')}</th>
+                  <th>{t('manual.fields.email', 'Email')}</th>
+                  <th>{t('onboarding.business_info.city_label', 'City')}</th>
+                  <th>{t('manual.fields.gstin', 'GSTIN')}</th>
+                  <th>{t('today.kpis.dues', 'Outstanding Dues')}</th>
+                  <th>{t('common.actions', 'Actions')}</th>
                 </tr>
               )}
               {isSuppliers && (
                 <tr>
-                  <th>Supplier Name</th>
-                  <th>Phone</th>
-                  <th>City</th>
-                  <th>GSTIN</th>
-                  <th>Outstanding Payable</th>
-                  <th>Actions</th>
+                  <th>{t('manual.fields.supplier_name', 'Supplier Name')}</th>
+                  <th>{t('manual.fields.phone', 'Phone')}</th>
+                  <th>{t('onboarding.business_info.city_label', 'City')}</th>
+                  <th>{t('manual.fields.gstin', 'GSTIN')}</th>
+                  <th>{t('today.kpis.payables', 'Outstanding Payable')}</th>
+                  <th>{t('common.actions', 'Actions')}</th>
                 </tr>
               )}
               {isExpenses && (
                 <tr>
-                  <th>Category</th>
-                  <th>Voucher #</th>
-                  <th>Date</th>
-                  <th>Amount</th>
-                  <th>Payment Mode</th>
-                  <th>Cost Type</th>
-                  <th>Notes</th>
-                  <th>Actions</th>
+                  <th>{t('manual.fields.category', 'Category')}</th>
+                  <th>{t('manual.fields.invoice_number', 'Voucher #')}</th>
+                  <th>{t('manual.fields.date', 'Date')}</th>
+                  <th>{t('manual.fields.amount', 'Amount')}</th>
+                  <th>{t('manual.fields.payment_mode', 'Payment Mode')}</th>
+                  <th>{t('manual.fields.cost_type', 'Cost Type')}</th>
+                  <th>{t('manual.fields.description', 'Notes')}</th>
+                  <th>{t('common.actions', 'Actions')}</th>
                 </tr>
               )}
               {(isSales || isPurchases) && (
                 <tr>
-                  <th>Description</th>
-                  <th>Amount</th>
-                  <th>Time Recorded</th>
-                  <th>Actions</th>
+                  <th>{t('manual.fields.description', 'Description')}</th>
+                  <th>{t('manual.fields.amount', 'Amount')}</th>
+                  <th>{t('manual.fields.date', 'Time Recorded')}</th>
+                  <th>{t('common.actions', 'Actions')}</th>
                 </tr>
               )}
             </thead>
@@ -192,7 +194,7 @@ export default function LedgersView({ tab, onAddClick, showToast }) {
               {filteredRecords.length === 0 ? (
                 <tr>
                   <td colSpan="8" className="text-center py-6 text-slate-500">
-                    No matching records in this catalog yet. Click the Add button to record one.
+                    {t('ledgers.no_records', 'No matching records in this catalog yet. Click the Add button to record one.')}
                   </td>
                 </tr>
               ) : (

@@ -341,22 +341,22 @@ export default function DashboardPage() {
                 <div className="dp-workspace-switcher" onClick={() => setIsWorkspaceOpen(!isWorkspaceOpen)}>
                   <div className="dp-workspace-info">
                     <span className="dp-workspace-name">{businessName}</span>
-                    <span className="dp-workspace-tag">Primary Workspace</span>
+                    <span className="dp-workspace-tag">{t('dashboard.header.primary_workspace', 'Primary Workspace')}</span>
                   </div>
                   <span className="dp-switcher-chevron">▼</span>
                   
                   {isWorkspaceOpen && (
                     <div className="dp-switcher-dropdown animate-scale-in">
-                      <div className="dp-dropdown-header">Workspaces</div>
+                      <div className="dp-dropdown-header">{t('dashboard.header.workspaces', 'Workspaces')}</div>
                       <button type="button" className="dp-dropdown-item active">
                         🏢 {businessName} <span className="active-dot">●</span>
                       </button>
-                      <button type="button" className="dp-dropdown-item" onClick={() => addToast('Multiple workspaces is a premium enterprise feature.', 'info')}>
+                      <button type="button" className="dp-dropdown-item" onClick={() => addToast(t('dashboard.header.multi_workspace_notice', 'Multiple workspaces is a premium enterprise feature.'), 'info')}>
                         🏢 Secondary Retail Shop
                       </button>
                       <div className="dp-dropdown-divider"></div>
-                      <button type="button" className="dp-dropdown-item action" onClick={() => addToast('Workspace creation wizard coming soon.', 'info')}>
-                        ➕ Create Workspace
+                      <button type="button" className="dp-dropdown-item action" onClick={() => addToast(t('dashboard.header.workspace_wizard_notice', 'Workspace creation wizard coming soon.'), 'info')}>
+                        ➕ {t('dashboard.header.create_workspace', 'Create Workspace')}
                       </button>
                     </div>
                   )}
@@ -379,12 +379,39 @@ export default function DashboardPage() {
                 <span className="dp-header-date">{todayLabel()}</span>
               </div>
 
+              {/* Language Switcher Pill */}
+              <div style={{ display: 'flex', gap: '4px', background: 'rgba(30, 41, 59, 0.6)', padding: '4px 6px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)', backdropFilter: 'blur(8px)' }}>
+                {['en', 'hi', 'gu'].map((lng) => {
+                  const isSelected = (i18n.language || 'en').startsWith(lng);
+                  return (
+                    <button
+                      key={lng}
+                      type="button"
+                      onClick={() => authService.updateUserLanguage(lng)}
+                      style={{
+                        background: isSelected ? 'linear-gradient(135deg, #A855F7, #9333EA)' : 'transparent',
+                        color: isSelected ? '#ffffff' : '#94A3B8',
+                        border: 'none',
+                        borderRadius: '6px',
+                        padding: '4px 8px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        transition: 'all 180ms ease'
+                      }}
+                    >
+                      {lng === 'en' ? 'English' : lng === 'hi' ? 'हिंदी' : 'ગુજરાતી'}
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* Notification Bell */}
               <button 
                 type="button" 
                 className="dp-notification-bell" 
-                onClick={() => addToast('You have 2 pending system notifications.', 'info')}
-                title="Notifications"
+                onClick={() => addToast(t('dashboard.header.notifications_toast', 'You have 2 pending system notifications.'), 'info')}
+                title={t('dashboard.header.notifications', 'Notifications')}
               >
                 🔔
                 <span className="dp-bell-badge">2</span>
@@ -406,10 +433,10 @@ export default function DashboardPage() {
                     </div>
                     <div className="dp-dropdown-divider"></div>
                     <button type="button" className="dp-dropdown-item" onClick={() => { setIsProfileOpen(false); setSidebarTab('settings'); }}>
-                      ⚙️ Account Settings
+                      ⚙️ {t('dashboard.header.account_settings', 'Account Settings')}
                     </button>
                     <button type="button" className="dp-dropdown-item" onClick={() => { setIsProfileOpen(false); setSidebarTab('settings'); }}>
-                      🔧 Preferences
+                      🔧 {t('dashboard.header.preferences', 'Preferences')}
                     </button>
                     <div className="dp-dropdown-divider"></div>
                     <button
@@ -417,7 +444,7 @@ export default function DashboardPage() {
                       className="dp-dropdown-item text-danger"
                       onClick={() => { authService.logout(); navigate('/login'); }}
                     >
-                      🚪 Sign Out
+                      🚪 {t('dashboard.header.sign_out', 'Sign Out')}
                     </button>
                   </div>
                 )}
@@ -458,7 +485,6 @@ export default function DashboardPage() {
           )}
 
           {/* Render Tab Contents */}
-      <AiChatboard liveKpis={todayStats} />
           {renderTabContent()}
         </main>
       </div>

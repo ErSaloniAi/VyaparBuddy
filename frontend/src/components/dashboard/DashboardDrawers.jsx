@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from 'react-i18next';
 import { dashboardService } from '../../services/dashboardService';
 import { manualDataService } from '../../services/manualDataService';
 import './DashboardDrawers.css';
@@ -118,6 +119,7 @@ export default function DashboardDrawers({ activeDrawer, onClose, onSuccess }) {
 }
 
 function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
+  const { t } = useTranslation();
   const [customers, setCustomers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [productsList, setProductsList] = useState([]);
@@ -294,15 +296,15 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
   };
 
   const getDrawerDetails = () => {
-    if (isSale)         return { title: 'Create Sale Invoice', icon: '🧾', wide: true };
-    if (isPurchase)     return { title: 'Record Purchase Order', icon: '🛒', wide: true };
-    if (isExpense)      return { title: 'Record Expense Voucher', icon: '💸', wide: false };
-    if (isPaymentIn)    return { title: 'Record Customer Collection', icon: '💰', wide: false };
-    if (isPaymentOut)   return { title: 'Record Supplier Payment', icon: '💳', wide: false };
-    if (isProduct)      return { title: 'Add Product to Catalog', icon: '📦', wide: false };
-    if (isCustomer)     return { title: 'Create Customer Ledger', icon: '👥', wide: false };
-    if (isSupplier)     return { title: 'Create Supplier Ledger', icon: '🚚', wide: false };
-    return { title: 'Record Entry', icon: '📝', wide: false };
+    if (isSale)         return { title: t('dashboard.drawers.sale_title', 'Create Sale Invoice'), icon: '🧾', wide: true };
+    if (isPurchase)     return { title: t('dashboard.drawers.purchase_title', 'Record Purchase Order'), icon: '🛒', wide: true };
+    if (isExpense)      return { title: t('dashboard.drawers.expense_title', 'Record Expense Voucher'), icon: '💸', wide: false };
+    if (isPaymentIn)    return { title: t('dashboard.drawers.payment_in_title', 'Record Customer Collection'), icon: '💰', wide: false };
+    if (isPaymentOut)   return { title: t('dashboard.drawers.payment_out_title', 'Record Supplier Payment'), icon: '🤝', wide: false };
+    if (isProduct)      return { title: t('dashboard.drawers.product_title', 'Add Product to Catalog'), icon: '📦', wide: false };
+    if (isCustomer)     return { title: t('dashboard.drawers.customer_title', 'Add Customer Profile'), icon: '👤', wide: false };
+    if (isSupplier)     return { title: t('dashboard.drawers.supplier_title', 'Add Supplier Profile'), icon: '🚚', wide: false };
+    return { title: t('dashboard.drawers.default_title', 'Entry Form'), icon: '📝', wide: false };
   };
 
   const details = getDrawerDetails();
