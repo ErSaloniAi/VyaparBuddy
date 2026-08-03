@@ -28,16 +28,6 @@ function saveSession(data) {
   localStorage.setItem('vyaparbuddy_language', currentLang);
   i18n.changeLanguage(currentLang);
   window.dispatchEvent(new Event('vyaparbuddy_lang_changed'));
-
-  // Pre-seed onboarding draft with business name so SmartRouteGuard opens dashboard
-  const bName = data.user?.business_name || (data.businesses && data.businesses[0]?.name) || 'My Business';
-  const ownerName = data.user?.full_name || 'Owner';
-  const existingDraft = localStorage.getItem('vyaparbuddy_onboarding_draft');
-  if (!existingDraft) {
-    localStorage.setItem('vyaparbuddy_onboarding_draft', JSON.stringify({
-      data: { businessName: bName, ownerName, businessType: 'retail_apparel' }
-    }));
-  }
 }
 
 function clearSession() {

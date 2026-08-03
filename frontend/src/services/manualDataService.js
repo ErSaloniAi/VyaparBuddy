@@ -195,6 +195,18 @@ async function fetchRecords(moduleId) {
   return getRecords(moduleId);
 }
 
+function resetAll() {
+  try {
+    localStorage.removeItem(STATUS_KEY);
+    Object.keys(INITIAL_STATUSES).forEach(mod => {
+      localStorage.removeItem(STORAGE_PREFIX + mod);
+      localStorage.removeItem(STORAGE_PREFIX + mod + '_draft');
+    });
+  } catch (err) {
+    console.error('Failed to reset manualDataService:', err);
+  }
+}
+
 export const manualDataService = {
   getStatuses,
   updateStatus,
@@ -205,4 +217,5 @@ export const manualDataService = {
   saveDraft,
   getDraft,
   clearDraft,
+  resetAll,
 };

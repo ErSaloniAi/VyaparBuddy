@@ -109,6 +109,11 @@ function markSetupComplete() {
 
 function resetSetupProgress() {
   localStorage.removeItem(OVERALL_SETUP_COMPLETED_KEY);
+  localStorage.removeItem('vyaparbuddy_onboarding_draft');
+  localStorage.removeItem('vyaparbuddy_imported_products');
+  localStorage.removeItem('vyaparbuddy_imported_customers');
+  localStorage.removeItem('vyaparbuddy_import_skipped');
+  manualDataService.resetAll();
 }
 
 export const setupStatusService = {
