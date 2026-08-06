@@ -151,26 +151,69 @@ class DashboardService:
         except Exception:
             today = timezone.localdate()
 
-        # ─── CARD 1: REVENUE (TODAY) ──────────────────────────────────────────
+        # ─── SMART DATE RESOLUTION ─────────────────────────────────────────────
+        # If no invoices exist for today, use the most recent date with actual data.
+        # This ensures the dashboard always shows real numbers, not zeros.
+        import calendar as _cal
+        has_data_today = Invoice.objects.filter(
+            business=business, date=today
+        ).exclude(status='cancelled').exists()
+
+        if has_data_today:
+            active_date = today
+        else:
+            most_recent = (
+                Invoice.objects
+                .filter(business=business)
+                .exclude(status='cancelled')
+                .order_by('-date')
+                .values_list('date', flat=True)
+                .first()
+            )
+            active_date = most_recent if most_recent else today
+
+        # Month range: full calendar month of active_date, capped at today
+        start_of_month = active_date.replace(day=1)
+        last_day = _cal.monthrange(active_date.year, active_date.month)[1]
+        month_end = min(active_date.replace(day=last_day), today)
+
+        # ─── CARD 1: REVENUE (ACTIVE DATE & MONTH-TO-DATE) ────────────────────
         valid_invoices_today = Invoice.objects.filter(
             business=business,
-            date=today
+            date=active_date
         ).exclude(status='cancelled')
 
         invoice_gross_today = valid_invoices_today.aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
         invoice_discounts_today = valid_invoices_today.aggregate(tot=Sum('discount'))['tot'] or Decimal('0.0000')
         tax_today = valid_invoices_today.aggregate(tot=Sum('tax_amount'))['tot'] or Decimal('0.0000')
 
-        # Credit Notes (Returns) created today
+        # Credit Notes (Returns) for active date
         returns_today = CreditNote.objects.filter(
             business=business,
-            created_at__date=today
+            created_at__date=active_date
         ).aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
 
-        # Net Revenue Today
+        # Net Revenue (active date)
         revenue_today = max(Decimal('0.0000'), invoice_gross_today - invoice_discounts_today - returns_today)
 
-        # Sales Mode Breakdown
+        # Month to Date Revenue Aggregation
+        valid_invoices_month = Invoice.objects.filter(
+            business=business,
+            date__gte=start_of_month,
+            date__lte=month_end
+        ).exclude(status='cancelled')
+
+        invoice_gross_month = valid_invoices_month.aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
+        invoice_discounts_month = valid_invoices_month.aggregate(tot=Sum('discount'))['tot'] or Decimal('0.0000')
+        returns_month = CreditNote.objects.filter(
+            business=business,
+            created_at__date__gte=start_of_month,
+            created_at__date__lte=month_end
+        ).aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
+
+        revenue_this_month = max(Decimal('0.0000'), invoice_gross_month - invoice_discounts_month - returns_month)
+
+        # Sales Mode Breakdown (active date)
         cash_sales_today = valid_invoices_today.filter(payment_mode='cash').aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
         credit_sales_today = valid_invoices_today.filter(payment_status='unpaid').aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
         upi_bank_sales_today = valid_invoices_today.filter(payment_mode__in=['upi', 'bank']).aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
@@ -179,17 +222,17 @@ class DashboardService:
         cogs_expr = ExpressionWrapper(F('qty') * F('product__cost_price'), output_field=DecimalField(max_digits=15, decimal_places=4))
         cogs_today = InvoiceItem.objects.filter(
             invoice__business=business,
-            invoice__date=today
+            invoice__date=active_date
         ).exclude(invoice__status='cancelled').aggregate(tot=Sum(cogs_expr))['tot'] or Decimal('0.0000')
 
-        # Expenses Today
-        exp_qs = Expense.objects.filter(business=business, date=today)
+        # Expenses (active date)
+        exp_qs = Expense.objects.filter(business=business, date=active_date)
         expenses_today = exp_qs.aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
 
-        # Purchases Today
-        purchases_today = PurchaseBill.objects.filter(business=business, date=today).aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
+        # Purchases (active date)
+        purchases_today = PurchaseBill.objects.filter(business=business, date=active_date).aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
 
-        # Accounting Net Profit Formula: Revenue - COGS - Expenses - Returns
+        # Accounting Net Profit Formula: Revenue - COGS - Expenses
         gross_profit = revenue_today - cogs_today
         net_profit = gross_profit - expenses_today
 
@@ -199,92 +242,46 @@ class DashboardService:
         # Expense Breakdown
         expense_by_cat = list(exp_qs.values('category').annotate(total=Sum('amount')).order_by('-total'))
 
-        # ─── CARD 4: CASH & BANK LIQUIDITY ────────────────────────────────────
-        opening_cash = Decimal(str(getattr(business, 'opening_cash_balance', 0) or 0))
-        opening_bank = Decimal(str(getattr(business, 'opening_bank_balance', 0) or 0))
+        # ─── CARD 3: CASH & BANK LIQUIDITY (all-time net position) ───────────────
+        # No opening_cash_balance field on BusinessProfile. Compute net position
+        # as: all cash inflows (sales + PaymentLog in) - outflows (expenses + PaymentLog out)
+        # Uses case-insensitive payment_mode matching ('Cash'/'cash'/'CASH' all match)
+        all_inv_qs = Invoice.objects.filter(business=business).exclude(status='cancelled')
+        all_exp_qs_full = Expense.objects.filter(business=business)
 
-        collections_today = PaymentLog.objects.filter(business=business, date=today, type='payment_in')
-        payouts_today = PaymentLog.objects.filter(business=business, date=today, type='payment_out')
+        total_cash_sales_all   = all_inv_qs.filter(payment_mode__iexact='cash').aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
+        total_upi_sales_all    = all_inv_qs.filter(payment_mode__in=['upi','bank','UPI','Bank','BANK','UPI/QR']).aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
+        total_cash_exp_all     = all_exp_qs_full.filter(payment_mode__iexact='cash').aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
+        total_bank_exp_all     = all_exp_qs_full.filter(payment_mode__in=['bank','upi','Bank','UPI','BANK']).aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
 
-        cash_in = collections_today.filter(payment_mode='cash').aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
-        cash_out = payouts_today.filter(payment_mode='cash').aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
-        cash_exp = exp_qs.filter(payment_mode='cash').aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
+        all_pay_in  = PaymentLog.objects.filter(business=business, type='payment_in')
+        all_pay_out = PaymentLog.objects.filter(business=business, type='payment_out')
+        cash_in_all  = all_pay_in.filter(payment_mode__iexact='cash').aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
+        cash_out_all = all_pay_out.filter(payment_mode__iexact='cash').aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
+        bank_in_all  = all_pay_in.filter(payment_mode__in=['bank','upi','Bank','UPI','BANK']).aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
+        bank_out_all = all_pay_out.filter(payment_mode__in=['bank','upi','Bank','UPI','BANK']).aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
 
-        bank_in = collections_today.filter(payment_mode__in=['bank', 'upi']).aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
-        bank_out = payouts_today.filter(payment_mode__in=['bank', 'upi']).aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
-        bank_exp = exp_qs.filter(payment_mode__in=['bank', 'upi']).aggregate(tot=Sum('amount'))['tot'] or Decimal('0.0000')
-
-        cash_balance = opening_cash + cash_sales_today + cash_in - cash_out - cash_exp
-        bank_balance = opening_bank + upi_bank_sales_today + bank_in - bank_out - bank_exp
+        cash_balance    = total_cash_sales_all + cash_in_all - cash_out_all - total_cash_exp_all
+        bank_balance    = total_upi_sales_all + bank_in_all - bank_out_all - total_bank_exp_all
         total_liquidity = cash_balance + bank_balance
 
-        # ─── CARD 5: PENDING RECEIVABLES & TOP 5 OVERDUE ──────────────────────
-        cust_opening_due = Customer.objects.filter(business=business, is_active=True).aggregate(tot=Sum('opening_balance'))['tot'] or Decimal('0.0000')
-        unpaid_invoices_due = Invoice.objects.filter(
-            business=business,
-            payment_status__in=['unpaid', 'partial']
-        ).exclude(status='cancelled').aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
-
-        total_receivables = cust_opening_due + unpaid_invoices_due
-
-        top_overdue_customers = list(
-            Customer.objects.filter(business=business, is_active=True, opening_balance__gt=0)
-            .order_by('-opening_balance')[:5]
-            .values('id', 'customer_name', 'phone', 'opening_balance')
-        )
-        formatted_top_overdue = [
-            {
-                "id": str(c["id"]),
-                "name": c["customer_name"] or "Unnamed",
-                "phone": c["phone"] or "N/A",
-                "amount": float(c["opening_balance"] or 0)
-            }
-            for c in top_overdue_customers
-        ]
-
-        # ─── CARD 6: INVENTORY HEALTH SCORE (0–100) ───────────────────────────
-        all_products = Product.objects.filter(business=business, is_active=True)
-        total_products = all_products.count()
-
-        if total_products > 0:
-            in_stock_count = all_products.filter(inventory_stock__stock_quantity__gt=0).count()
-            low_stock_count = all_products.filter(inventory_stock__stock_quantity__lte=F('min_stock')).count()
-            out_of_stock_count = all_products.filter(
-                Q(inventory_stock__stock_quantity__lte=0) | Q(inventory_stock__isnull=True)
-            ).count()
-
-            stock_avail_ratio = (in_stock_count / total_products) * 100
-            reorder_ratio = ((total_products - low_stock_count) / total_products) * 100
-            inventory_health_score = int(round((stock_avail_ratio * 0.6) + (reorder_ratio * 0.4)))
-        else:
-            in_stock_count = 0
-            low_stock_count = 0
-            out_of_stock_count = 0
-            inventory_health_score = 100
-
-        inventory_status = "Healthy" if inventory_health_score >= 90 else ("Low Stock" if inventory_health_score >= 60 else "Critical")
 
         # ─── BUSINESS HEALTH SCORE (0–100) ────────────────────────────────────
-        rev_score = min(100, int((revenue_today / Decimal('10000.00')) * 100)) if revenue_today > 0 else 50
+        rev_score = min(100, int((revenue_this_month / Decimal('50000.00')) * 100)) if revenue_this_month > 0 else (50 if revenue_today > 0 else 30)
         prof_score = min(100, max(0, int(net_margin_pct * 2 + 50))) if net_profit >= 0 else 20
-        cash_score = 100 if total_liquidity > 0 else 30
-        rec_score = max(0, 100 - int((total_receivables / Decimal('50000.00')) * 50)) if total_receivables > 0 else 100
-        inv_score = inventory_health_score
-        exp_score = max(0, 100 - int(float(expenses_today / revenue_today * 100))) if revenue_today > 0 else 70
+        cash_score = 100 if total_liquidity > 0 else 40
 
         health_score = int(round(
-            (rev_score * 0.20) +
-            (prof_score * 0.25) +
-            (cash_score * 0.20) +
-            (rec_score * 0.15) +
-            (inv_score * 0.10) +
-            (exp_score * 0.10)
+            (rev_score * 0.40) +
+            (prof_score * 0.40) +
+            (cash_score * 0.20)
         ))
 
         health_band = "Excellent" if health_score >= 95 else ("Healthy" if health_score >= 80 else ("Warning" if health_score >= 60 else ("Poor" if health_score >= 40 else "Critical")))
 
-        # ─── DATA SCIENCE: 7-DAY ROLLING TREND & MOVING AVERAGE ──────────────
-        trend_days = [today - timedelta(days=i) for i in range(6, -1, -1)]
+        # ─── DATA SCIENCE: 7-DAY ROLLING TREND & MOVING AVERAGE ────────────────
+        # Trend is built relative to active_date so it always shows real data
+        trend_days = [active_date - timedelta(days=i) for i in range(6, -1, -1)]
         rolling_trend = []
         for d in trend_days:
             rev_d = Invoice.objects.filter(business=business, date=d).exclude(status='cancelled').aggregate(tot=Sum('total_amount'))['tot'] or Decimal('0.0000')
@@ -293,18 +290,23 @@ class DashboardService:
         total_7d_rev = sum(item["revenue"] for item in rolling_trend)
         moving_avg_7d = float(round(total_7d_rev / 7.0, 2))
 
-        # ─── AI-RECOMMENDED ACTION ITEMS & LOW STOCK FORECASTS ────────────────
-        ai_action_items = DashboardService.get_ai_action_items(business, revenue_today, expenses_today)
-        ai_low_stock_recs = DashboardService.get_ai_low_stock_recommendations(business)
-
         return {
             "success": True,
             "business_id": str(business.id),
-            "date": str(today),
+            "date": str(active_date),
+            "data_date": str(active_date),
+            "today": str(today),
 
             "revenue_today": float(revenue_today),
+            "sales_today": float(revenue_today),
+            "revenue_this_month": float(revenue_this_month),
+            "sales_this_month": float(revenue_this_month),
+
             "cogs_today": float(cogs_today),
             "net_profit": float(net_profit),
+            "net_profit_today": float(net_profit),
+            "net_cash_flow": float(net_profit),
+
             "expenses_today": float(expenses_today),
             "purchases_today": float(purchases_today),
 
@@ -318,16 +320,6 @@ class DashboardService:
             "bank_balance": float(bank_balance),
             "total_liquidity": float(total_liquidity),
 
-            "total_receivables": float(total_receivables),
-            "top_overdue_customers": formatted_top_overdue,
-
-            "inventory_health_score": inventory_health_score,
-            "inventory_status": inventory_status,
-            "total_products": total_products,
-            "in_stock_count": in_stock_count,
-            "low_stock_count": low_stock_count,
-            "out_of_stock_count": out_of_stock_count,
-
             "business_health_score": health_score,
             "health_band": health_band,
 
@@ -336,8 +328,6 @@ class DashboardService:
             "rolling_revenue_trend": rolling_trend,
             "moving_avg_7d": moving_avg_7d,
             "expense_by_category": expense_by_cat,
-            "ai_action_items": ai_action_items,
-            "ai_low_stock_recommendations": ai_low_stock_recs
         }
 
     @staticmethod
@@ -345,8 +335,13 @@ class DashboardService:
         return {
             "success": False,
             "revenue_today": 0.0,
+            "sales_today": 0.0,
+            "revenue_this_month": 0.0,
+            "sales_this_month": 0.0,
             "cogs_today": 0.0,
             "net_profit": 0.0,
+            "net_profit_today": 0.0,
+            "net_cash_flow": 0.0,
             "expenses_today": 0.0,
             "purchases_today": 0.0,
             "cash_sales_today": 0.0,
@@ -357,14 +352,6 @@ class DashboardService:
             "cash_balance": 0.0,
             "bank_balance": 0.0,
             "total_liquidity": 0.0,
-            "total_receivables": 0.0,
-            "top_overdue_customers": [],
-            "inventory_health_score": 100,
-            "inventory_status": "Healthy",
-            "total_products": 0,
-            "in_stock_count": 0,
-            "low_stock_count": 0,
-            "out_of_stock_count": 0,
             "business_health_score": 100,
             "health_band": "Healthy",
             "gross_margin_pct": 0.0,
@@ -372,6 +359,4 @@ class DashboardService:
             "rolling_revenue_trend": [],
             "moving_avg_7d": 0.0,
             "expense_by_category": [],
-            "ai_action_items": [],
-            "ai_low_stock_recommendations": []
         }

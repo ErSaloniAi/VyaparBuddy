@@ -3,15 +3,74 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../api/authService';
 
 export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, navigate }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [isListening, setIsListening] = useState(false);
   const [entityResults, setEntityResults] = useState({ customers: [], suppliers: [], products: [] });
   const [isLoading, setIsLoading] = useState(false);
 
   const searchRef = useRef(null);
   const inputRef = useRef(null);
+  const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch (e) {}
+      }
+    };
+  }, []);
+
+  const toggleVoiceSearch = () => {
+    if (isListening) {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch (e) {}
+      }
+      setIsListening(false);
+      return;
+    }
+
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      alert(t('partner.mic_not_supported', 'Voice recognition is not supported in this browser. Please use Chrome or Edge.'));
+      return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+
+    const currentLang = i18n.language || 'en';
+    recognition.lang = currentLang.startsWith('gu') ? 'gu-IN' : currentLang.startsWith('hi') ? 'hi-IN' : 'en-IN';
+    recognition.interimResults = true;
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (e) => {
+      let text = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        text += e.results[i][0].transcript;
+      }
+      if (text) {
+        setQuery(text);
+        setIsOpen(true);
+      }
+    };
+    recognition.onerror = (err) => {
+      console.warn('[GlobalSearch] Voice recognition error:', err);
+      setIsListening(false);
+      if (err.error === 'not-allowed' || err.error === 'service-not-allowed') {
+        alert(t('partner.mic_blocked', 'Microphone access was blocked. Please allow microphone permissions in your browser address bar.'));
+      }
+    };
+    recognition.onend = () => setIsListening(false);
+
+    try {
+      recognition.start();
+    } catch (err) {
+      setIsListening(false);
+    }
+  };
 
   // Default navigation and action routes
   const staticItems = useMemo(() => [
@@ -233,6 +292,24 @@ export default function GlobalSearchBar({ setSidebarTab, setActiveDrawer, naviga
             ✕
           </button>
         )}
+        <button
+          type="button"
+          onClick={toggleVoiceSearch}
+          title={isListening ? 'Stop Listening' : 'Voice Search (Speak in English, Hindi, or Gujarati)'}
+          style={{
+            background: isListening ? '#22C55E' : 'transparent',
+            color: isListening ? '#FFF' : '#94A3B8',
+            border: isListening ? '1px solid #16A34A' : 'none',
+            borderRadius: '6px',
+            padding: '2px 6px',
+            cursor: 'pointer',
+            fontSize: '14px',
+            marginRight: '6px',
+            transition: 'all 180ms ease'
+          }}
+        >
+          🎤
+        </button>
         <span className="dp-search-shortcut-badge">Ctrl+F</span>
       </div>
 

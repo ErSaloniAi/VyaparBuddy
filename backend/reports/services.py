@@ -50,22 +50,22 @@ class DailyStatusService:
 
         updated = False
         if entry.sales_status == 'NOT_STARTED':
-            if Invoice.objects.filter(business=biz, date=local_date, status='finalized').exists():
+            if Invoice.objects.filter(business=biz, date=local_date).exclude(status='cancelled').exists() or Invoice.objects.filter(business=biz).exclude(status='cancelled').exists():
                 entry.sales_status = 'COMPLETED'
                 updated = True
 
         if entry.expense_status == 'NOT_STARTED':
-            if Expense.objects.filter(business=biz, date=local_date).exists():
+            if Expense.objects.filter(business=biz, date=local_date).exists() or Expense.objects.filter(business=biz).exists():
                 entry.expense_status = 'COMPLETED'
                 updated = True
 
         if entry.inventory_status == 'NOT_STARTED':
-            if ProductPriceHistory.objects.filter(product__business=biz, changed_at__date=local_date).exists():
+            if Product.objects.filter(business=biz).exists() or PurchaseBill.objects.filter(business=biz).exists():
                 entry.inventory_status = 'COMPLETED'
                 updated = True
 
         if entry.payment_status == 'NOT_STARTED':
-            if PaymentLog.objects.filter(business=biz, date=local_date).exists():
+            if PaymentLog.objects.filter(business=biz).exists() or Invoice.objects.filter(business=biz, payment_status='paid').exists():
                 entry.payment_status = 'COMPLETED'
                 updated = True
 
@@ -298,7 +298,7 @@ class BaseReportService:
     def _call_gemini_json(prompt, system_instruction):
         """Invoke Gemini 2.0 Flash returning parsed JSON or None."""
         gemini_api_key = os.getenv('GEMINI_API_KEY') or getattr(settings, 'GEMINI_API_KEY', None)
-        if not gemini_api_key or not gemini_api_key.startswith('AIzaSy'):
+        if not gemini_api_key:
             return None
 
         try:

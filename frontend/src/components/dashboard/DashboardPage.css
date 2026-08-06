@@ -1312,19 +1312,63 @@
   color: #C4B5FD;
 }
 
+@keyframes dp-progress-stripe-run {
+  0% {
+    background-position: 0 0, 0 0;
+  }
+  100% {
+    background-position: 28px 0, 0 0;
+  }
+}
+
+@keyframes dp-progress-shimmer-run {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
 .dp-setup-track {
-  height: 5px;
+  height: 8px;
   background: rgba(255,255,255,.08);
-  border-radius: 4px;
+  border-radius: 6px;
   overflow: hidden;
   margin-bottom: 14px;
+  position: relative;
 }
 
 .dp-setup-fill {
   height: 100%;
-  background: linear-gradient(90deg, #8B5CF6, #06D6A0);
-  border-radius: 4px;
+  background: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.2) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0.2) 75%,
+    transparent 75%,
+    transparent
+  ),
+  linear-gradient(90deg, #8B5CF6, #06D6A0);
+  background-size: 28px 28px, 100% 100%;
+  animation: dp-progress-stripe-run 1.1s linear infinite;
+  border-radius: 6px;
   transition: width .6s ease;
+  position: relative;
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+}
+
+.dp-setup-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: dp-progress-shimmer-run 2s ease-in-out infinite;
 }
 
 .dp-setup-checklist {

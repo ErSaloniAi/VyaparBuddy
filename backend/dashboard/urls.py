@@ -5,9 +5,6 @@ from .views import (
     NetProfitView,
     ExpensesTodayView,
     CashBankView,
-    PendingReceivablesView,
-    InventoryHealthView,
-    TimelineActionsView,
     MigrateLocalDataView
 )
 
@@ -19,8 +16,5 @@ urlpatterns = [
     path('net-profit/', NetProfitView.as_view(), name='dashboard-net-profit'),
     path('expenses-today/', ExpensesTodayView.as_view(), name='dashboard-expenses-today'),
     path('cash-bank/', CashBankView.as_view(), name='dashboard-cash-bank'),
-    path('pending-receivables/', PendingReceivablesView.as_view(), name='dashboard-pending-receivables'),
-    path('inventory-health/', InventoryHealthView.as_view(), name='dashboard-inventory-health'),
-    path('timeline/actions/', TimelineActionsView.as_view(), name='timeline-actions'),
     path('migrate-local-data/', MigrateLocalDataView.as_view(), name='migrate-local-data'),
 ]

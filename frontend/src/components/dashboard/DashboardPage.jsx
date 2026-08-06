@@ -35,8 +35,6 @@ export default function DashboardPage() {
   const [businessName, setBusinessName]   = useState('My Business');
   const [setupStatus, setSetupStatus]     = useState(null);
   const [todayStats, setTodayStats]       = useState({});
-  const [todayEntries, setTodayEntries]   = useState([]);
-  const [tasks, setTasks]                 = useState([]);
   const [activeDrawer, setActiveDrawer]   = useState(null);
   const [toast, setToast]                 = useState('');
   const [toasts, setToasts]               = useState([]);
@@ -114,8 +112,6 @@ export default function DashboardPage() {
 
   const refreshData = () => {
     setTodayStats(dashboardService.getTodayStats());
-    setTodayEntries(dashboardService.getTodayEntries());
-    setTasks(dashboardService.getTasks());
     setSetupStatus(setupStatusService.getSetupStatus());
   };
 
@@ -146,23 +142,6 @@ export default function DashboardPage() {
     });
   };
 
-  const handleDeleteEntry = (id) => {
-    openConfirm({
-      title: 'Delete Transaction?',
-      message: 'Are you sure you want to delete this transaction record? This action cannot be undone.',
-      variant: 'danger',
-      onConfirm: () => {
-        dashboardService.deleteEntry(id);
-        addToast('Transaction deleted successfully.', 'success');
-      },
-    });
-  };
-
-  const handleCompleteTask = (id, title) => {
-    dashboardService.deleteTask(id);
-    showToast(`✓ "${title}" marked complete`);
-  };
-
   const dismissSetupBanner = () => {
     localStorage.setItem('vyaparbuddy_setup_banner_dismissed', 'true');
     setSetupBannerDismissed(true);
@@ -174,10 +153,6 @@ export default function DashboardPage() {
         return (
           <TodayView
             todayStats={todayStats}
-            todayEntries={todayEntries}
-            tasks={tasks}
-            handleCompleteTask={handleCompleteTask}
-            handleDeleteEntry={handleDeleteEntry}
             setActiveDrawer={setActiveDrawer}
             navigate={navigate}
             user={user}
@@ -191,6 +166,7 @@ export default function DashboardPage() {
           <ImportHub
             onImportSuccess={(msg) => {
               showToast(msg);
+              refreshData();
               setSidebarTab('dashboard');
             }}
           />
@@ -351,9 +327,6 @@ export default function DashboardPage() {
                       <button type="button" className="dp-dropdown-item active">
                         🏢 {businessName} <span className="active-dot">●</span>
                       </button>
-                      <button type="button" className="dp-dropdown-item" onClick={() => addToast(t('dashboard.header.multi_workspace_notice', 'Multiple workspaces is a premium enterprise feature.'), 'info')}>
-                        🏢 Secondary Retail Shop
-                      </button>
                       <div className="dp-dropdown-divider"></div>
                       <button type="button" className="dp-dropdown-item action" onClick={() => addToast(t('dashboard.header.workspace_wizard_notice', 'Workspace creation wizard coming soon.'), 'info')}>
                         ➕ {t('dashboard.header.create_workspace', 'Create Workspace')}
@@ -405,17 +378,6 @@ export default function DashboardPage() {
                   );
                 })}
               </div>
-
-              {/* Notification Bell */}
-              <button 
-                type="button" 
-                className="dp-notification-bell" 
-                onClick={() => addToast(t('dashboard.header.notifications_toast', 'You have 2 pending system notifications.'), 'info')}
-                title={t('dashboard.header.notifications', 'Notifications')}
-              >
-                🔔
-                <span className="dp-bell-badge">2</span>
-              </button>
 
               {/* Profile Menu Dropdown */}
               <div className="dp-profile-menu-container">

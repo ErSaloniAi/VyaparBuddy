@@ -120,6 +120,7 @@ TIME_ZONE = "Asia/Kolkata"
 USE_I18N = True
 USE_TZ = True
 
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 # --- CORS (env-driven, no wildcard) --------------------------------------------
 
 if DEBUG:
@@ -182,8 +183,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Celery & Redis Configuration ---------------------------------------------
-CELERY_BROKER_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
-CELERY_RESULT_BACKEND = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+REDIS_URL = os.environ.get("REDIS_URL", os.environ.get("CELERY_BROKER_URL", "redis://vyaparbuddy-redis:6379/0" if os.environ.get("IN_DOCKER") else "redis://localhost:6379/0"))
+CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -199,4 +201,4 @@ try:
     }
 except ImportError:
     CELERY_BEAT_SCHEDULE = {}
-
+

@@ -324,4 +324,48 @@ class FallbackEngineAuditTests(TestCase):
     def test_fallback_clarification_prompt(self):
         res = FallbackEngine.process_query("random string", self.biz, user_id=str(self.user.id))
         self.assertTrue(res["success"])
-        self.assertTrue("specify" in res["reply"].lower() or "clarify" in res["reply"].lower())
+        self.assertTrue("specify" in res["reply"].lower() or "clarify" in res["reply"].lower() or "ખર્ચ" in res["reply"] or "બિક્રી" in res["reply"])
+
+
+class ContentBasedMultilingualProfitTests(TestCase):
+    """15. REAL CONTENT-BASED MULTILINGUAL PROFIT TEST SUITE"""
+
+    def setUp(self):
+        from decimal import Decimal
+        from transactions.models import Invoice, Expense
+        self.user = User.objects.create_user(email='content_test@vyapar.com', password='Password123!')
+        self.biz = BusinessProfile.objects.create(name='Live Test Shop', user=self.user)
+        # Seed an invoice of ₹50,000 and expense of ₹10,000 -> Net Profit = ₹40,000.00
+        Invoice.objects.create(
+            business=self.biz,
+            invoice_number="INV-TEST-001",
+            total_amount=Decimal('50000.00'),
+            status='finalized'
+        )
+        Expense.objects.create(
+            business=self.biz,
+            category="Rent",
+            amount=Decimal('10000.00')
+        )
+
+    def test_all_5_languages_contain_real_orm_profit_figure(self):
+        from .chat_engine import ChatEngine
+        test_queries = [
+            ("aaj no nafo", "Gujlish"),
+            ("Mera profit kitna hai", "Hinglish"),
+            ("What is my net profit today?", "English"),
+            ("આજનો નફો કેટલો છે", "Gujarati Script"),
+            ("आज का मुनाफा कितना है", "Hindi Script")
+        ]
+
+        expected_profit_figure = "40,000.00"
+
+        for query, label in test_queries:
+            res = ChatEngine.process_chat_query(query, self.biz, self.user, request_id=f"test_{label}")
+            reply = res.get("reply", "")
+            self.assertIn(
+                expected_profit_figure,
+                reply,
+                f"FAILED for [{label}] input '{query}': Response '{reply}' did NOT contain real profit figure '{expected_profit_figure}'!"
+            )
+

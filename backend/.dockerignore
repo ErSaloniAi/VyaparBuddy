@@ -1,0 +1,30 @@
+# Exclude environment files
+.env
+.env.example
+
+# Exclude git repository data
+.git
+.gitignore
+
+# Exclude Python runtime artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Exclude virtual environments
+venv/
+.venv/
+env/
+
+# Exclude database files
+db.sqlite3
+
+# Exclude locally generated media and static assets
+media/
+staticfiles/
+
+# Exclude Docker files (docker-entrypoint.sh must NOT be excluded as it is required by the Dockerfile)
+Dockerfile
+docker-compose.yml

@@ -187,38 +187,95 @@ export default function AiChatboard({ onAskQuestion, liveKpis }) {
     }
   };
 
-  const toggleVoiceInput = () => {
-    if (!isListening) {
-      setIsListening(true);
-      if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        const recognition = new SpeechRecognition();
-        const currentLang = i18n.language || 'en';
-        recognition.lang = currentLang.startsWith('gu') ? 'gu-IN' : currentLang.startsWith('hi') ? 'hi-IN' : 'en-IN';
-        recognition.onresult = (event) => {
-          const transcript = event.results[0][0].transcript;
-          setInputText(transcript);
-          setIsListening(false);
-        };
-        recognition.onerror = () => setIsListening(false);
-        recognition.onend = () => setIsListening(false);
-        recognition.start();
-      } else {
-        setTimeout(() => {
-          setIsListening(false);
-          alert('Voice recognition not supported by your browser.');
-        }, 1000);
+  const recognitionRef = useRef(null);
+
+  // Clean up voice recognition on unmount
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch (e) {}
       }
-    } else {
+    };
+  }, []);
+
+  const toggleVoiceInput = () => {
+    if (isListening) {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch (e) {}
+      }
+      setIsListening(false);
+      return;
+    }
+
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      alert(t('partner.mic_not_supported', 'Voice recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge.'));
+      return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+
+    const currentLang = i18n.language || 'en';
+    recognition.lang = currentLang.startsWith('gu') ? 'gu-IN' : currentLang.startsWith('hi') ? 'hi-IN' : 'en-IN';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      let final = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const text = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          final += text;
+        } else {
+          interim += text;
+        }
+      }
+      const textToSet = final || interim;
+      if (textToSet) {
+        setInputText(textToSet);
+        if (final && final.trim().length > 1) {
+          setTimeout(() => {
+            handleSend(final.trim());
+          }, 350);
+        }
+      }
+    };
+
+    recognition.onerror = (err) => {
+      console.warn('[VoiceInput] Speech recognition error:', err);
+      setIsListening(false);
+      if (err.error === 'not-allowed' || err.error === 'service-not-allowed') {
+        alert(t('partner.mic_blocked', 'Microphone access was blocked. Please allow microphone permissions in your browser address bar.'));
+      }
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    try {
+      recognition.start();
+    } catch (err) {
+      console.warn('[VoiceInput] Failed to start:', err);
       setIsListening(false);
     }
   };
 
   const suggestionChips = [
-    { label: '💰 Net Profit Today', query: 'What is my net profit today?' },
-    { label: '📦 Low Stock Alert', query: 'Which items need reordering?' },
-    { label: '⏳ Overdue Dues', query: 'Show my overdue receivables' },
-    { label: '📈 Growth Action Plan', query: 'How to improve my business health score?' }
+    { label: t('today.suggested_questions.profit', '💰 Net Profit Today'), query: t('today.suggested_questions.profit', 'What is my net profit today?') },
+    { label: t('today.suggested_questions.sales_today', '🛍️ Today Sales'), query: t('today.suggested_questions.sales_today', 'What is my total sales revenue today?') },
+    { label: t('today.suggested_questions.stock', '📦 Low Stock Alert'), query: t('today.suggested_questions.stock', 'Show low stock items') },
+    { label: t('today.suggested_questions.customer', '👥 Pending Customer Dues'), query: t('today.suggested_questions.customer', 'Which customers haven\'t paid?') },
+    { label: t('today.suggested_questions.top_customer', '👑 Top Customer'), query: t('today.suggested_questions.top_customer', 'Who is my top buying customer this month?') },
+    { label: t('today.suggested_questions.expenses_today', '💸 Today Expenses'), query: t('today.suggested_questions.expenses_today', 'How much money did I spend on expenses today?') },
+    { label: t('today.suggested_questions.gst_payable', '🏛️ GST Liability'), query: t('today.suggested_questions.gst_payable', 'What is my estimated GST liability this month?') },
+    { label: t('today.suggested_questions.supplier_dues', '🏢 Supplier Dues'), query: t('today.suggested_questions.supplier_dues', 'Which suppliers do I owe money to?') }
   ];
 
   return (
@@ -309,12 +366,13 @@ export default function AiChatboard({ onAskQuestion, liveKpis }) {
         alignItems: 'center',
         gap: '12px',
         background: 'rgba(30, 41, 59, 0.6)',
-        border: isListening ? '1px solid #22C55E' : '1px solid rgba(255, 255, 255, 0.1)',
+        border: isListening ? '2px solid #22C55E' : '1px solid rgba(255, 255, 255, 0.1)',
         borderRadius: '10px',
         padding: '6px 10px 6px 16px',
-        boxShadow: 'inset 0 2px 6px rgba(0, 0, 0, 0.4)',
+        boxShadow: isListening ? '0 0 15px rgba(34, 197, 94, 0.3), inset 0 2px 6px rgba(0, 0, 0, 0.4)' : 'inset 0 2px 6px rgba(0, 0, 0, 0.4)',
         minHeight: '50px',
-        transition: 'all 200ms ease'
+        transition: 'all 200ms ease',
+        position: 'relative'
       }}>
         <span style={{ fontSize: '20px' }}>⚡</span>
         <input
@@ -324,35 +382,57 @@ export default function AiChatboard({ onAskQuestion, liveKpis }) {
           onKeyDown={(e) => {
             if (e.key === 'Enter') handleSend();
           }}
-          placeholder={t('today.ask_placeholder', 'Ask VyaparBuddy... e.g. "What is my profit today?" or "आज की बिक्री बताओ"')}
+          placeholder={isListening ? '🎙️ Listening... Speak your question now' : t('today.ask_placeholder', 'Ask VyaparBuddy... e.g. "What is my profit today?" or "आज की बिक्री बताओ"')}
           style={{
             flex: 1,
             background: 'transparent',
             border: 'none',
             outline: 'none',
-            color: '#F0F0F0',
+            color: isListening ? '#22C55E' : '#F0F0F0',
             fontSize: '14px',
             fontFamily: 'inherit',
             fontWeight: 500
           }}
         />
 
+        {isListening && (
+          <span style={{
+            fontSize: '11px',
+            fontWeight: 700,
+            color: '#22C55E',
+            background: 'rgba(34, 197, 94, 0.15)',
+            border: '1px solid rgba(34, 197, 94, 0.4)',
+            borderRadius: '12px',
+            padding: '2px 8px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '4px',
+            animation: 'pulse 1.5s infinite'
+          }}>
+            🔴 Speaking...
+          </span>
+        )}
+
         <button
           type="button"
           onClick={toggleVoiceInput}
-          title="Voice Query"
+          title={isListening ? 'Stop Listening' : 'Voice Query (English, Hindi, Gujarati)'}
           style={{
-            background: isListening ? '#22C55E' : 'transparent',
+            background: isListening ? '#22C55E' : 'rgba(255, 255, 255, 0.05)',
             color: isListening ? '#FFF' : '#9B9B9B',
-            border: 'none',
-            borderRadius: '6px',
-            padding: '6px 10px',
+            border: isListening ? '1px solid #16A34A' : '1px solid rgba(255, 255, 255, 0.1)',
+            borderRadius: '8px',
+            padding: '6px 12px',
             cursor: 'pointer',
             fontSize: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '4px',
+            boxShadow: isListening ? '0 0 10px rgba(34, 197, 94, 0.5)' : 'none',
             transition: 'all 180ms ease'
           }}
         >
-          🎤
+          <span>🎤</span>
         </button>
 
         <button

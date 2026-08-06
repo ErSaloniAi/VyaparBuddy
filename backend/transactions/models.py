@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from django.db import models
 from django.core.validators import MinValueValidator
 from users.models import TenantScopedModel
@@ -25,7 +26,7 @@ class Invoice(TenantScopedModel):
 
     customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, related_name="invoices")
     invoice_number = models.CharField(max_length=50)
-    date = models.DateField(auto_now_add=True, db_index=True)
+    date = models.DateField(default=date.today, db_index=True)
     total_amount = models.DecimalField(max_digits=15, decimal_places=4, default=0.0000, validators=[MinValueValidator(0)])
     discount = models.DecimalField(max_digits=15, decimal_places=4, default=0.0000, validators=[MinValueValidator(0)])
     tax_amount = models.DecimalField(max_digits=15, decimal_places=4, default=0.0000, validators=[MinValueValidator(0)])
@@ -107,7 +108,7 @@ class PurchaseBill(TenantScopedModel):
 
     supplier = models.ForeignKey(Supplier, on_delete=models.SET_NULL, null=True, blank=True, related_name="purchase_bills")
     bill_number = models.CharField(max_length=50)
-    date = models.DateField(auto_now_add=True, db_index=True)
+    date = models.DateField(default=date.today, db_index=True)
     total_amount = models.DecimalField(max_digits=15, decimal_places=4, default=0.0000, validators=[MinValueValidator(0)])
     tax_amount = models.DecimalField(max_digits=15, decimal_places=4, default=0.0000, validators=[MinValueValidator(0)])
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='paid')
@@ -142,7 +143,7 @@ class Expense(TenantScopedModel):
         ('upi', 'UPI / QR'),
     ]
 
-    date = models.DateField(auto_now_add=True, db_index=True)
+    date = models.DateField(default=date.today, db_index=True)
     category = models.CharField(max_length=50)
     amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(0.01)])
     payment_mode = models.CharField(max_length=20, choices=PAYMENT_MODE_CHOICES, default='bank')
@@ -161,7 +162,7 @@ class PaymentLog(TenantScopedModel):
         ('payment_out', 'Payment Sent (Out)'),
     ]
 
-    date = models.DateField(auto_now_add=True, db_index=True)
+    date = models.DateField(default=date.today, db_index=True)
     party_name = models.CharField(max_length=150)
     type = models.CharField(max_length=20, choices=PAYMENT_TYPE_CHOICES)
     amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(0.01)])

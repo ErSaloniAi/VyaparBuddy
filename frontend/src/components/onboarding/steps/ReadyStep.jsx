@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useOnboarding } from '../../../context/OnboardingContext';
 import { getBusinessType } from '../../../config/businessTypeConfig';
-import { authService } from '../../../api/authService';
+import { authService, api } from '../../../api/authService';
 
 export default function ReadyStep() {
   const { t } = useTranslation();
@@ -35,26 +35,19 @@ export default function ReadyStep() {
 
       // ── Best-effort server sync (ignore failures — data is in localStorage) ──
       try {
-        const { default: axios } = await import('axios');
-        const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
-        const token = localStorage.getItem('vyaparbuddy_access_token');
-        if (token) {
-          const payload = {
-            name: state.data.businessName,
-            owner_name: state.data.ownerName,
-            phone: state.data.phone,
-            state: state.data.state,
-            city: state.data.city,
-            gstin: state.data.gstin,
-            gst_filing_freq: state.data.gstRegistered ? 'quarterly' : 'not_registered',
-            business_type: state.data.businessType,
-          };
-          await axios.patch(`${API_BASE_URL}/auth/business/me/`, payload, {
-            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          });
-        }
-      } catch {
-        // Backend sync failed — silently continue. Data is saved locally.
+        const payload = {
+          name: state.data.businessName,
+          owner_name: state.data.ownerName,
+          phone: state.data.phone,
+          state: state.data.state,
+          city: state.data.city,
+          gstin: state.data.gstin,
+          gst_filing_freq: state.data.gstRegistered ? 'quarterly' : 'not_registered',
+          business_type: state.data.businessType,
+        };
+        await api.patch('/auth/business/me/', payload);
+      } catch (err) {
+        console.warn('Backend sync failed during onboarding launch (data saved locally):', err);
       }
 
       dispatch({ type: 'MARK_COMPLETED' });

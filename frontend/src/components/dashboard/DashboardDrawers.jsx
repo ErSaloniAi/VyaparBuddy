@@ -133,7 +133,7 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
 
 
   // Determine width variant and correct validation schema
-  const isSale = activeDrawer === 'sale';
+  const isSale = activeDrawer === 'sale' || activeDrawer === 'invoice';
   const isPurchase = activeDrawer === 'purchase';
   const isExpense = activeDrawer === 'expense';
   const isPaymentIn = activeDrawer === 'payment_in';
@@ -254,6 +254,11 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
   const onSubmit = (data) => {
     try {
       if (isSale) {
+        manualDataService.saveRecord('sales', {
+          ...data,
+          total_amount: calculatedTotal,
+          date: data.date || new Date().toISOString().substring(0, 10)
+        });
         dashboardService.saveEntry('sale', calculatedTotal, `Sale Invoice ${data.invoice_number} to ${data.customer_name}`);
         // If unpaid or partial, record the outstanding collection task
         if (data.payment_status !== 'paid') {
@@ -346,20 +351,20 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
               <>
                 <div className="db-form-row">
                   <div className="ob-field flex-1">
-                    <label className="ob-field__label">Invoice Number</label>
+                    <label className="ob-field__label">{t('dashboard.drawers.invoice_number', 'Invoice Number')}</label>
                     <input className="ob-field__input" {...register('invoice_number')} />
                   </div>
                   <div className="ob-field flex-1">
-                    <label className="ob-field__label">Invoice Date</label>
+                    <label className="ob-field__label">{t('dashboard.drawers.invoice_date', 'Invoice Date')}</label>
                     <input type="date" className="ob-field__input" {...register('date')} />
                   </div>
                 </div>
 
                 <div className="ob-field">
-                  <label className="ob-field__label">Customer / Party Name</label>
+                  <label className="ob-field__label">{t('dashboard.drawers.customer_party_name', 'Customer / Party Name')}</label>
                   <input
                     list="customers-list"
-                    placeholder="Type or select customer..."
+                    placeholder={t('dashboard.drawers.customer_placeholder', 'Type or select customer...')}
                     className="ob-field__input"
                     {...register('customer_name')}
                   />
@@ -368,13 +373,13 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
                 {/* Items Grid */}
                 <div className="db-items-section">
                   <div className="db-items-section-header">
-                    <h4>Invoice Items</h4>
+                    <h4>{t('dashboard.drawers.invoice_items', 'Invoice Items')}</h4>
                     <button
                       type="button"
                       className="db-add-item-btn"
                       onClick={() => append({ name: '', qty: 1, rate: 0, gst_rate: 18 })}
                     >
-                      + Add Item Row
+                      {t('dashboard.drawers.add_item_row', '+ Add Item Row')}
                     </button>
                   </div>
 
@@ -384,7 +389,7 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
                         <div className="flex-[3]">
                           <input
                             list="products-list"
-                            placeholder="Item Name (Search...)"
+                            placeholder={t('dashboard.drawers.item_name_placeholder', 'Item Name (Search...)')}
                             className="ob-field__input"
                             {...register(`items.${index}.name`, {
                               onChange: (e) => handleProductSelect(index, e.target.value, true)
@@ -394,7 +399,7 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
                         <div className="flex-[1]">
                           <input
                             type="number"
-                            placeholder="Qty"
+                            placeholder={t('dashboard.drawers.qty_placeholder', 'Qty')}
                             className="ob-field__input"
                             {...register(`items.${index}.qty`)}
                           />
@@ -403,7 +408,7 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
                           <input
                             type="number"
                             step="any"
-                            placeholder="Rate (₹)"
+                            placeholder={t('dashboard.drawers.rate_placeholder', 'Rate (₹)')}
                             className="ob-field__input"
                             {...register(`items.${index}.rate`)}
                           />
@@ -433,26 +438,26 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
 
                 <div className="db-form-row">
                   <div className="ob-field flex-1">
-                    <label className="ob-field__label">Payment Status</label>
+                    <label className="ob-field__label">{t('dashboard.drawers.payment_status', 'Payment Status')}</label>
                     <select className="ob-field__input" {...register('payment_status')}>
-                      <option value="paid">Fully Paid</option>
-                      <option value="partial">Partially Paid</option>
-                      <option value="unpaid">Unpaid / On Credit</option>
+                      <option value="paid">{t('dashboard.drawers.status_paid', 'Fully Paid')}</option>
+                      <option value="partial">{t('dashboard.drawers.status_partial', 'Partially Paid')}</option>
+                      <option value="unpaid">{t('dashboard.drawers.status_unpaid', 'Unpaid / On Credit')}</option>
                     </select>
                   </div>
                   <div className="ob-field flex-1">
-                    <label className="ob-field__label">Payment Mode</label>
+                    <label className="ob-field__label">{t('dashboard.drawers.payment_mode', 'Payment Mode')}</label>
                     <select className="ob-field__input" {...register('payment_mode')}>
-                      <option value="cash">💵 Cash</option>
-                      <option value="bank">🏦 Bank Transfer</option>
-                      <option value="upi">📱 UPI / QR</option>
+                      <option value="cash">{t('dashboard.drawers.mode_cash', '💵 Cash')}</option>
+                      <option value="bank">{t('dashboard.drawers.mode_bank', '🏦 Bank Transfer')}</option>
+                      <option value="upi">{t('dashboard.drawers.mode_upi', '📱 UPI / QR')}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="db-totals-box">
                   <div className="db-totals-line">
-                    <span>Grand Total (incl. GST)</span>
+                    <span>{t('dashboard.drawers.grand_total', 'Grand Total (incl. GST)')}</span>
                     <strong>{formatINR(calculatedTotal)}</strong>
                   </div>
                 </div>
@@ -580,31 +585,31 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
               <>
                 <div className="db-form-row">
                   <div className="ob-field flex-1">
-                    <label className="ob-field__label">Voucher Number</label>
+                    <label className="ob-field__label">{t('dashboard.drawers.voucher_number', 'Voucher Number')}</label>
                     <input className="ob-field__input" {...register('voucher_number')} />
                   </div>
                   <div className="ob-field flex-1">
-                    <label className="ob-field__label">Date</label>
+                    <label className="ob-field__label">{t('dashboard.drawers.expense_date', 'Date')}</label>
                     <input type="date" className="ob-field__input" {...register('date')} />
                   </div>
                 </div>
 
                 <div className="ob-field">
-                  <label className="ob-field__label">Expense Category</label>
+                  <label className="ob-field__label">{t('dashboard.drawers.expense_category', 'Expense Category')}</label>
                   <select className="ob-field__input" {...register('category')}>
-                    <option value="Rent">🏢 Monthly Shop Rent</option>
-                    <option value="Salary">👷 Employees Salary / Wages</option>
-                    <option value="Utilities">💡 Electricity & Utilities</option>
-                    <option value="Internet">🌐 Internet & Broadband</option>
-                    <option value="Transport">🚚 Logistics & Transport</option>
-                    <option value="Marketing">📢 Advertisement / Marketing</option>
-                    <option value="Other">📦 Other Operational Expenses</option>
+                    <option value="Rent">{t('dashboard.drawers.cat_rent', '🏢 Monthly Shop Rent')}</option>
+                    <option value="Salary">{t('dashboard.drawers.cat_salary', '👷 Employees Salary / Wages')}</option>
+                    <option value="Utilities">{t('dashboard.drawers.cat_utilities', '💡 Electricity & Utilities')}</option>
+                    <option value="Internet">{t('dashboard.drawers.cat_internet', '🌐 Internet & Broadband')}</option>
+                    <option value="Transport">{t('dashboard.drawers.cat_transport', '🚚 Logistics & Transport')}</option>
+                    <option value="Marketing">{t('dashboard.drawers.cat_marketing', '📢 Advertisement / Marketing')}</option>
+                    <option value="Other">{t('dashboard.drawers.cat_other', '📦 Other Operational Expenses')}</option>
                   </select>
                 </div>
 
                 <div className="db-form-row">
                   <div className="ob-field flex-1">
-                    <label className="ob-field__label">Amount (INR) *</label>
+                    <label className="ob-field__label">{t('dashboard.drawers.amount_inr', 'Amount (INR) *')}</label>
                     <input
                       type="number"
                       step="any"
@@ -615,26 +620,26 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
                     {errors.amount && <p className="ob-field__error">{errors.amount.message}</p>}
                   </div>
                   <div className="ob-field flex-1">
-                    <label className="ob-field__label">Cost Type</label>
+                    <label className="ob-field__label">{t('dashboard.drawers.cost_type', 'Cost Type')}</label>
                     <select className="ob-field__input" {...register('type')}>
-                      <option value="fixed">Fixed Cost (Stable)</option>
-                      <option value="variable">Variable Cost (Fluctuates)</option>
+                      <option value="fixed">{t('dashboard.drawers.cost_fixed', 'Fixed Cost (Stable)')}</option>
+                      <option value="variable">{t('dashboard.drawers.cost_variable', 'Variable Cost (Fluctuates)')}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="ob-field">
-                  <label className="ob-field__label">Payment Mode</label>
+                  <label className="ob-field__label">{t('dashboard.drawers.payment_mode', 'Payment Mode')}</label>
                   <select className="ob-field__input" {...register('payment_mode')}>
-                    <option value="cash">💵 Cash</option>
-                    <option value="bank">🏦 Bank Transfer</option>
-                    <option value="upi">📱 UPI / QR</option>
+                    <option value="cash">{t('dashboard.drawers.mode_cash', '💵 Cash')}</option>
+                    <option value="bank">{t('dashboard.drawers.mode_bank', '🏦 Bank Transfer')}</option>
+                    <option value="upi">{t('dashboard.drawers.mode_upi', '📱 UPI / QR')}</option>
                   </select>
                 </div>
 
                 <div className="ob-field">
-                  <label className="ob-field__label">Additional Notes</label>
-                  <textarea rows="3" className="ob-field__input" placeholder="e.g. Paid to electricity board for June cycle" {...register('notes')} />
+                  <label className="ob-field__label">{t('dashboard.drawers.additional_notes', 'Additional Notes')}</label>
+                  <textarea rows="3" className="ob-field__input" placeholder={t('dashboard.drawers.notes_placeholder', 'e.g. Paid to electricity board for June cycle')} {...register('notes')} />
                 </div>
               </>
             )}
@@ -833,10 +838,10 @@ function DashboardDrawersInner({ activeDrawer, onClose, onSuccess }) {
 
           <div className="db-drawer-footer">
             <button type="button" className="ob-btn ob-btn--ghost" onClick={onClose}>
-              Cancel
+              {t('dashboard.drawers.cancel', 'Cancel')}
             </button>
             <button type="submit" className="ob-btn ob-btn--primary">
-              Save Record
+              {t('dashboard.drawers.save_record', 'Save Record')}
             </button>
           </div>
         </form>

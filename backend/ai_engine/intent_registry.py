@@ -25,6 +25,7 @@ class IntentEnum(str, Enum):
     ANALYZE_INVENTORY_RISK = "ANALYZE_INVENTORY_RISK"
     ANALYZE_CASHFLOW_HEALTH = "ANALYZE_CASHFLOW_HEALTH"
     GET_BUSINESS_HEALTH_SCORE = "GET_BUSINESS_HEALTH_SCORE"
+    GET_BUSINESS_SUMMARY = "GET_BUSINESS_SUMMARY"
     GENERATE_RECOMMENDATIONS = "GENERATE_RECOMMENDATIONS"
     GET_BUSINESS_ALERTS = "GET_BUSINESS_ALERTS"
     GET_DEAD_STOCK = "GET_DEAD_STOCK"
@@ -179,6 +180,45 @@ MASTER_INTENT_REGISTRY = {
             "hi_roman": ["sabse jyada bikne wala maal", "top selling products"],
             "gu_gujarati": ["સૌથી વધુ વેચાતી વસ્તુઓ", "ટોપ પ્રોડક્ટ્સ"],
             "gu_roman": ["sauthi vadhu vechati vastu", "top products kaye chhe"]
+        }
+    },
+    IntentEnum.ANALYZE_SALES_TREND: {
+        "intent": IntentEnum.ANALYZE_SALES_TREND,
+        "category": "Sales Intelligence",
+        "tool_name": "get_sales_trend",
+        "description": "Analyzes week-over-week revenue changes and sales growth trends.",
+        "example_phrases": {
+            "en": ["sales trend analysis", "this week report", "weekly sales trend"],
+            "hi_devanagari": ["बिक्री का रुझान", "हफ़्ते की रिपोर्ट"],
+            "hi_roman": ["this week ki report", "sales trend dikhao"],
+            "gu_gujarati": ["વેચાણનું વિશ્લેષણ", "આ અઠવાડિયાની રિપોર્ટ"],
+            "gu_roman": ["this week ni report", "report aapo"]
+        }
+    },
+    IntentEnum.GET_DEAD_STOCK: {
+        "intent": IntentEnum.GET_DEAD_STOCK,
+        "category": "Inventory Management",
+        "tool_name": "get_dead_stock",
+        "description": "Retrieves slow moving or unsold stock with zero sales in the last 30 days.",
+        "example_phrases": {
+            "en": ["dead stock", "unsold stock", "which products are dead stock"],
+            "hi_devanagari": ["डेड स्टॉक", "जो सामान नहीं बिक रहा"],
+            "hi_roman": ["kaunsa maal nahi bik raha", "dead stock items"],
+            "gu_gujarati": ["ડેડ સ્ટોક", "જે માલ નથી વેચાતો"],
+            "gu_roman": ["kaunsa mal nahi bik raha", "dead stock batavo"]
+        }
+    },
+    IntentEnum.GET_STOCK_PREDICTION: {
+        "intent": IntentEnum.GET_STOCK_PREDICTION,
+        "category": "Inventory Management",
+        "tool_name": "get_stock_predictions",
+        "description": "Predicts products at risk of stocking out based on recent velocity.",
+        "example_phrases": {
+            "en": ["stock predictions", "what to reorder", "items need reordering", "which items need reordering"],
+            "hi_devanagari": ["रीऑर्डर पूर्वानुमान", "क्या रीऑर्डर करें"],
+            "hi_roman": ["reorder prediction", "kya reorder karna hai"],
+            "gu_gujarati": ["રીઓર્ડર આગાહી", "શું રીઓર્ડર કરવું"],
+            "gu_roman": ["su reorder karvanu chhe", "stock prediction"]
         }
     },
     IntentEnum.ANALYZE_PROFIT_TREND: {

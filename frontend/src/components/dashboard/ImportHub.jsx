@@ -222,15 +222,19 @@ export default function ImportHub({ onImportSuccess }) {
 
   const fileInputRef = useRef(null);
 
-  // Load history from localStorage
+  // Load history from localStorage safely
   useEffect(() => {
-    const history = JSON.parse(localStorage.getItem('vyaparbuddy_import_history') || '[]');
-    setImportHistory(history);
+    try {
+      const history = JSON.parse(localStorage.getItem('vyaparbuddy_import_history') || '[]');
+      setImportHistory(Array.isArray(history) ? history : []);
+    } catch (e) {
+      setImportHistory([]);
+    }
   }, [activeModule]);
 
   // Set default manual form values when switching modules
   useEffect(() => {
-    if (activeModule) {
+    if (activeModule && SCHEMAS[activeModule]) {
       const defaults = {};
       SCHEMAS[activeModule].fields.forEach(f => {
         defaults[f.key] = f.defaultValue !== undefined ? f.defaultValue : '';
@@ -243,6 +247,7 @@ export default function ImportHub({ onImportSuccess }) {
   }, [activeModule]);
 
   const downloadTemplateDirect = (moduleKey) => {
+    if (!SCHEMAS[moduleKey]) return;
     const fields = SCHEMAS[moduleKey].fields.map(f => f.label);
     const ws = XLSX.utils.aoa_to_sheet([fields]);
     const wb = XLSX.utils.book_new();
@@ -250,15 +255,20 @@ export default function ImportHub({ onImportSuccess }) {
     XLSX.writeFile(wb, `VyaparBuddy_${moduleKey}_Template.xlsx`);
   };
 
-  // Helper: get record count for a module
+  // Helper: get record count for a module safely
   const getRecordCount = (moduleKey) => {
-    if (['products', 'customers', 'suppliers', 'expenses'].includes(moduleKey)) {
-      return manualDataService.getRecords(moduleKey).length;
+    try {
+      const manualRecs = manualDataService.getRecords(moduleKey);
+      if (Array.isArray(manualRecs) && manualRecs.length > 0) {
+        return manualRecs.length;
+      }
+      if (Array.isArray(importHistory)) {
+        return importHistory.filter(h => h && h.module === moduleKey).reduce((sum, h) => sum + (parseInt(h.count) || 0), 0);
+      }
+      return 0;
+    } catch (e) {
+      return 0;
     }
-    const entries = dashboardService.getTodayEntries();
-    if (moduleKey === 'sales') return entries.filter(e => e.type === 'sale').length;
-    if (moduleKey === 'purchases') return entries.filter(e => e.type === 'purchase').length;
-    return importHistory.filter(h => h.module === moduleKey).reduce((sum, h) => sum + h.count, 0);
   };
 
   // Helper: get friendly status text
@@ -448,17 +458,126 @@ export default function ImportHub({ onImportSuccess }) {
     }
   };
 
-  // Column auto matcher
+  // ─── Perfect Auto-Mapping Engine ────────────────────────────────────────────
+  // Maps every known real-world CSV column name variation → canonical field key
+  const FIELD_ALIASES = {
+    // Products
+    product_name:    ['product_name','productname','item','itemname','item_name','name','product','goods','description','product description','product_description','mal','vastu','item description','title','product title'],
+    sku:             ['sku','product_code','productcode','code','barcode','product_id','item_code','itemcode','part_no','partno','part number','model','model_no','stock_keeping_unit'],
+    barcode:         ['barcode','bar_code','ean','ean_code','ean13','upc','upc_code','gtin'],
+    category:        ['category','cat','product_category','item_category','type','group','department','section'],
+    brand:           ['brand','brand_name','manufacturer','make','company','vendor_brand'],
+    unit:            ['unit','uom','unit_of_measure','measurement','measure','pack_unit','unit_type','units'],
+    cost_price:      ['cost_price','costprice','cost','purchase_price','purchaseprice','cp','buying_price','buy_price','mrp_cost','landed_cost','wholesale_price'],
+    selling_price:   ['selling_price','sellingprice','sale_price','salesprice','price','sp','mrp','retail_price','list_price','unit_price','rate'],
+    stock_quantity:  ['stock_quantity','stockquantity','stock','qty','quantity','current_stock','opening_stock','inventory','units_in_stock','available_qty','balance_qty','on_hand'],
+    min_stock:       ['min_stock','minstock','minimum_stock','reorder_point','reorder_level','min_qty','minimum_quantity','safety_stock','reorder'],
+    supplier:        ['supplier','vendor','supplier_name','vendorname','source','manufacturer'],
+    location:        ['location','shelf','bin','shelf_location','warehouse','storage','bin_no','rack'],
+
+    // Sales / Invoice
+    date:            ['date','invoice_date','sale_date','bill_date','order_date','transaction_date','payment_date','entry_date','dt','tarikh'],
+    invoice_number:  ['invoice_number','invoicenumber','invoice_no','invoiceno','bill_no','billno','bill_number','order_no','receipt_no','ref_no','inv_no','voucher_no'],
+    customer_name:   ['customer_name','customername','customer','client','buyer','party','party_name','consumer','sold_to','bill_to','client_name','name','kharidar'],
+    qty:             ['qty','quantity','units','pieces','pcs','count','no_of_items','number_of_items','sold_qty','purchase_qty','amount_ordered'],
+    discount:        ['discount','disc','discount_amount','rebate','discount_rs','discount_inr','deduction'],
+    tax_rate:        ['tax_rate','tax','gst','gst_pct','tax_percent','tax_percentage','tax%','gst%','igst','cgst','sgst','vat'],
+    payment_mode:    ['payment_mode','paymentmode','mode_of_payment','payment_method','paid_by','paid_via','pay_mode','tender','mode','transaction_mode'],
+    total_amount:    ['total_amount','totalamount','total','net_amount','net_total','bill_amount','invoice_amount','grand_total','payable','amount_payable','final_amount','sale_amount'],
+    product_name:    ['product_name','productname','item','itemname','item_name','name','product','goods','description','item_description','title'],
+
+    // Expenses
+    amount:          ['amount','expense_amount','value','sum','payment','paid','total','cash','inr','rs'],
+    description:     ['description','desc','narration','details','note','notes','remarks','particular','particulars','ledger','head'],
+
+    // Customers / Suppliers
+    phone:           ['phone','mobile','contact','contact_no','phone_number','mobile_number','cell','tel','telephone','whatsapp','mob'],
+    email:           ['email','email_address','emailid','mail','e_mail'],
+    address:         ['address','addr','location','full_address','billing_address','shipping_address','area','city_address'],
+    gstin:           ['gstin','gst_no','gst_number','gstin_no','tax_id','vat_no','gst_id'],
+    credit_limit:    ['credit_limit','creditlimit','credit','max_credit','limit','credit_days'],
+    opening_balance: ['opening_balance','openingbalance','balance','opening_bal','bal','ob','previous_balance','carry_forward','dues','outstanding','due_amount'],
+    supplier_name:   ['supplier_name','suppliername','supplier','vendor','vendor_name','party','bought_from','seller'],
+
+    // Payments
+    party_name:      ['party_name','partyname','party','customer_name','supplier_name','client','from','to','payee','payer','name'],
+    type:            ['type','payment_type','transaction_type','category','mode','direction'],
+    ref_number:      ['ref_number','refnumber','ref_no','reference','reference_no','receipt_no','cheque_no','utr','transaction_id'],
+
+    // Stock Movements
+    reason:          ['reason','note','notes','remarks','description','comment'],
+
+    // Cashflow
+    opening_cash:    ['opening_cash','opening_balance','cash_opening','starting_cash','begin_cash','ob_cash'],
+    cash_in:         ['cash_in','cash_received','cash_inflow','receipts','collections','cash_collected'],
+    cash_out:        ['cash_out','cash_paid','cash_outflow','payments','disbursements','cash_spent'],
+    closing_cash:    ['closing_cash','closing_balance','end_cash','cash_closing','closing_bal'],
+    bank_deposit:    ['bank_deposit','deposit','bank','bank_transfer','deposited'],
+    upi_collections: ['upi_collections','upi','upi_received','digital','digital_collections','online_receipts'],
+
+    // Employees
+    employee_name:   ['employee_name','employeename','employee','staff','worker','name','staff_name','worker_name'],
+    attendance:      ['attendance','present','status','attend'],
+    salary:          ['salary','pay','wages','wage','monthly_salary','basic_salary'],
+    incentives:      ['incentives','bonus','incentive','extra','overtime'],
+
+    // Returns
+    invoice_ref:     ['invoice_ref','invoice_no','original_invoice','ref_invoice','bill_ref','original_bill'],
+    refund_amount:   ['refund_amount','refund','return_amount','credit','credit_amount'],
+
+    // Business Summary
+    total_orders:    ['total_orders','orders','no_of_bills','bills_count','invoices','transactions'],
+    customers_served:['customers_served','customers','walk_in','footfall','visitors'],
+    revenue:         ['revenue','sales','gross_sales','total_sales','turnover','income'],
+    profit:          ['profit','net_profit','margin','earnings'],
+    loss:            ['loss','net_loss','deficit'],
+    pending_orders:  ['pending_orders','pending','backorders','open_orders'],
+  };
+
   const autoMapColumns = (fileHeaders) => {
+    if (!activeModule || !SCHEMAS[activeModule]) return;
     const newMapping = {};
-    schema.fields.forEach(field => {
-      const matched = fileHeaders.find(h => {
-        const hClean = h.toLowerCase().replace(/[\s_-]/g, '');
-        const keyClean = field.key.toLowerCase().replace(/[\s_-]/g, '');
-        return hClean === keyClean;
+    const usedHeaders = new Set(); // prevent double-mapping same CSV col to two fields
+
+    SCHEMAS[activeModule].fields.forEach(field => {
+      const aliases = FIELD_ALIASES[field.key] || [field.key];
+
+      // Pass 1: exact match (case-insensitive, stripped)
+      let matched = fileHeaders.find(h => {
+        if (usedHeaders.has(h)) return false;
+        const hClean = h.toLowerCase().replace(/[\s_\-().]/g, '');
+        return aliases.some(a => a.replace(/[\s_\-().]/g, '') === hClean);
       });
+
+      // Pass 2: contains match (for partially named columns)
+      if (!matched) {
+        matched = fileHeaders.find(h => {
+          if (usedHeaders.has(h)) return false;
+          const hClean = h.toLowerCase().replace(/[\s_\-().]/g, '');
+          return aliases.some(a => {
+            const aC = a.replace(/[\s_\-().]/g, '');
+            return hClean.includes(aC) || aC.includes(hClean);
+          });
+        });
+      }
+
+      // Pass 3: fuzzy token similarity (handles abbreviations)
+      if (!matched) {
+        matched = fileHeaders.find(h => {
+          if (usedHeaders.has(h)) return false;
+          const hTokens = h.toLowerCase().split(/[\s_\-().]+/);
+          return aliases.some(a => {
+            const aTokens = a.split(/[\s_\-().]+/);
+            // shared tokens
+            return aTokens.some(at => hTokens.some(ht => ht.length > 2 && ht === at));
+          });
+        });
+      }
+
+      if (matched) usedHeaders.add(matched);
       newMapping[field.key] = matched || '';
     });
+
     setMapping(newMapping);
   };
 
@@ -586,10 +705,30 @@ export default function ImportHub({ onImportSuccess }) {
         customers: activeModule === 'customers' ? validRecords : [],
         suppliers: activeModule === 'suppliers' ? validRecords : [],
         expenses: activeModule === 'expenses' ? validRecords : [],
-        invoices: activeModule === 'sales' ? validRecords : []
+        invoices: activeModule === 'sales' ? validRecords : [],
+        purchases: activeModule === 'purchases' ? validRecords : [],
+        payments: activeModule === 'payments' ? validRecords : []
       };
 
       await api.post('/dashboard/migrate-local-data/', payload);
+
+      // Persist to local manual storage so getRecordCount(activeModule) immediately reflects the count & displays tick mark (✓)
+      const existingLocal = manualDataService.getRecords(activeModule);
+      const newRecords = validRecords.map(r => ({
+        ...r,
+        id: r.id || (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 11)),
+        created_at: new Date().toISOString()
+      }));
+      const combined = [...existingLocal, ...newRecords];
+      localStorage.setItem('vyaparbuddy_manual_' + activeModule, JSON.stringify(combined));
+
+      // Trigger full backend synchronization to update today stats & database parity
+      try {
+        const { syncService } = await import('../../services/syncService');
+        await syncService.syncFromBackend();
+      } catch (syncErr) {
+        console.warn('Post-import backend sync notice:', syncErr);
+      }
 
       const newLog = {
         id: 'import_' + Date.now(),
@@ -637,26 +776,19 @@ export default function ImportHub({ onImportSuccess }) {
           const idx = localSuppliers.findIndex(s => s.phone === record.phone);
           if (idx !== -1) localSuppliers.splice(idx, 1);
         } else if (batch.module === 'expenses') {
-          // Remove from expenses manual list & dashboard transactions
           manualDataService.deleteRecord('expenses', record.id);
-          const entries = dashboardService.getTodayEntries();
-          const matchEnt = entries.find(e => e.amount === parseFloat(record.amount) && e.type === 'expense');
-          if (matchEnt) dashboardService.deleteEntry(matchEnt.id);
         } else if (batch.module === 'sales') {
-          const entries = dashboardService.getTodayEntries();
-          const matchEnt = entries.find(e => e.amount === parseFloat(record.total_amount) && e.type === 'sale');
-          if (matchEnt) dashboardService.deleteEntry(matchEnt.id);
-          // Restore inventory stock
-          const match = localProducts.find(p => p.product_name.toLowerCase() === record.product_name.toLowerCase());
+          manualDataService.deleteRecord('sales', record.id);
+          const match = localProducts.find(p => p.product_name && record.product_name && p.product_name.toLowerCase() === record.product_name.toLowerCase());
           if (match) {
             match.stock_quantity = (parseFloat(match.stock_quantity) || 0) + (parseFloat(record.qty) || 0);
           }
         }
       });
 
-      if (batch.module === 'products') localStorage.setItem('vyaparbuddy_products', JSON.stringify(localProducts));
-      if (batch.module === 'customers') localStorage.setItem('vyaparbuddy_customers', JSON.stringify(localCustomers));
-      if (batch.module === 'suppliers') localStorage.setItem('vyaparbuddy_suppliers', JSON.stringify(localSuppliers));
+      if (batch.module === 'products') localStorage.setItem('vyaparbuddy_manual_products', JSON.stringify(localProducts));
+      if (batch.module === 'customers') localStorage.setItem('vyaparbuddy_manual_customers', JSON.stringify(localCustomers));
+      if (batch.module === 'suppliers') localStorage.setItem('vyaparbuddy_manual_suppliers', JSON.stringify(localSuppliers));
 
       // Remove from history list
       const updated = importHistory.filter(h => h.id !== historyId);
@@ -774,40 +906,110 @@ export default function ImportHub({ onImportSuccess }) {
 
             {uploadStep === 2 && (
               <div className="dp-import-mapping-panel animate-slide-up">
-                <h4>{t('importhub.schema_mapping', 'Dynamic Schema Column Mapping')}</h4>
-                <p className="text-xs text-slate-400 mb-4">{t('importhub.schema_mapping_desc', 'Confirm or adjust how spreadsheet headers match VyaparBuddy fields.')}</p>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                  <div>
+                    <h4 style={{ margin: 0 }}>{t('importhub.schema_mapping', 'Smart Column Mapping')}</h4>
+                    <p className="text-xs text-slate-400" style={{ marginTop: '0.25rem' }}>
+                      {t('importhub.schema_mapping_desc', 'VyaparBuddy auto-detected your columns. Review and fix any unmapped fields.')}
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                    {/* Auto-map confidence summary */}
+                    {(() => {
+                      const total = schema.fields.length;
+                      const mapped = schema.fields.filter(f => mapping[f.key]).length;
+                      const pct = Math.round((mapped / total) * 100);
+                      const color = pct >= 80 ? '#22c55e' : pct >= 50 ? '#f59e0b' : '#ef4444';
+                      return (
+                        <span style={{ background: 'rgba(255,255,255,0.06)', border: `1.5px solid ${color}`, borderRadius: '6px', padding: '4px 10px', fontSize: '0.78rem', color, fontWeight: 700 }}>
+                          🎯 {mapped}/{total} Auto-Mapped ({pct}%)
+                        </span>
+                      );
+                    })()}
+                    <button
+                      className="ob-btn ob-btn--ghost"
+                      style={{ fontSize: '0.75rem', padding: '4px 10px' }}
+                      onClick={() => autoMapColumns(headers)}
+                    >
+                      🔄 Re-Auto Map
+                    </button>
+                  </div>
+                </div>
 
                 <div className="dp-mapping-grid">
                   <div className="dp-mapping-header-row">
-                    <span>{t('importhub.field_schema', 'VyaparBuddy Schema Field')}</span>
-                    <span>{t('importhub.column_match', 'Excel Column Match')}</span>
+                    <span>{t('importhub.field_schema', 'VyaparBuddy Field')}</span>
+                    <span>{t('importhub.column_match', 'Your CSV Column')}</span>
+                    <span style={{ textAlign: 'center' }}>{t('importhub.status', 'Status')}</span>
                   </div>
-                  {schema.fields.map(f => (
-                    <div key={f.key} className="dp-mapping-row">
-                      <div className="dp-mapping-field-info">
-                        <strong>{f.label}</strong>
-                        {f.required && <span className="text-red-400 ml-1">*</span>}
+                  {schema.fields.map(f => {
+                    const isMapped = !!mapping[f.key];
+                    const isRequired = f.required;
+                    const statusColor = isMapped ? '#22c55e' : isRequired ? '#ef4444' : '#94a3b8';
+                    const statusIcon = isMapped ? '✅' : isRequired ? '⚠️' : '—';
+                    const statusLabel = isMapped ? 'Matched' : isRequired ? 'Required' : 'Optional';
+                    return (
+                      <div key={f.key} className="dp-mapping-row" style={{ borderLeft: `3px solid ${statusColor}` }}>
+                        <div className="dp-mapping-field-info">
+                          <strong style={{ color: isMapped ? 'inherit' : isRequired ? '#fca5a5' : '#94a3b8' }}>{f.label}</strong>
+                          {isRequired && <span className="text-red-400 ml-1">*</span>}
+                          {isMapped && mapping[f.key] && (
+                            <span style={{ display: 'block', fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
+                              ← "{mapping[f.key]}"
+                            </span>
+                          )}
+                        </div>
+                        <select
+                          value={mapping[f.key] || ''}
+                          onChange={(e) => setMapping({ ...mapping, [f.key]: e.target.value })}
+                          className="ob-field__input"
+                          style={{ borderColor: isMapped ? 'rgba(34,197,94,0.4)' : isRequired ? 'rgba(239,68,68,0.5)' : undefined }}
+                        >
+                          <option value="">-- {t('importhub.ignore_unmapped', 'Not Mapped')} --</option>
+                          {headers.map(h => (
+                            <option key={h} value={h}>{h}</option>
+                          ))}
+                        </select>
+                        <div style={{ textAlign: 'center', fontSize: '0.8rem', color: statusColor, fontWeight: 600 }}>
+                          {statusIcon} <span style={{ fontSize: '0.68rem' }}>{statusLabel}</span>
+                        </div>
                       </div>
-                      <select
-                        value={mapping[f.key]}
-                        onChange={(e) => setMapping({ ...mapping, [f.key]: e.target.value })}
-                        className="ob-field__input"
-                      >
-                        <option value="">-- {t('importhub.ignore_unmapped', 'Ignore / Not Mapped')} --</option>
-                        {headers.map(h => <option key={h} value={h}>{h}</option>)}
-                      </select>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
+
+                {/* Preview first row after mapping */}
+                {parsedData.length > 0 && (
+                  <div style={{ marginTop: '1rem', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', padding: '0.75rem', border: '1px solid rgba(255,255,255,0.07)' }}>
+                    <p style={{ fontSize: '0.72rem', color: '#64748b', marginBottom: '0.5rem', fontWeight: 600 }}>
+                      👁 PREVIEW — Row 1 of {parsedData.length} imported
+                    </p>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      {schema.fields.filter(f => mapping[f.key]).map(f => (
+                        <span key={f.key} style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '4px', padding: '2px 8px', fontSize: '0.7rem', color: '#a5b4fc' }}>
+                          <strong>{f.label}:</strong> {String(parsedData[0][mapping[f.key]] ?? '—')}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="dp-import-actions mt-6">
                   <button className="ob-btn ob-btn--ghost" onClick={() => setUploadStep(1)}>{t('common.back')}</button>
-                  <button className="ob-btn ob-btn--primary" onClick={validateImportData}>
+                  <button
+                    className="ob-btn ob-btn--primary"
+                    onClick={validateImportData}
+                    disabled={schema.fields.filter(f => f.required).some(f => !mapping[f.key])}
+                    title={schema.fields.filter(f => f.required && !mapping[f.key]).length > 0
+                      ? `Map required fields first: ${schema.fields.filter(f => f.required && !mapping[f.key]).map(f => f.label).join(', ')}`
+                      : 'Validate all rows'}
+                  >
                     {t('importhub.validate_rows', 'Validate Mapped Rows')} →
                   </button>
                 </div>
               </div>
             )}
+
 
             {uploadStep === 3 && (
               <div className="dp-import-validation-panel animate-slide-up">

@@ -1,0 +1,15 @@
+# Exclude environment files
+.env
+.env.*
+
+# Exclude git repository data
+.git
+.gitignore
+
+# Exclude Node dependencies and production build files
+node_modules/
+dist/
+
+# Exclude Docker files (nginx.conf must NOT be excluded as it is copied by the Dockerfile)
+Dockerfile
+docker-compose.yml

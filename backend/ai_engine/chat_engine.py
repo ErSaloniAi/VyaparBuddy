@@ -4,36 +4,33 @@ from decimal import Decimal
 from django.utils import timezone
 from .models import ConversationState, AIInteractionLog
 from .semantic_matcher import SemanticMatcher
-from .llm_provider import LLMProviderFactory
+from .gemini_chat_engine import GeminiChatEngine
 from .fallback_engine import FallbackEngine
-from .tool_executor import ToolExecutor
 from .cost_control import CostControlManager
-from .response_validator import AIResponseValidator
 from .circuit_breaker import gemini_circuit_breaker
 from .intent_registry import IntentEnum
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "v1.2.0"
+PROMPT_VERSION = "v2.0.0-gemini"
 
 
 class ChatEngine:
     """
-    Primary LLM Orchestrator for the AI Business Partner.
-    - Prompt Versioning: v1.2.0
-    - Circuit Breaker Protection: Prevents cascading API failures
-    - Anti-Hallucination Response Validation: Validates numbers against tool outputs
-    - RBAC & Tenant-Isolated 6-Turn Context Memory
+    Primary Orchestrator for the AI Business Partner.
+    - Integrated with GeminiChatEngine (google.genai SDK with Function Calling)
+    - 3-Language Multilingual Support (English, Hindi/Hinglish, Gujarati/Gujlish)
+    - Circuit Breaker Protection: FallbackEngine when API is unavailable
+    - RBAC & Tenant-Isolated Context Memory
     """
 
     @classmethod
     def process_chat_query(cls, user_msg: str, biz, user, request_id: str, context_lang: str = None) -> dict:
         start_time = time.time()
         
-        # 1. Input Sanitization & Cost Control Length Cap
+        # 1. Input Sanitization & Length Cap
         clean_msg = CostControlManager.sanitize_and_cap_message(user_msg)
         user_id_str = str(user.id) if user else "anon"
-        biz_id_str = str(biz.id)
 
         # Check Tenant Quotas
         quota_check = CostControlManager.check_tenant_quotas(biz)
@@ -81,7 +78,7 @@ class ChatEngine:
                 "metadata": {"language": lang, "script": script, "confidence": confidence, "prompt_version": PROMPT_VERSION}
             }
 
-        # 4. Check Circuit Breaker & Resolve Provider
+        # 4. Check Circuit Breaker
         if not gemini_circuit_breaker.allow_request():
             logger.warning("[ChatEngine] Circuit Breaker OPEN for Gemini. Routing directly to FallbackEngine.")
             fallback_res = FallbackEngine.process_query(clean_msg, biz, user_id=user_id_str)
@@ -102,80 +99,40 @@ class ChatEngine:
                 "metadata": {"language": lang, "script": script, "fallback_used": True, "circuit_breaker": "OPEN"}
             }
 
-        provider = LLMProviderFactory.get_provider()
-
-        if not provider:
-            logger.info(f"[ChatEngine] Primary LLM Provider unavailable. Routing to FallbackEngine.")
-            fallback_res = FallbackEngine.process_query(clean_msg, biz, user_id=user_id_str)
-            reply_text = fallback_res["reply"]
-
-            cls._log_interaction(
-                request_id=request_id, user=user, biz=biz, provider="FallbackEngine",
-                lang=lang, script=script, intent=intent, sem_score=confidence,
-                candidates=candidate_intents, reply_text=reply_text,
-                latency_ms=(time.time() - start_time) * 1000, fallback_used=True, engine_used="DETERMINISTIC_FALLBACK"
-            )
-
-            return {
-                "success": True,
-                "response": reply_text,
-                "reply": reply_text,
-                "intent": intent,
-                "metadata": {"language": lang, "script": script, "fallback_used": True}
-            }
-
-        # Execute Tool & Format Output via LLM
-        tool_name = intent.lower() if isinstance(intent, str) else intent.value.lower()
-        if intent == IntentEnum.GET_TODAY_PROFIT: tool_name = "get_today_profit"
-        elif intent == IntentEnum.GET_TODAY_SALES: tool_name = "get_today_sales"
-        elif intent == IntentEnum.GET_TODAY_EXPENSES: tool_name = "get_today_expenses"
-        elif intent == IntentEnum.GET_PENDING_CUSTOMER_PAYMENTS: tool_name = "get_pending_customer_payments"
-        elif intent == IntentEnum.GET_BUSINESS_HEALTH_SCORE: tool_name = "calculate_business_health_score"
-        elif intent == IntentEnum.GENERATE_RECOMMENDATIONS: tool_name = "generate_business_recommendations"
-        elif intent == IntentEnum.GET_BUSINESS_ALERTS: tool_name = "get_business_alerts"
-
-        tool_res = ToolExecutor.execute_tool(tool_name, biz, user=user, tool_args={})
-
-        biz_name = getattr(biz, 'name', getattr(biz, 'business_name', 'My Business'))
-        sys_instruction = (
-            f"You are VyaparBuddy AI Business Partner for '{biz_name}' (Prompt {PROMPT_VERSION}).\n"
-            f"STRICT RULES:\n"
-            f"1. Respond in {lang.upper()} matching script '{script}'.\n"
-            f"2. NO HALLUCINATED NUMBERS: All sales, profit, expense, and stock figures MUST come directly from the provided tool result JSON.\n"
-            f"3. Never render 'no records' as ₹0.\n"
-            f"4. Be concise, professional, and helpful."
+        # 5. Delegate to Primary Gemini Chat Engine with Function Calling
+        lang_hint = context_lang or lang
+        gemini_res = GeminiChatEngine.answer(
+            user_msg=clean_msg,
+            biz=biz,
+            lang_hint=lang_hint,
+            history=history
         )
 
-        messages = history + [{"role": "user", "content": f"User Query: {clean_msg}\nTool Result JSON: {str(tool_res)}"}]
+        if gemini_res.get("success") and gemini_res.get("reply"):
+            reply_text = gemini_res["reply"]
+            tools_used = gemini_res.get("tools_used", [])
+            model_used = gemini_res.get("model", "Gemini")
+            res_lang = gemini_res.get("language", lang)
+            res_script = gemini_res.get("script", script)
 
-        try:
-            llm_res = provider.generate_response(messages=messages, system_instruction=sys_instruction)
-            reply_text = llm_res.get("content") or "Query processed successfully."
             gemini_circuit_breaker.record_success()
 
-            # Anti-Hallucination Response Validation
-            is_valid, sanitized_reply, unverified = AIResponseValidator.validate_and_sanitize_response(reply_text, tool_res)
-            if not is_valid:
-                logger.warning(f"[ChatEngine] Unverified numbers detected: {unverified}. Falling back to template responder.")
-                fallback_res = FallbackEngine.process_query(clean_msg, biz, user_id=user_id_str)
-                reply_text = fallback_res["reply"]
-
-            # Update Memory (Capped at 6 turns)
+            # Update Conversation Memory
             history.append({"role": "user", "content": clean_msg})
             history.append({"role": "assistant", "content": reply_text})
             if len(history) > CostControlManager.MAX_CONTEXT_TURNS:
                 history = history[-CostControlManager.MAX_CONTEXT_TURNS:]
-            
+
             conv_state.history_json = history
             conv_state.last_intent = str(intent)
-            conv_state.last_tool_used = tool_name
+            conv_state.last_tool_used = tools_used[0] if tools_used else "gemini_reasoning"
             conv_state.save()
 
             cls._log_interaction(
-                request_id=request_id, user=user, biz=biz, provider=llm_res.get("provider", "Gemini"),
-                lang=lang, script=script, intent=intent, sem_score=confidence,
+                request_id=request_id, user=user, biz=biz, provider=f"Gemini ({model_used})",
+                lang=res_lang, script=res_script, intent=intent, sem_score=confidence,
                 candidates=candidate_intents, reply_text=reply_text,
-                latency_ms=(time.time() - start_time) * 1000, fallback_used=False, engine_used="PRIMARY_LLM"
+                latency_ms=(time.time() - start_time) * 1000, fallback_used=False, engine_used="GEMINI_FUNCTION_CALLING"
             )
 
             return {
@@ -183,29 +140,38 @@ class ChatEngine:
                 "response": reply_text,
                 "reply": reply_text,
                 "intent": intent,
-                "metadata": {"language": lang, "script": script, "confidence": confidence, "provider": llm_res.get("provider"), "prompt_version": PROMPT_VERSION}
+                "tools_used": tools_used,
+                "metadata": {
+                    "language": res_lang,
+                    "script": res_script,
+                    "confidence": confidence,
+                    "provider": "Gemini",
+                    "model": model_used,
+                    "prompt_version": PROMPT_VERSION
+                }
             }
-        except Exception as e:
-            logger.error(f"[ChatEngine] LLM generation failed: {e}. Recording failure in CircuitBreaker.")
-            gemini_circuit_breaker.record_failure()
 
-            fallback_res = FallbackEngine.process_query(clean_msg, biz, user_id=user_id_str)
-            reply_text = fallback_res["reply"]
+        # 6. Fallback if Gemini execution failed or returned no response
+        logger.info(f"[ChatEngine] Gemini engine returned unsuccessful: {gemini_res.get('error')}. Routing to FallbackEngine.")
+        gemini_circuit_breaker.record_failure()
 
-            cls._log_interaction(
-                request_id=request_id, user=user, biz=biz, provider="FallbackEngine",
-                lang=lang, script=script, intent=intent, sem_score=confidence,
-                candidates=candidate_intents, reply_text=reply_text,
-                latency_ms=(time.time() - start_time) * 1000, fallback_used=True, engine_used="DETERMINISTIC_FALLBACK"
-            )
+        fallback_res = FallbackEngine.process_query(clean_msg, biz, user_id=user_id_str)
+        reply_text = fallback_res["reply"]
 
-            return {
-                "success": True,
-                "response": reply_text,
-                "reply": reply_text,
-                "intent": intent,
-                "metadata": {"language": lang, "script": script, "fallback_used": True}
-            }
+        cls._log_interaction(
+            request_id=request_id, user=user, biz=biz, provider="FallbackEngine",
+            lang=lang, script=script, intent=intent, sem_score=confidence,
+            candidates=candidate_intents, reply_text=reply_text,
+            latency_ms=(time.time() - start_time) * 1000, fallback_used=True, engine_used="DETERMINISTIC_FALLBACK"
+        )
+
+        return {
+            "success": True,
+            "response": reply_text,
+            "reply": reply_text,
+            "intent": intent,
+            "metadata": {"language": lang, "script": script, "fallback_used": True}
+        }
 
     @staticmethod
     def _log_interaction(request_id, user, biz, provider, lang, script, intent, sem_score, candidates, reply_text, latency_ms, fallback_used, engine_used):

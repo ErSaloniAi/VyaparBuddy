@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useOnboarding } from '../../../context/OnboardingContext';
-import { authService } from '../../../api/authService';
+import { authService, api } from '../../../api/authService';
 
 const getBenefits = (t) => [
   {
@@ -44,14 +44,7 @@ export default function WelcomeStep() {
         gst_filing_freq: 'not_registered'
       };
       
-      const token = localStorage.getItem('vyaparbuddy_access_token');
-      if (token) {
-        const { default: axios } = await import('axios');
-        const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
-        await axios.patch(`${API_BASE_URL}/auth/business/me/`, payload, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        });
-      }
+      await api.patch('/auth/business/me/', payload);
 
       // Save onboarding draft with completed: false so they can complete it later
       const draft = {

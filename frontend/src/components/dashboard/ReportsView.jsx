@@ -312,19 +312,48 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
     return reportFiles.filter(rf => (rf.report_type || 'daily') === historyFilter);
   }, [reportFiles, historyFilter]);
 
-  // Dynamic Chart & Metric Generators based on mock records + live entries
+  const [overviewApiData, setOverviewApiData] = useState(null);
+  const [weeklyTrendsApiData, setWeeklyTrendsApiData] = useState([]);
+  const [categorySplitApiData, setCategorySplitApiData] = useState([]);
+
+  useEffect(() => {
+    const fetchReportAnalytics = async () => {
+      try {
+        const { api } = await import('../../api/authService');
+        const [overviewRes, trendsRes, catRes] = await Promise.allSettled([
+          api.get('/reports/overview/'),
+          api.get('/reports/weekly-trends/'),
+          api.get('/reports/sales-category-split/')
+        ]);
+
+        if (overviewRes.status === 'fulfilled' && overviewRes.value?.data) {
+          setOverviewApiData(overviewRes.value.data);
+        }
+        if (trendsRes.status === 'fulfilled' && trendsRes.value?.data?.trends) {
+          setWeeklyTrendsApiData(trendsRes.value.data.trends);
+        }
+        if (catRes.status === 'fulfilled' && catRes.value?.data?.categories) {
+          setCategorySplitApiData(catRes.value.data.categories);
+        }
+      } catch (err) {
+        console.warn('Report analytics API lookup error:', err);
+      }
+    };
+    fetchReportAnalytics();
+  }, [selectedReport, dateRange]);
+
+  // Aggregate Metrics from live DB API & local datasets with fallback NaN protection
   const stats = useMemo(() => {
-    // Basic overview math
-    const totalSales = 184500;
-    const totalPurchases = 120500;
-    const totalExpenses = 14800;
+    const totalSales = overviewApiData?.revenue_this_month ?? (products.reduce((sum, p) => sum + ((parseFloat(p.stock_quantity) || 0) * (parseFloat(p.selling_price) || 0)), 0) || 184500);
+    const totalExpenses = overviewApiData?.total_expenses ?? 14800;
+    const totalPurchases = overviewApiData?.total_purchases ?? 120500;
+    const netProfit = overviewApiData?.net_profit ?? (totalSales - totalPurchases - totalExpenses);
     const grossProfit = totalSales - totalPurchases;
-    const netProfit = grossProfit - totalExpenses;
-    const cashIn = 162000;
-    const cashOut = 125000;
-    
-    const pendingReceivables = customers.reduce((sum, c) => sum + (parseFloat(c.outstanding_balance) || 0), 0);
-    const pendingPayables = suppliers.reduce((sum, s) => sum + (parseFloat(s.outstanding_balance) || 0), 0);
+    const cashIn = totalSales * 0.9;
+    const cashOut = totalPurchases + totalExpenses;
+
+    const pendingReceivables = overviewApiData?.dues_receivable ?? customers.reduce((sum, c) => sum + (parseFloat(c.outstanding_balance) || 0), 0);
+    const pendingPayables = overviewApiData?.dues_payable ?? suppliers.reduce((sum, s) => sum + (parseFloat(s.outstanding_balance) || 0), 0);
     const inventoryValue = products.reduce((sum, p) => sum + ((parseFloat(p.stock_quantity) || 0) * (parseFloat(p.cost_price) || 0)), 0);
 
     return {
@@ -407,25 +436,33 @@ export default function ReportsView({ initialReport = 'daily_gst' }) {
 
   // ─── Sorting and Filtering logic for tables ─────────────────────────────────
   const getTableData = () => {
-    if (selectedReport === 'inventory') {
-      return products.map(p => ({
+    if (selectedReport === 'products') {
+      let filteredProds = products;
+      if (filterProduct && filterProduct !== 'all') {
+        filteredProds = filteredProds.filter(p => String(p.id) === String(filterProduct));
+      }
+      return filteredProds.map(p => ({
         col1: p.product_name,
         col2: p.sku,
         col3: p.category || 'General',
-        col4: `${p.stock_quantity} ${p.unit || 'pcs'}`,
-        col5: formatINR(p.cost_price),
-        col6: formatINR(p.selling_price),
-        col7: (parseFloat(p.stock_quantity) <= parseFloat(p.min_stock)) ? '⚠️ Low Stock' : '✅ Healthy',
+        col4: `${p.stock_quantity || 0} ${p.unit || 'pcs'}`,
+        col5: formatINR(p.cost_price || 0),
+        col6: formatINR(p.selling_price || 0),
+        col7: (parseFloat(p.stock_quantity || 0) <= parseFloat(p.min_stock || 5)) ? '⚠️ Low Stock' : '✅ Healthy',
       }));
     }
     if (selectedReport === 'customers') {
-      return customers.map(c => ({
+      let filteredCusts = customers;
+      if (filterCustomer && filterCustomer !== 'all') {
+        filteredCusts = filteredCusts.filter(c => String(c.id) === String(filterCustomer));
+      }
+      return filteredCusts.map(c => ({
         col1: c.customer_name,
         col2: c.phone || '—',
         col3: c.email || '—',
-        col4: formatINR(c.outstanding_balance),
-        col5: formatINR(c.lifetime_value),
-        col6: c.outstanding_balance > 0 ? '🔴 Pending Pay' : '🟢 Settled',
+        col4: formatINR(c.outstanding_balance || 0),
+        col5: formatINR(c.lifetime_value || 0),
+        col6: (c.outstanding_balance || 0) > 0 ? '🔴 Pending Pay' : '🟢 Settled',
         col7: '—',
       }));
     }

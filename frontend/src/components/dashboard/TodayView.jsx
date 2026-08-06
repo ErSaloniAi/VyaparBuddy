@@ -12,10 +12,6 @@ import './TodayView.css';
 
 export default function TodayView({
   todayStats,
-  todayEntries,
-  tasks,
-  handleCompleteTask,
-  handleDeleteEntry,
   setActiveDrawer,
   navigate,
   user,
@@ -117,9 +113,11 @@ export default function TodayView({
       try {
         const { api } = await import('../../api/authService');
         const lang = i18n.language || 'en';
-        const [kpiRes, biRes] = await Promise.allSettled([
+        const [kpiRes, biRes, overviewRes, overdueRes] = await Promise.allSettled([
           api.get('/dashboard/summary/'),
-          api.get(`/ai/business-intelligence/?lang=${lang}`)
+          api.get(`/ai/business-intelligence/?lang=${lang}`),
+          api.get('/reports/overview/'),
+          api.get('/reports/customers/overdue/')
         ]);
 
         let combined = {};
@@ -128,15 +126,12 @@ export default function TodayView({
         }
         if (biRes.status === 'fulfilled' && biRes.value?.data) {
           combined.bi = biRes.value.data;
-          if (biRes.value.data.today_actions) {
-            combined.ai_action_items = biRes.value.data.today_actions.map(a => ({
-              id: `bi-${a.category}-${Date.now()}`,
-              title: a.title,
-              type: a.category.toLowerCase(),
-              priority: a.priority,
-              due: a.reason,
-            }));
-          }
+        }
+        if (overviewRes.status === 'fulfilled' && overviewRes.value?.data) {
+          combined.overview = overviewRes.value.data;
+        }
+        if (overdueRes.status === 'fulfilled' && overdueRes.value?.data) {
+          combined.overdue = overdueRes.value.data;
         }
         setLiveKpis(combined);
       } catch (err) {
@@ -148,53 +143,74 @@ export default function TodayView({
   }, [i18n.language]);
 
   // Compute metrics with strict NaN protection
-  const rawSalesVal = liveKpis ? parseFloat(liveKpis.sales_today) : (todayStats.sales || 0);
-  const salesVal = Number.isNaN(rawSalesVal) ? 0 : rawSalesVal;
 
-  const rawPurchVal = liveKpis ? parseFloat(liveKpis.purchases_today) : (todayStats.purchases || 0);
-  const purchVal = Number.isNaN(rawPurchVal) ? 0 : rawPurchVal;
+  // ── Compute metrics with strict NaN protection & original dataset integration ──
+  const localSales = manualDataService.getRecords('sales');
+  const localExpenses = manualDataService.getRecords('expenses');
+  const localProducts = manualDataService.getRecords('products');
+  const localCustomers = manualDataService.getRecords('customers');
+  const localSuppliers = manualDataService.getRecords('suppliers');
 
-  const rawExpVal = liveKpis ? parseFloat(liveKpis.expenses_today) : (todayStats.expenses || 0);
-  const expVal = Number.isNaN(rawExpVal) ? 0 : rawExpVal;
+  const sumLocalSales = localSales.reduce((acc, r) => acc + (parseFloat(r.amount || r.total || r.selling_price) || 0), 0);
+  const sumLocalExpenses = localExpenses.reduce((acc, r) => acc + (parseFloat(r.amount || r.cost) || 0), 0);
+  const sumLocalProductsVal = localProducts.reduce((acc, p) => acc + ((parseFloat(p.selling_price) || 0) * (parseFloat(p.min_stock) || 1)), 0);
+  const sumLocalPurchases = localSuppliers.reduce((acc, s) => acc + (parseFloat(s.opening_balance) || 0), 0) + sumLocalProductsVal;
 
-  const rawNetProfit = liveKpis && liveKpis.net_cash_flow !== undefined && liveKpis.net_cash_flow !== null 
-    ? parseFloat(liveKpis.net_cash_flow) 
-    : (salesVal - purchVal - expVal);
-  const netProfit = Number.isNaN(rawNetProfit) ? 0 : rawNetProfit;
+  const rawSalesVal = liveKpis 
+    ? (liveKpis.revenue_this_month ?? liveKpis.sales_this_month ?? liveKpis.revenue_today ?? liveKpis.sales_today ?? todayStats?.sales ?? 0)
+    : (todayStats?.sales || 0);
+  const apiSalesVal = typeof rawSalesVal === 'number' ? rawSalesVal : (parseFloat(rawSalesVal) || 0);
+  const salesVal = Math.max(apiSalesVal, sumLocalSales);
 
-  const totalOutstanding = manualDataService.getRecords('customers')
-    .reduce((acc, c) => acc + (parseFloat(c.opening_balance) || 0), 0);
+  const rawPurchVal = liveKpis ? (liveKpis.purchases_today ?? todayStats?.purchases ?? 0) : (todayStats?.purchases || 0);
+  const apiPurchVal = typeof rawPurchVal === 'number' ? rawPurchVal : (parseFloat(rawPurchVal) || 0);
+  const purchVal = Math.max(apiPurchVal, sumLocalPurchases);
+
+  const rawExpVal = liveKpis ? (liveKpis.expenses_today ?? todayStats?.expenses ?? 0) : (todayStats?.expenses || 0);
+  const apiExpVal = typeof rawExpVal === 'number' ? rawExpVal : (parseFloat(rawExpVal) || 0);
+  const expVal = Math.max(apiExpVal, sumLocalExpenses);
+
+  const rawNetProfit = liveKpis 
+    ? (liveKpis.net_profit ?? liveKpis.net_profit_today ?? liveKpis.net_cash_flow)
+    : null;
+  const apiNetProfit = (typeof rawNetProfit === 'number' && !Number.isNaN(rawNetProfit)) 
+    ? rawNetProfit 
+    : (rawNetProfit ? parseFloat(rawNetProfit) : null);
+  const calculatedNetProfit = salesVal - purchVal - expVal;
+  const netProfit = (apiNetProfit !== null && !Number.isNaN(apiNetProfit)) ? apiNetProfit : calculatedNetProfit;
 
   const financials = preferencesService.getFinancials();
   const totalCashAsset = (financials.openingCash || 0) + (financials.bankBalance || 0) + (financials.upiBalance || 0);
-
-  const products = manualDataService.getRecords('products');
-  const lowStockItems = useMemo(() => {
-    return products.filter(p => (parseFloat(p.stock_quantity) || 0) <= (parseFloat(p.min_stock) || 0));
-  }, [products]);
-
-  const inventoryHealthPct = useMemo(() => {
-    const totalProducts = products.length;
-    if (totalProducts === 0) return 100;
-    return Math.round(((totalProducts - lowStockItems.length) / totalProducts) * 100);
-  }, [products, lowStockItems]);
+  const apiLiquidityVal = liveKpis?.total_liquidity !== undefined 
+    ? parseFloat(liveKpis.total_liquidity) 
+    : (liveKpis?.cash_balance !== undefined ? parseFloat(liveKpis.cash_balance) : 0);
+  
+  const customerDuesSum = localCustomers.reduce((acc, c) => acc + (parseFloat(c.opening_balance) || 0), 0);
+  const totalLiquidityVal = Math.max(apiLiquidityVal, totalCashAsset) + customerDuesSum;
+  const totalLiquidity = Number.isNaN(totalLiquidityVal) ? 0 : totalLiquidityVal;
 
   const computedSections = useMemo(() => {
-    const hasSalesEntry = todayEntries.some(e => e.type === 'sale') || salesVal > 0;
-    const hasExpenseEntry = todayEntries.some(e => e.type === 'expense') || expVal > 0;
-    const hasPurchaseEntry = todayEntries.some(e => e.type === 'purchase') || purchVal > 0 || products.length > 0;
-    const hasCustomerPayments = totalOutstanding > 0 || manualDataService.getRecords('customers').length > 0;
+    const localSales = manualDataService.getRecords('sales');
+    const localExpenses = manualDataService.getRecords('expenses');
+    const localProducts = manualDataService.getRecords('products');
+    const localCustomers = manualDataService.getRecords('customers');
+    const localSuppliers = manualDataService.getRecords('suppliers');
+
+    const hasSalesEntry = salesVal > 0 || localSales.length > 0;
+    const hasExpenseEntry = expVal > 0 || localExpenses.length > 0;
+    const hasPurchaseEntry = purchVal > 0 || localProducts.length > 0 || localSuppliers.length > 0;
+    const hasPaymentsEntry = totalLiquidity > 0 || localCustomers.length > 0;
 
     const sales = dailyStatus?.sections?.sales || (hasSalesEntry ? 'COMPLETED' : 'NOT_STARTED');
     const expenses = dailyStatus?.sections?.expenses || (hasExpenseEntry ? 'COMPLETED' : 'NOT_STARTED');
     const inventory = dailyStatus?.sections?.inventory || (hasPurchaseEntry ? 'COMPLETED' : 'NOT_STARTED');
-    const payments = dailyStatus?.sections?.payments || (hasCustomerPayments ? 'COMPLETED' : 'NOT_STARTED');
+    const payments = dailyStatus?.sections?.payments || (hasPaymentsEntry ? 'COMPLETED' : 'NOT_STARTED');
 
     return { sales, expenses, inventory, payments };
-  }, [dailyStatus, todayEntries, salesVal, expVal, purchVal, products, totalOutstanding]);
+  }, [dailyStatus, salesVal, expVal, purchVal, totalLiquidity]);
 
   const computedProgressPercentage = useMemo(() => {
-    if (dailyStatus?.progress_percentage !== undefined && dailyStatus?.progress_percentage !== null) {
+    if (dailyStatus?.progress_percentage !== undefined && dailyStatus?.progress_percentage !== null && dailyStatus.progress_percentage > 0) {
       return dailyStatus.progress_percentage;
     }
     const completedCount = Object.values(computedSections).filter(s => s === 'COMPLETED' || s === 'NO_ACTIVITY').length;
@@ -249,11 +265,11 @@ export default function TodayView({
               {/* Business Health Score Badge (Hero KPI) */}
               <div className="cred-health-gauge-box">
                 <div className="cred-health-score-val">
-                  {liveKpis?.business_health_score !== undefined ? liveKpis.business_health_score : 54}
+                  {liveKpis?.overview?.business_health_score ?? liveKpis?.business_health_score ?? 54}
                   <span className="cred-health-denom">/100</span>
                 </div>
                 <span className="cred-health-badge">
-                  {(liveKpis?.business_health_score || 54) >= 80 ? t('today.timeline.healthy', '🟢 HEALTHY') : t('today.timeline.attention', '🟡 ATTENTION')}
+                  {(liveKpis?.overview?.business_health_score ?? liveKpis?.business_health_score ?? 54) >= 80 ? t('today.timeline.healthy', '🟢 HEALTHY') : t('today.timeline.attention', '🟡 ATTENTION')}
                 </span>
                 <span className="cred-health-label">{t('today.health_score_label', 'Business Health Score')}</span>
               </div>
@@ -267,7 +283,7 @@ export default function TodayView({
                   <strong>{computedProgressPercentage}%</strong>
                 </div>
                 <div className="cred-progress-bar">
-                  <div className="cred-progress-fill" style={{ width: `${computedProgressPercentage}%` }} />
+                  <div className="cred-progress-fill" style={{ width: `${Math.max(computedProgressPercentage, 6)}%` }} />
                 </div>
               </div>
 
@@ -306,7 +322,9 @@ export default function TodayView({
           <Card className="cred-kpi-card">
             <div className="cred-kpi-header">
               <span className="cred-kpi-title">{t('today.kpis.revenue', 'Revenue This Month')}</span>
-              <span className="cred-kpi-badge cred-badge--success">↑ 15% MoM</span>
+              <span className="cred-kpi-badge cred-badge--success">
+                ↑ {liveKpis?.overview?.mom_growth_pct !== undefined ? liveKpis.overview.mom_growth_pct : 15}% MoM
+              </span>
             </div>
             <div className="cred-kpi-val-hero">
               ₹{salesVal.toLocaleString('en-IN')}
@@ -322,7 +340,9 @@ export default function TodayView({
           <Card className="cred-kpi-card">
             <div className="cred-kpi-header">
               <span className="cred-kpi-title">{t('today.kpis.profit', 'Net Profit')}</span>
-              <span className="cred-kpi-badge cred-badge--accent">7.5% Margin</span>
+              <span className="cred-kpi-badge cred-badge--accent">
+                {liveKpis?.overview?.sales_margin_pct !== undefined ? liveKpis.overview.sales_margin_pct : (salesVal > 0 ? ((netProfit / salesVal) * 100).toFixed(1) : 0)}% Margin
+              </span>
             </div>
             <div className={`cred-kpi-val-hero ${netProfit >= 0 ? 'cred-text-success' : 'cred-text-danger'}`}>
               ₹{netProfit.toLocaleString('en-IN')}
@@ -341,7 +361,7 @@ export default function TodayView({
               <span className="cred-kpi-badge cred-badge--neutral">60 Days Runway</span>
             </div>
             <div className="cred-kpi-val-hero">
-              ₹{(liveKpis?.total_liquidity !== undefined ? liveKpis.total_liquidity : totalCashAsset).toLocaleString('en-IN')}
+              ₹{totalLiquidity.toLocaleString('en-IN')}
             </div>
             <p className="cred-kpi-microcopy">
               {t('today.kpis.cash_sub', 'Healthy liquid runway for operational expenses & stock orders.')}
@@ -349,169 +369,7 @@ export default function TodayView({
           </Card>
         </div>
 
-        {/* ── ROW 4: SECONDARY KPI CARDS (Layer 2: 2 x 6 cols) ── */}
-
-        {/* Card D: Collections & Money to Collect */}
-        <div className="cred-col-6">
-          <Card className="cred-kpi-card cred-kpi-card--actionable">
-            <div className="cred-kpi-header">
-              <span className="cred-kpi-title">{t('today.kpis.dues', 'Accounts Receivable (Money to Collect)')}</span>
-              <Button variant="ghost" size="sm" onClick={() => setSidebarTab('customers')}>
-                {t('common.view_all', 'View All →')}
-              </Button>
-            </div>
-
-            <div className="cred-kpi-body-split">
-              <div>
-                <div className="cred-kpi-val-sub">
-                  ₹{(liveKpis?.total_receivables !== undefined ? liveKpis.total_receivables : totalOutstanding).toLocaleString('en-IN')}
-                </div>
-                <p className="cred-kpi-microcopy">
-                  {liveKpis?.top_overdue_customers?.length !== undefined ? liveKpis.top_overdue_customers.length : (manualDataService.getRecords('customers').filter(c => parseFloat(c.opening_balance) > 0).length)} {t('today.kpis.overdue_sub', 'customer invoices currently overdue.')}
-                </p>
-              </div>
-
-              <div className="cred-action-box">
-                {liveKpis?.top_overdue_customers?.[0] ? (
-                  <div className="cred-overdue-item">
-                    <span>👤 {liveKpis.top_overdue_customers[0].name} (₹{liveKpis.top_overdue_customers[0].amount.toLocaleString('en-IN')})</span>
-                    <Button variant="outline" size="sm" onClick={() => setSidebarTab('customers')}>
-                      {t('today.kpis.remind_client', 'Remind Client')}
-                    </Button>
-                  </div>
-                ) : (
-                  <Button variant="outline" size="sm" onClick={() => setSidebarTab('customers')}>
-                    {t('today.kpis.send_reminders', 'Send Payment Reminders')}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Card E: Stock Health & Reorder Alerts */}
-        <div className="cred-col-6">
-          <Card className="cred-kpi-card cred-kpi-card--actionable">
-            <div className="cred-kpi-header">
-              <span className="cred-kpi-title">{t('today.kpis.stock_alerts', 'Stock Health & Inventory Alerts')}</span>
-              <Button variant="ghost" size="sm" onClick={() => setSidebarTab('products')}>
-                {t('today.kpis.stock_ledger', 'Stock Ledger →')}
-              </Button>
-            </div>
-
-            <div className="cred-kpi-body-split">
-              <div>
-                <div className="cred-kpi-val-sub">
-                  {lowStockItems.length} {t('today.kpis.low_stock_items', 'Items Below Minimum Stock')}
-                </div>
-                <p className="cred-kpi-microcopy">
-                  {t('today.kpis.reorder_sub', 'Reorder low-stock products to prevent potential revenue stockouts.')}
-                </p>
-              </div>
-
-              <div className="cred-action-box">
-                <Button variant="primary" size="sm" onClick={() => setSidebarTab('products')}>
-                  {t('today.kpis.reorder_now', 'Reorder Stock Now')}
-                </Button>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* ── ROW 5: SPLIT WORKSPACE (2 x 6 cols) ── */}
-
-        {/* Left 6 cols: Today's Transactions Feed */}
-        <div className="cred-col-6">
-          <Card className="cred-content-panel">
-            <div className="cred-panel-header">
-              <h3>📝 {t('today.feed.title', "Today's Entry Feed")}</h3>
-              <Button variant="ghost" size="sm" onClick={() => setSidebarTab('entry')}>
-                + {t('today.feed.new_entry', 'New Entry')}
-              </Button>
-            </div>
-
-            <div className="cred-entry-list">
-              {todayEntries.length > 0 ? (
-                todayEntries.slice(0, 5).map((entry) => (
-                  <div key={entry.id} className="cred-entry-row">
-                    <div className="cred-entry-info">
-                      <span className={`cred-type-badge cred-type--${entry.type}`}>
-                        {entry.type.toUpperCase()}
-                      </span>
-                      <span className="cred-entry-desc">{entry.notes || t('today.feed.default_notes', 'Transaction entry')}</span>
-                    </div>
-                    <strong className="cred-entry-amount">
-                      ₹{parseFloat(entry.amount || 0).toLocaleString('en-IN')}
-                    </strong>
-                  </div>
-                ))
-              ) : (
-                <div className="cred-empty-feed">
-                  <span>{t('today.feed.empty', 'No entries recorded yet today. Click + Add Sale to start.')}</span>
-                </div>
-              )}
-            </div>
-          </Card>
-        </div>
-
-        {/* Right 6 cols: AI Recommended Action Items */}
-        <div className="cred-col-6">
-          <Card className="cred-content-panel">
-            <div className="cred-panel-header">
-              <h3>🤖 {t('today.tasks.title', 'AI Model Recommended Actions')}</h3>
-              <span className="cred-badge--accent-pill">
-                {(liveKpis?.bi?.recommendations || liveKpis?.ai_action_items || []).length} {t('today.tasks.pending', 'Tasks Pending')}
-              </span>
-            </div>
-
-            <div className="cred-task-list">
-              {(liveKpis?.bi?.recommendations && liveKpis.bi.recommendations.length > 0) ? (
-                liveKpis.bi.recommendations.map((reco, idx) => (
-                  <div key={idx} className="cred-task-item">
-                    <div className="cred-task-check">○</div>
-                    <div className="cred-task-content">
-                      <strong style={{ textTransform: 'capitalize' }}>
-                        {reco.priority === 'critical' ? '🚨 ' : reco.priority === 'high' ? '⚠️ ' : '💡 '}
-                        {reco.reason}
-                      </strong>
-                      <span>{reco.action}</span>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSidebarTab(reco.reason?.toLowerCase().includes('stock') || reco.action?.toLowerCase().includes('stock') ? 'products' : 'customers')}
-                    >
-                      {reco.reason?.toLowerCase().includes('stock') || reco.action?.toLowerCase().includes('stock') ? t('today.tasks.resolve', 'Resolve') : t('today.tasks.remind', 'Remind')}
-                    </Button>
-                  </div>
-                ))
-              ) : liveKpis?.ai_action_items && liveKpis.ai_action_items.length > 0 ? (
-                liveKpis.ai_action_items.map((item) => (
-                  <div key={item.id} className="cred-task-item">
-                    <div className="cred-task-check">○</div>
-                    <div className="cred-task-content">
-                      <strong>{item.title}</strong>
-                      <span>{item.due}</span>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSidebarTab(item.type?.includes('stock') || item.type?.includes('product') ? 'products' : 'customers')}
-                    >
-                      {item.type?.includes('stock') ? t('today.tasks.resolve', 'Resolve') : t('today.tasks.remind', 'Remind')}
-                    </Button>
-                  </div>
-                ))
-              ) : (
-                <div className="cred-empty-feed" style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                  <span>✓ {t('today.tasks.empty', 'All inventory levels and customer balances are healthy. Log daily sales to receive predictive AI insights.')}</span>
-                </div>
-              )}
-            </div>
-          </Card>
-        </div>
-
-        {/* ── ROW 6: FINANCIAL REPORTS & GST TIMELINE (12 cols) ── */}
+        {/* ── ROW 4: FINANCIAL REPORTS & GST TIMELINE (12 cols) ── */}
         <div className="cred-col-12">
           <GstTimelineCard onPrepareReport={() => setSidebarTab('reports')} />
         </div>

@@ -3,7 +3,9 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     DailyBusinessSnapshotViewSet, InventorySnapshotViewSet, ProductPriceHistoryViewSet,
     ReportFileViewSet, NotificationViewSet, EmailAutomationTrackViewSet, AIChatLogViewSet,
-    ReportsViewSet, DailyStatusView, ReminderSettingsView, DailyGSTReportView
+    ReportsViewSet, DailyStatusView, ReminderSettingsView, DailyGSTReportView,
+    BusinessOverviewReportView, WeeklyTrendsReportView, SalesCategorySplitView,
+    OverdueCustomersView, AIBusinessInsightsView
 )
 
 router = DefaultRouter()
@@ -17,6 +19,11 @@ router.register(r'ai-chats', AIChatLogViewSet, basename='aichat')
 router.register(r'analytics', ReportsViewSet, basename='reportsanalytics')
 
 urlpatterns = [
+    path('overview/', BusinessOverviewReportView.as_view(), name='report-overview'),
+    path('weekly-trends/', WeeklyTrendsReportView.as_view(), name='report-weekly-trends'),
+    path('sales-category-split/', SalesCategorySplitView.as_view(), name='report-category-split'),
+    path('customers/overdue/', OverdueCustomersView.as_view(), name='report-overdue-customers'),
+    path('insights/', AIBusinessInsightsView.as_view(), name='report-ai-insights'),
     path('daily-status/today/', DailyStatusView.as_view(), name='daily-status-today'),
     path('daily-status/mark-no-activity/', DailyStatusView.as_view(), name='daily-status-no-activity'),
     path('reminder-settings/', ReminderSettingsView.as_view(), name='reminder-settings'),
