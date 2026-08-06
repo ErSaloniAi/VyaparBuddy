@@ -1,5 +1,5 @@
 # Stage 1: Build dependencies in a temporary builder image
-FROM python:3.11-slim-bookworm AS builder-stage
+FROM python:3.12-slim-bookworm AS builder-stage
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
@@ -21,7 +21,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt gunicorn
 
 # Stage 2: Create the final lean runtime image
-FROM python:3.11-slim-bookworm AS production-stage
+FROM python:3.12-slim-bookworm AS production-stage
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

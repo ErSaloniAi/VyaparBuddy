@@ -152,25 +152,23 @@ class DashboardService:
             today = timezone.localdate()
 
         # ─── SMART DATE RESOLUTION ─────────────────────────────────────────────
-        # If no invoices exist for today, use the most recent date with actual data.
-        # This ensures the dashboard always shows real numbers, not zeros.
+        # If no transactions (sales, purchases, or expenses) exist for today,
+        # use the most recent date with actual data.
         import calendar as _cal
-        has_data_today = Invoice.objects.filter(
-            business=business, date=today
-        ).exclude(status='cancelled').exists()
+        has_data_today = (
+            Invoice.objects.filter(business=business, date=today).exclude(status='cancelled').exists() or
+            Expense.objects.filter(business=business, date=today).exists() or
+            PurchaseBill.objects.filter(business=business, date=today).exists()
+        )
 
         if has_data_today:
             active_date = today
         else:
-            most_recent = (
-                Invoice.objects
-                .filter(business=business)
-                .exclude(status='cancelled')
-                .order_by('-date')
-                .values_list('date', flat=True)
-                .first()
-            )
-            active_date = most_recent if most_recent else today
+            latest_inv = Invoice.objects.filter(business=business).exclude(status='cancelled').order_by('-date').values_list('date', flat=True).first()
+            latest_exp = Expense.objects.filter(business=business).order_by('-date').values_list('date', flat=True).first()
+            latest_pb = PurchaseBill.objects.filter(business=business).order_by('-date').values_list('date', flat=True).first()
+            dates = [d for d in [latest_inv, latest_exp, latest_pb] if d is not None]
+            active_date = max(dates) if dates else today
 
         # Month range: full calendar month of active_date, capped at today
         start_of_month = active_date.replace(day=1)

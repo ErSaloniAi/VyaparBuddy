@@ -35,7 +35,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "total_amount", "discount", "tax_amount", "payment_status", 
             "payment_mode", "status", "items"
         )
-        read_only_fields = ("uuid", "date", "invoice_number")
+        read_only_fields = ("uuid", "invoice_number")
 
     def create(self, validated_data):
         items_data = validated_data.pop("items", [])
@@ -91,7 +91,7 @@ class PurchaseBillSerializer(serializers.ModelSerializer):
             "uuid", "supplier", "supplier_name", "bill_number", "date", 
             "total_amount", "tax_amount", "payment_status", "payment_mode", "items"
         )
-        read_only_fields = ("uuid", "date", "bill_number")
+        read_only_fields = ("uuid", "bill_number")
 
     def create(self, validated_data):
         items_data = validated_data.pop("items", [])
@@ -122,14 +122,14 @@ class ExpenseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Expense
         fields = ("uuid", "date", "category", "amount", "payment_mode", "description", "created_at")
-        read_only_fields = ("uuid", "date", "created_at")
+        read_only_fields = ("uuid", "created_at")
 
 
 class PaymentLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = PaymentLog
         fields = ("uuid", "date", "party_name", "type", "amount", "payment_mode", "ref_number", "created_at")
-        read_only_fields = ("uuid", "date", "created_at")
+        read_only_fields = ("uuid", "created_at")
 
 
 class StockMovementSerializer(serializers.ModelSerializer):
@@ -142,18 +142,18 @@ class StockMovementSerializer(serializers.ModelSerializer):
     class Meta:
         model = StockMovement
         fields = ("uuid", "product", "product_name", "date", "qty_changed", "movement_type", "reason", "created_at")
-        read_only_fields = ("uuid", "date", "created_at")
+        read_only_fields = ("uuid", "created_at")
 
 
 class ReturnTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = ReturnTransaction
         fields = ("uuid", "date", "type", "invoice_ref", "product_name", "qty", "refund_amount", "created_at")
-        read_only_fields = ("uuid", "date", "created_at")
+        read_only_fields = ("uuid", "created_at")
 
 
 class DailyCashEntrySerializer(serializers.ModelSerializer):
     class Meta:
         model = DailyCashEntry
         fields = ("uuid", "date", "entry_type", "amount", "notes", "created_at")
-        read_only_fields = ("uuid", "date", "created_at")
+        read_only_fields = ("uuid", "created_at")
