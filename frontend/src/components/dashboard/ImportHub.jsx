@@ -681,23 +681,9 @@ export default function ImportHub({ onImportSuccess }) {
     setValidationRows(updated);
   };
 
-  // ─── Commit Import & Sync to PostgreSQL Database ───────────────────────────
-  const commitImportData = async () => {
+  // ─── Core Save & Sync to PostgreSQL Database ─────────────────────────────────
+  const saveRecordsToDatabase = async (validRecords) => {
     setProgressMsg('Saving records to PostgreSQL database...');
-    const validRecords = [];
-
-    validationRows.forEach(row => {
-      if (!row.errors || row.errors.length === 0) {
-        validRecords.push(row.data);
-      }
-    });
-
-    if (validRecords.length === 0) {
-      alert('No valid records to import.');
-      setProgressMsg('');
-      return;
-    }
-
     try {
       const { api } = await import('../../api/authService');
       const payload = {
@@ -707,7 +693,9 @@ export default function ImportHub({ onImportSuccess }) {
         expenses: activeModule === 'expenses' ? validRecords : [],
         invoices: activeModule === 'sales' ? validRecords : [],
         purchases: activeModule === 'purchases' ? validRecords : [],
-        payments: activeModule === 'payments' ? validRecords : []
+        payments: activeModule === 'payments' ? validRecords : [],
+        stock_movements: activeModule === 'stock_movements' ? validRecords : [],
+        cashflow: activeModule === 'cashflow' ? validRecords : []
       };
 
       await api.post('/dashboard/migrate-local-data/', payload);
@@ -751,6 +739,24 @@ export default function ImportHub({ onImportSuccess }) {
       setProgressMsg('');
       alert(`Database Sync Error: ${err?.response?.data?.error || err.message}`);
     }
+  };
+
+  // ─── Commit Import & Sync to PostgreSQL Database ───────────────────────────
+  const commitImportData = async () => {
+    const validRecords = [];
+
+    validationRows.forEach(row => {
+      if (!row.errors || row.errors.length === 0) {
+        validRecords.push(row.data);
+      }
+    });
+
+    if (validRecords.length === 0) {
+      alert('No valid records to import.');
+      return;
+    }
+
+    await saveRecordsToDatabase(validRecords);
   };
 
 
@@ -804,7 +810,7 @@ export default function ImportHub({ onImportSuccess }) {
     if (formErrors[key]) setFormErrors({ ...formErrors, [key]: '' });
   };
 
-  const handleManualFormSubmit = (e) => {
+  const handleManualFormSubmit = async (e) => {
     e.preventDefault();
     const errors = {};
     schema.fields.forEach(f => {
@@ -823,20 +829,8 @@ export default function ImportHub({ onImportSuccess }) {
       return;
     }
 
-    // Prepare mock mapping validation table containing 1 manual row to trigger standard pre-commit validation logic
-    setParsedData([manualFormValues]);
-    const mockMapping = {};
-    schema.fields.forEach(f => { mockMapping[f.key] = f.key; });
-    setMapping(mockMapping);
-
-    // Call standard pre-commit verification grid
-    setValidationRows([{
-      originalIndex: 0,
-      data: manualFormValues,
-      errors: [],
-      isDuplicate: false,
-    }]);
-    setUploadStep(3);
+    // Call save directly
+    await saveRecordsToDatabase([manualFormValues]);
   };
 
   return (
@@ -1099,6 +1093,8 @@ export default function ImportHub({ onImportSuccess }) {
           <form className="dp-import-manual-form animate-fade-in" onSubmit={handleManualFormSubmit}>
             <h3 className="text-sm font-bold text-slate-300 mb-4">{t('importhub.record_manually', 'Record details manually')}</h3>
             
+            {progressMsg && <div className="text-emerald-400 text-sm py-2 font-bold animate-pulse mb-3">{progressMsg}</div>}
+
             <div className="dp-manual-fields-grid">
               {schema.fields.map(f => (
                 <div key={f.key} className="ob-field">
@@ -1131,6 +1127,7 @@ export default function ImportHub({ onImportSuccess }) {
               <button
                 type="button"
                 className="ob-btn ob-btn--ghost"
+                disabled={!!progressMsg}
                 onClick={() => {
                   const resetVals = {};
                   schema.fields.forEach(f => { resetVals[f.key] = ''; });
@@ -1139,8 +1136,8 @@ export default function ImportHub({ onImportSuccess }) {
               >
                 {t('common.clear_form', 'Clear Form')}
               </button>
-              <button type="submit" className="ob-btn ob-btn--primary">
-                {t('common.verify_save', 'Verify & Save Entry')}
+              <button type="submit" className="ob-btn ob-btn--primary" disabled={!!progressMsg}>
+                {progressMsg ? t('common.saving', 'Saving...') : t('common.save_entry', 'Save Entry')}
               </button>
             </div>
           </form>

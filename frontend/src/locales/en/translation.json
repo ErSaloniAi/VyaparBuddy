@@ -159,11 +159,12 @@
       "compare": "📈 Compare this month with last month",
       "summary": "🧾 Summarize today's business",
       "sales_today": "🛍️ What is my total sales revenue today?",
-      "top_customer": "👑 Who is my top buying customer this month?",
       "expenses_today": "💸 How much money did I spend on expenses today?",
-      "gst_payable": "🏛️ What is my estimated GST liability this month?",
       "top_product": "🔥 Which is my top-selling item?",
-      "supplier_dues": "🏢 Which suppliers do I owe money to?"
+      "supplier_dues": "🏢 Which suppliers do I owe money to?",
+      "improve_sales": "💡 How can I increase my retail store sales?",
+      "reduce_expenses": "📉 What are some ways to reduce daily business expenses?",
+      "cashflow_tips": "⚖️ How can I manage and improve my cash flow?"
     },
     "hero_subtext": "Here is your real-time business health & operating snapshot for today.",
     "health_score_label": "Business Health Score",

@@ -2,7 +2,51 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { dashboardService } from '../../services/dashboardService';
 import { manualDataService } from '../../services/manualDataService';
+import * as XLSX from 'xlsx';
 import './TodayEntryForm.css';
+
+// Robust helper to parse both CSV/TXT and XLSX/XLS files into raw rows
+const getRowsFromFile = (file) => {
+  return new Promise((resolve, reject) => {
+    const extension = file.name.split('.').pop().toLowerCase();
+    const reader = new FileReader();
+    
+    if (extension === 'xlsx' || extension === 'xls') {
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const sheet = workbook.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+          resolve(rows);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.onerror = (err) => reject(err);
+      reader.readAsArrayBuffer(file);
+    } else {
+      reader.onload = (e) => {
+        try {
+          const text = e.target.result;
+          if (typeof text !== 'string') {
+            resolve([]);
+            return;
+          }
+          const rows = text.split('\n')
+            .map(line => line.split(',').map(p => p.trim()))
+            .filter(parts => parts.length > 0 && parts.some(Boolean));
+          resolve(rows);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.onerror = (err) => reject(err);
+      reader.readAsText(file);
+    }
+  });
+};
 
 export default function TodayEntryForm({ onCancel, onSuccess }) {
   const { t, i18n } = useTranslation();
@@ -33,24 +77,45 @@ export default function TodayEntryForm({ onCancel, onSuccess }) {
     return manualDataService.getRecords('products');
   }, []);
 
-  // Load draft from localStorage on mount
+  // Load draft from localStorage on mount, fallback to fetching from backend database for today's entries
   useEffect(() => {
     const draft = JSON.parse(localStorage.getItem('vyaparbuddy_entry_draft') || '{}');
-    if (draft.sales) {
-      setTotalSales(draft.sales.totalSales || '');
-      setCashReceived(draft.sales.cashReceived || '');
-      setOnlineTransfers(draft.sales.onlineTransfers || '');
-      setReturnsDiscounts(draft.sales.returnsDiscounts || '');
-    }
-    if (draft.expenses) {
-      setStaffSalary(draft.expenses.staffSalary || '');
-      setUtilities(draft.expenses.utilities || '');
-      setRentLease(draft.expenses.rentLease || '');
-      setOtherExpenses(draft.expenses.otherExpenses || '');
-      setExpenseNote(draft.expenses.expenseNote || '');
-    }
-    if (draft.inventory && draft.inventory.length > 0) {
-      setInventoryItems(draft.inventory);
+    const hasDraft = (draft.sales && Object.values(draft.sales).some(Boolean)) || 
+                     (draft.expenses && Object.values(draft.expenses).some(Boolean)) ||
+                     (draft.inventory && draft.inventory.length > 0 && draft.inventory[0].name);
+
+    if (hasDraft) {
+      if (draft.sales) {
+        setTotalSales(draft.sales.totalSales || '');
+        setCashReceived(draft.sales.cashReceived || '');
+        setOnlineTransfers(draft.sales.onlineTransfers || '');
+        setReturnsDiscounts(draft.sales.returnsDiscounts || '');
+      }
+      if (draft.expenses) {
+        setStaffSalary(draft.expenses.staffSalary || '');
+        setUtilities(draft.expenses.utilities || '');
+        setRentLease(draft.expenses.rentLease || '');
+        setOtherExpenses(draft.expenses.otherExpenses || '');
+        setExpenseNote(draft.expenses.expenseNote || '');
+      }
+      if (draft.inventory && draft.inventory.length > 0) {
+        setInventoryItems(draft.inventory);
+      }
+    } else {
+      // Fetch today's actual numbers from PostgreSQL database to pre-populate calculations
+      const fetchTodayValues = async () => {
+        try {
+          const { api } = await import('../../api/authService');
+          const { data } = await api.get('/dashboard/summary/');
+          if (data && data.success && data.date === data.today) {
+            if (data.revenue_today > 0) setTotalSales(data.revenue_today.toString());
+            if (data.expenses_today > 0) setOtherExpenses(data.expenses_today.toString());
+          }
+        } catch (err) {
+          console.error("Failed to load today's database entries:", err);
+        }
+      };
+      fetchTodayValues();
     }
   }, []);
 
@@ -295,54 +360,132 @@ LED Bulb,5,pcs,Store usage`;
     reader.readAsText(file);
   };
 
-  // Section-specific CSV Handlers
-  const handleSalesCsvFile = (e) => {
+  // Section-specific CSV/Excel Handlers with Table or List Layout support
+  const handleSalesCsvFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      try {
-        const text = evt.target?.result;
-        if (typeof text !== 'string') return;
-        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-        let s = 0, c = 0, o = 0, r = 0;
-        lines.forEach(line => {
-          const parts = line.split(',').map(p => p.trim());
+
+    try {
+      const rows = await getRowsFromFile(file);
+      if (rows.length === 0) return;
+
+      let s = 0, c = 0, o = 0, r = 0;
+
+      // Detect if it is a table format (headers) or key-value list format
+      const firstRow = rows[0].map(cell => String(cell).toLowerCase().trim());
+      const isTable = firstRow.some(cell => 
+        cell.includes('invoice') || 
+        cell.includes('number') || 
+        cell.includes('total') || 
+        cell.includes('amount') || 
+        cell.includes('customer')
+      );
+
+      if (isTable) {
+        // Table format
+        // Find column indices
+        const totalIdx = rows[0].findIndex(cell => {
+          const c = String(cell).toLowerCase();
+          return c === 'total' || c.includes('total_amount') || c.includes('amount') || c.includes('revenue') || c.includes('value');
+        });
+        const modeIdx = rows[0].findIndex(cell => {
+          const c = String(cell).toLowerCase();
+          return c.includes('mode') || c.includes('payment_mode') || c.includes('type');
+        });
+
+        rows.slice(1).forEach(row => {
+          if (row.length === 0) return;
+          const val = totalIdx !== -1 ? (parseFloat(row[totalIdx]) || 0) : 0;
+          s += val;
+
+          if (modeIdx !== -1 && row[modeIdx]) {
+            const mode = String(row[modeIdx]).toLowerCase();
+            if (mode.includes('cash')) {
+              c += val;
+            } else if (mode.includes('upi') || mode.includes('bank') || mode.includes('online')) {
+              o += val;
+            }
+          } else {
+            // Default to cash if no mode specified
+            c += val;
+          }
+        });
+      } else {
+        // Key-value list format
+        rows.forEach(parts => {
           if (parts.length < 2) return;
-          const k = parts[0].toLowerCase();
+          const k = String(parts[0]).toLowerCase().trim();
           const v = parseFloat(parts[1]) || 0;
           if (k.includes('sale') || k.includes('revenue')) s += v;
           else if (k.includes('cash')) c += v;
           else if (k.includes('online') || k.includes('upi')) o += v;
           else if (k.includes('return') || k.includes('discount')) r += v;
         });
-        if (s > 0) setTotalSales(s.toString());
-        if (c > 0) setCashReceived(c.toString());
-        if (o > 0) setOnlineTransfers(o.toString());
-        if (r > 0) setReturnsDiscounts(r.toString());
-        setCsvStatusMsg(`✓ Imported Sales CSV (${file.name})`);
-      } catch (err) {
-        console.error(err);
       }
-    };
-    reader.readAsText(file);
+
+      if (s > 0) setTotalSales(s.toString());
+      if (c > 0) setCashReceived(c.toString());
+      if (o > 0) setOnlineTransfers(o.toString());
+      if (r > 0) setReturnsDiscounts(r.toString());
+      setCsvStatusMsg(`✓ Imported Sales Data (${file.name})`);
+    } catch (err) {
+      console.error(err);
+      setCsvStatusMsg('✕ Error parsing file. Please check layout.');
+    }
   };
 
-  const handleExpenseCsvFile = (e) => {
+  const handleExpenseCsvFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      try {
-        const text = evt.target?.result;
-        if (typeof text !== 'string') return;
-        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-        let sal = 0, ut = 0, rt = 0, oth = 0;
-        let noteStr = '';
-        lines.forEach(line => {
-          const parts = line.split(',').map(p => p.trim());
+
+    try {
+      const rows = await getRowsFromFile(file);
+      if (rows.length === 0) return;
+
+      let sal = 0, ut = 0, rt = 0, oth = 0;
+      let noteStr = '';
+
+      const firstRow = rows[0].map(cell => String(cell).toLowerCase().trim());
+      const isTable = firstRow.some(cell => 
+        cell.includes('category') || 
+        cell.includes('amount') || 
+        cell.includes('expense') || 
+        cell.includes('description')
+      );
+
+      if (isTable) {
+        // Table format
+        const amtIdx = rows[0].findIndex(cell => {
+          const c = String(cell).toLowerCase();
+          return c.includes('amount') || c === 'total' || c.includes('cost');
+        });
+        const catIdx = rows[0].findIndex(cell => {
+          const c = String(cell).toLowerCase();
+          return c.includes('cat');
+        });
+        const descIdx = rows[0].findIndex(cell => {
+          const c = String(cell).toLowerCase();
+          return c.includes('desc') || c.includes('note') || c.includes('remark');
+        });
+
+        rows.slice(1).forEach(row => {
+          if (row.length === 0) return;
+          const val = amtIdx !== -1 ? (parseFloat(row[amtIdx]) || 0) : 0;
+          const cat = catIdx !== -1 ? String(row[catIdx]).toLowerCase() : 'other';
+          const desc = descIdx !== -1 && row[descIdx] ? String(row[descIdx]) : '';
+
+          if (cat.includes('salary') || cat.includes('wage')) sal += val;
+          else if (cat.includes('utilit') || cat.includes('bill') || cat.includes('electric')) ut += val;
+          else if (cat.includes('rent')) rt += val;
+          else oth += val;
+
+          if (desc) noteStr += (noteStr ? ', ' : '') + desc;
+        });
+      } else {
+        // Key-value list format
+        rows.forEach(parts => {
           if (parts.length < 2) return;
-          const k = parts[0].toLowerCase();
+          const k = String(parts[0]).toLowerCase().trim();
           const v = parseFloat(parts[1]) || 0;
           if (k.includes('salary') || k.includes('wage')) sal += v;
           else if (k.includes('utilit') || k.includes('bill') || k.includes('electric')) ut += v;
@@ -350,50 +493,102 @@ LED Bulb,5,pcs,Store usage`;
           else if (k.includes('other') || k.includes('expense')) oth += v;
           if (parts[2]) noteStr += (noteStr ? ', ' : '') + parts[2];
         });
-        if (sal > 0) setStaffSalary(sal.toString());
-        if (ut > 0) setUtilities(ut.toString());
-        if (rt > 0) setRentLease(rt.toString());
-        if (oth > 0) setOtherExpenses(oth.toString());
-        if (noteStr) setExpenseNote(noteStr);
-        setCsvStatusMsg(`✓ Imported Expenses CSV (${file.name})`);
-      } catch (err) {
-        console.error(err);
       }
-    };
-    reader.readAsText(file);
+
+      if (sal > 0) setStaffSalary(sal.toString());
+      if (ut > 0) setUtilities(ut.toString());
+      if (rt > 0) setRentLease(rt.toString());
+      if (oth > 0) setOtherExpenses(oth.toString());
+      if (noteStr) setExpenseNote(noteStr);
+      setCsvStatusMsg(`✓ Imported Expenses Data (${file.name})`);
+    } catch (err) {
+      console.error(err);
+      setCsvStatusMsg('✕ Error parsing file.');
+    }
   };
 
-  const handleInventoryCsvFile = (e) => {
+  const handleInventoryCsvFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      try {
-        const text = evt.target?.result;
-        if (typeof text !== 'string') return;
-        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-        const newRows = [];
-        lines.forEach(line => {
-          const parts = line.split(',').map(p => p.trim());
-          if (parts.length < 2) return;
-          if (parts[0].toLowerCase() === 'item' || parts[0].toLowerCase() === 'name') return;
-          newRows.push({
+
+    try {
+      const rows = await getRowsFromFile(file);
+      if (rows.length === 0) return;
+
+      const newInvItems = [];
+
+      const firstRow = rows[0].map(cell => String(cell).toLowerCase().trim());
+      const isTable = firstRow.some(cell => 
+        cell.includes('product') || 
+        cell.includes('item') || 
+        cell.includes('qty') || 
+        cell.includes('quantity') || 
+        cell.includes('stock')
+      );
+
+      if (isTable) {
+        // Table format
+        const nameIdx = rows[0].findIndex(cell => {
+          const c = String(cell).toLowerCase();
+          return c.includes('product') || c.includes('name') || c === 'item';
+        });
+        const qtyIdx = rows[0].findIndex(cell => {
+          const c = String(cell).toLowerCase();
+          return c.includes('qty') || c.includes('quantity') || c.includes('stock') || c === 'amount';
+        });
+        const unitIdx = rows[0].findIndex(cell => {
+          const c = String(cell).toLowerCase();
+          return c.includes('unit') || c.includes('uom');
+        });
+        const noteIdx = rows[0].findIndex(cell => {
+          const c = String(cell).toLowerCase();
+          return c.includes('note') || c.includes('remark') || c.includes('desc');
+        });
+
+        rows.slice(1).forEach(row => {
+          if (row.length === 0 || !row[nameIdx]) return;
+          const name = String(row[nameIdx]).trim();
+          const qty = qtyIdx !== -1 ? String(row[qtyIdx]).trim() : '1';
+          const unit = unitIdx !== -1 && row[unitIdx] ? String(row[unitIdx]).trim() : 'pcs';
+          const notes = noteIdx !== -1 && row[noteIdx] ? String(row[noteIdx]).trim() : '';
+
+          newInvItems.push({
             id: Date.now().toString() + Math.random(),
-            name: parts[0],
-            qty: parts[1],
-            unit: parts[2] || 'pcs',
-            notes: parts[3] || ''
+            name,
+            qty,
+            unit,
+            notes
           });
         });
-        if (newRows.length > 0) {
-          setInventoryItems(prev => [...prev.filter(i => i.name.trim() !== ''), ...newRows]);
-          setCsvStatusMsg(`✓ Added ${newRows.length} stock item rows from ${file.name}`);
-        }
-      } catch (err) {
-        console.error(err);
+      } else {
+        // Key-value list format
+        rows.forEach(parts => {
+          if (parts.length < 2) return;
+          const key = String(parts[0]).trim();
+          const val = parseFloat(parts[1]) || 0;
+          const unit = parts[2] || 'pcs';
+          const note = parts[3] || '';
+
+          if (key.toLowerCase() !== 'type' && key.toLowerCase() !== 'item' && parts.length >= 2) {
+            newInvItems.push({
+              id: Date.now().toString() + Math.random(),
+              name: key,
+              qty: val.toString(),
+              unit: unit,
+              notes: note
+            });
+          }
+        });
       }
-    };
-    reader.readAsText(file);
+
+      if (newInvItems.length > 0) {
+        setInventoryItems(newInvItems);
+        setCsvStatusMsg(`✓ Imported Stock Data (${file.name})`);
+      }
+    } catch (err) {
+      console.error(err);
+      setCsvStatusMsg('✕ Error parsing file.');
+    }
   };
 
   return (
@@ -465,7 +660,7 @@ LED Bulb,5,pcs,Store usage`;
                 >
                   📥 Upload Sales CSV
                 </label>
-                <input id="sales-csv-input" type="file" accept=".csv" onChange={handleSalesCsvFile} style={{ display: 'none' }} />
+                <input id="sales-csv-input" type="file" accept=".csv, text/csv, text/plain, .txt, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" onChange={handleSalesCsvFile} style={{ display: 'none' }} />
               </div>
               <p className="te-card-desc">Enter today's revenues, cash received, and digital payments.</p>
 
@@ -541,7 +736,7 @@ LED Bulb,5,pcs,Store usage`;
                 >
                   📥 Upload Expense CSV
                 </label>
-                <input id="expense-csv-input" type="file" accept=".csv" onChange={handleExpenseCsvFile} style={{ display: 'none' }} />
+                <input id="expense-csv-input" type="file" accept=".csv, text/csv, text/plain, .txt, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" onChange={handleExpenseCsvFile} style={{ display: 'none' }} />
               </div>
               <p className="te-card-desc">Log cash outflows, shop bills, or staff wages for the day.</p>
 
@@ -630,7 +825,7 @@ LED Bulb,5,pcs,Store usage`;
               >
                 📥 Upload Stock CSV
               </label>
-              <input id="inventory-csv-input" type="file" accept=".csv" onChange={handleInventoryCsvFile} style={{ display: 'none' }} />
+              <input id="inventory-csv-input" type="file" accept=".csv, text/csv, text/plain, .txt, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" onChange={handleInventoryCsvFile} style={{ display: 'none' }} />
             </div>
             <p className="te-card-desc">Log stock receipts (+) or items sold / consumed (-).</p>
 
@@ -723,7 +918,7 @@ LED Bulb,5,pcs,Store usage`;
               >
                 📂 Import Stock CSV
               </label>
-              <input id="inventory-csv-input-btn" type="file" accept=".csv" onChange={handleInventoryCsvFile} style={{ display: 'none' }} />
+              <input id="inventory-csv-input-btn" type="file" accept=".csv, text/csv, text/plain, .txt, .xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" onChange={handleInventoryCsvFile} style={{ display: 'none' }} />
             </div>
           </div>
 

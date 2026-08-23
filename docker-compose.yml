@@ -2,9 +2,9 @@ version: '3.8'
 
 # ── Shared Environment Config Anchor ──────────────────────────────────────────
 x-backend-env: &backend-env
-  DEBUG: ${DEBUG:-False}
-  SECRET_KEY: "${SECRET_KEY:?Error: SECRET_KEY environment variable is required}"
-  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,vyaparbuddy-backend,vyaparbuddy-frontend}
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+  DJANGO_SECRET_KEY: "${DJANGO_SECRET_KEY:?Error: DJANGO_SECRET_KEY environment variable is required}"
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,vyaparbuddy-backend,vyaparbuddy-frontend}
   DB_ENGINE: django.db.backends.postgresql
   DB_NAME: ${POSTGRES_DB:-vyaparbuddy_db}
   DB_USER: ${POSTGRES_USER:-vyaparuser}
@@ -27,7 +27,7 @@ x-backend-env: &backend-env
 services:
   # ── 1. PostgreSQL Database Service ──────────────────────────────────────────
   vyaparbuddy-db:
-    image: postgres:16-alpine
+    image: postgres:15-alpine
     container_name: vyaparbuddy-db
     restart: always
     environment:
@@ -46,7 +46,7 @@ services:
 
   # ── 2. Redis Cache & Celery Broker ──────────────────────────────────────────
   vyaparbuddy-redis:
-    image: redis:7.2-alpine
+    image: redis:7-alpine
     container_name: vyaparbuddy-redis
     restart: always
     volumes:
@@ -98,6 +98,8 @@ services:
         condition: service_healthy
       vyaparbuddy-redis:
         condition: service_healthy
+    healthcheck:
+      disable: true
     networks:
       - vyaparbuddy-net
 
@@ -117,6 +119,8 @@ services:
         condition: service_healthy
       vyaparbuddy-redis:
         condition: service_healthy
+    healthcheck:
+      disable: true
     networks:
       - vyaparbuddy-net
 

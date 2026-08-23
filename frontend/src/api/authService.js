@@ -34,6 +34,12 @@ function clearSession() {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  if (typeof window !== 'undefined') {
+    const path = window.location.pathname;
+    if (path !== '/login' && path !== '/register' && path !== '/') {
+      window.location.href = '/login';
+    }
+  }
 }
 
 /**

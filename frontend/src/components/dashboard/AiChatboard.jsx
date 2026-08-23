@@ -272,10 +272,11 @@ export default function AiChatboard({ onAskQuestion, liveKpis }) {
     { label: t('today.suggested_questions.sales_today', '🛍️ Today Sales'), query: t('today.suggested_questions.sales_today', 'What is my total sales revenue today?') },
     { label: t('today.suggested_questions.stock', '📦 Low Stock Alert'), query: t('today.suggested_questions.stock', 'Show low stock items') },
     { label: t('today.suggested_questions.customer', '👥 Pending Customer Dues'), query: t('today.suggested_questions.customer', 'Which customers haven\'t paid?') },
-    { label: t('today.suggested_questions.top_customer', '👑 Top Customer'), query: t('today.suggested_questions.top_customer', 'Who is my top buying customer this month?') },
     { label: t('today.suggested_questions.expenses_today', '💸 Today Expenses'), query: t('today.suggested_questions.expenses_today', 'How much money did I spend on expenses today?') },
-    { label: t('today.suggested_questions.gst_payable', '🏛️ GST Liability'), query: t('today.suggested_questions.gst_payable', 'What is my estimated GST liability this month?') },
-    { label: t('today.suggested_questions.supplier_dues', '🏢 Supplier Dues'), query: t('today.suggested_questions.supplier_dues', 'Which suppliers do I owe money to?') }
+    { label: t('today.suggested_questions.supplier_dues', '🏢 Supplier Dues'), query: t('today.suggested_questions.supplier_dues', 'Which suppliers do I owe money to?') },
+    { label: t('today.suggested_questions.improve_sales', '💡 Grow Sales'), query: t('today.suggested_questions.improve_sales', 'How can I increase my retail store sales?') },
+    { label: t('today.suggested_questions.reduce_expenses', '📉 Cut Expenses'), query: t('today.suggested_questions.reduce_expenses', 'What are some ways to reduce daily business expenses?') },
+    { label: t('today.suggested_questions.cashflow_tips', '⚖️ Cash Flow'), query: t('today.suggested_questions.cashflow_tips', 'How can I manage and improve my cash flow?') }
   ];
 
   return (
