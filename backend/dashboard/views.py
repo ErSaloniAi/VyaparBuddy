@@ -96,6 +96,8 @@ class MigrateLocalDataView(TodayKPIsView):
         invoices_data = data.get("invoices", [])
         purchases_data = data.get("purchases", [])
         payments_data = data.get("payments", [])
+        stock_movements_data = data.get("stock_movements", [])
+        cashflow_data = data.get("cashflow", [])
 
         try:
             def norm_mode(m):
@@ -108,6 +110,29 @@ class MigrateLocalDataView(TodayKPIsView):
                 if ml in ('bank', 'neft', 'rtgs', 'imps', 'cheque', 'transfer', 'bank transfer'):
                     return 'bank'
                 return 'cash'
+
+            def parse_date(d_str):
+                """Safely parse dates of various formats to YYYY-MM-DD."""
+                if not d_str:
+                    return timezone.localdate()
+                d_str = str(d_str).strip()
+                if not d_str:
+                    return timezone.localdate()
+                
+                # Check for standard YYYY-MM-DD
+                import re
+                if re.match(r"^\d{4}-\d{2}-\d{2}$", d_str):
+                    return d_str
+                
+                # Check other common formats
+                for fmt in ("%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y", "%Y/%m/%d"):
+                    try:
+                        import datetime
+                        dt = datetime.datetime.strptime(d_str, fmt)
+                        return dt.date().strftime("%Y-%m-%d")
+                    except ValueError:
+                        continue
+                return d_str
 
             with transaction.atomic():
                 # 1. Migrate products
@@ -177,27 +202,35 @@ class MigrateLocalDataView(TodayKPIsView):
                         category=e.get("category", "Other"),
                         amount=float(e.get("amount") or 0),
                         description=e.get("description", ""),
-                        date=exp_date or timezone.localdate(),
+                        date=parse_date(exp_date),
                         payment_mode=norm_mode(e.get("payment_mode"))
                     )
 
                 # 5. Migrate Purchases
                 for pb in purchases_data:
+                    bill_num = pb.get("invoice_number") or pb.get("bill_number") or f"PB-{uuid.uuid4().hex[:6]}"
+                    if PurchaseBill.objects.filter(business=biz, bill_number=bill_num).exists():
+                        continue
+                    
                     sup_name = pb.get("supplier_name")
                     sup = Supplier.objects.filter(business=biz, supplier_name=sup_name).first() if sup_name else None
                     pb_date = pb.get("date") or (pb.get("created_at")[:10] if pb.get("created_at") else None)
                     PurchaseBill.objects.create(
                         business=biz,
-                        bill_number=pb.get("invoice_number") or f"PB-{uuid.uuid4().hex[:6]}",
+                        bill_number=bill_num,
                         supplier=sup,
                         total_amount=float(pb.get("total_amount") or 0),
-                        date=pb_date or timezone.localdate(),
+                        date=parse_date(pb_date),
                         payment_mode=norm_mode(pb.get("payment_mode")),
                         payment_status="paid"
                     )
 
                 # 6. Migrate Invoices (Sales)
                 for inv in invoices_data:
+                    inv_num = inv.get("invoice_number") or f"INV-{uuid.uuid4().hex[:6]}"
+                    if Invoice.objects.filter(business=biz, invoice_number=inv_num).exists():
+                        continue
+                    
                     cust_name = inv.get("customer_name")
                     cust = Customer.objects.filter(business=biz, customer_name=cust_name).first() if cust_name else None
                     
@@ -208,7 +241,7 @@ class MigrateLocalDataView(TodayKPIsView):
                     
                     invoice_obj = Invoice.objects.create(
                         business=biz,
-                        invoice_number=inv.get("invoice_number") or f"INV-{uuid.uuid4().hex[:6]}",
+                        invoice_number=inv_num,
                         customer=cust,
                         total_amount=total_amt,
                         discount=float(inv.get("discount") or 0),
@@ -220,7 +253,7 @@ class MigrateLocalDataView(TodayKPIsView):
 
                     inv_date = inv.get("date") or (inv.get("created_at")[:10] if inv.get("created_at") else None)
                     if inv_date:
-                        Invoice.objects.filter(id=invoice_obj.id).update(date=inv_date)
+                        Invoice.objects.filter(id=invoice_obj.id).update(date=parse_date(inv_date))
 
                     if prod_name:
                         cat, _ = Category.objects.get_or_create(business=biz, name="General")
@@ -250,11 +283,48 @@ class MigrateLocalDataView(TodayKPIsView):
                     pmt_date = p.get("date") or (p.get("created_at")[:10] if p.get("created_at") else None)
                     PaymentLog.objects.create(
                         business=biz,
-                        date=pmt_date or timezone.localdate(),
+                        date=parse_date(pmt_date),
+                        party_name=p.get("party_name") or "General Party",
                         type=p.get("type", "payment_in"),
                         amount=float(p.get("amount") or 0),
                         payment_mode=norm_mode(p.get("payment_mode")),
-                        reference_number=p.get("ref_number", "")
+                        ref_number=p.get("ref_number", "")
+                    )
+
+                # 8. Migrate Stock Movements
+                from transactions.models import StockMovement
+                for sm in stock_movements_data:
+                    sku_code = sm.get("sku")
+                    prod = Product.objects.filter(business=biz, sku=sku_code).first()
+                    if not prod:
+                        prod = Product.objects.filter(business=biz, product_name=sm.get("product_name", "")).first()
+                    
+                    if prod:
+                        sm_date = sm.get("date") or (sm.get("created_at")[:10] if sm.get("created_at") else None)
+                        StockMovement.objects.create(
+                            business=biz,
+                            product=prod,
+                            date=parse_date(sm_date),
+                            qty_changed=Decimal(str(sm.get("qty") or 0)),
+                            movement_type=sm.get("type") or "Corrected",
+                            reason=sm.get("reason", "Imported")
+                        )
+
+                # 9. Migrate Cashflow (DailyCashEntry)
+                from transactions.models import DailyCashEntry
+                for cf in cashflow_data:
+                    cf_date = cf.get("date") or (cf.get("created_at")[:10] if cf.get("created_at") else None)
+                    p_date = parse_date(cf_date)
+                    entry_type = cf.get("entry_type") or cf.get("type") or "cash_in"
+                    if DailyCashEntry.objects.filter(business=biz, date=p_date, entry_type=entry_type).exists():
+                        continue
+                    
+                    DailyCashEntry.objects.create(
+                        business=biz,
+                        date=p_date,
+                        entry_type=entry_type,
+                        amount=Decimal(str(cf.get("amount") or 0)),
+                        notes=cf.get("notes") or cf.get("reason") or "Imported"
                     )
 
             return Response({"success": True, "message": "Bulk import saved successfully"})
