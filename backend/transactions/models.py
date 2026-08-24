@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from django.utils import timezone
 from django.db import models
 from django.core.validators import MinValueValidator
@@ -50,7 +51,7 @@ class Invoice(TenantScopedModel):
 class InvoiceItem(TenantScopedModel):
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="items")
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="invoice_items")
-    qty = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(0.001)])
+    qty = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(Decimal('0.001'))])
     selling_price = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(0)])
     discount = models.DecimalField(max_digits=15, decimal_places=4, default=0.0000, validators=[MinValueValidator(0)])
     tax_rate = models.DecimalField(max_digits=5, decimal_places=2, default=18.00)
@@ -69,7 +70,7 @@ class InvoiceItem(TenantScopedModel):
 class CreditNote(TenantScopedModel):
     invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="credit_notes")
     credit_note_number = models.CharField(max_length=50)
-    amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(0.01)])
+    amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(Decimal('0.01'))])
     reason = models.TextField(blank=True)
 
     class Meta:
@@ -83,7 +84,7 @@ class CreditNote(TenantScopedModel):
 class DebitNote(TenantScopedModel):
     invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="debit_notes")
     debit_note_number = models.CharField(max_length=50)
-    amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(0.01)])
+    amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(Decimal('0.01'))])
     reason = models.TextField(blank=True)
 
     class Meta:
@@ -125,7 +126,7 @@ class PurchaseBill(TenantScopedModel):
 class PurchaseItem(TenantScopedModel):
     bill = models.ForeignKey(PurchaseBill, on_delete=models.CASCADE, related_name="items")
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="purchase_items")
-    qty = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(0.001)])
+    qty = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(Decimal('0.001'))])
     cost_price = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(0)])
     tax_rate = models.DecimalField(max_digits=5, decimal_places=2, default=18.00)
 
@@ -145,7 +146,7 @@ class Expense(TenantScopedModel):
 
     date = models.DateField(default=timezone.localdate, db_index=True)
     category = models.CharField(max_length=50)
-    amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(0.01)])
+    amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(Decimal('0.01'))])
     payment_mode = models.CharField(max_length=20, choices=PAYMENT_MODE_CHOICES, default='bank')
     description = models.TextField(blank=True)
 
@@ -165,7 +166,7 @@ class PaymentLog(TenantScopedModel):
     date = models.DateField(default=timezone.localdate, db_index=True)
     party_name = models.CharField(max_length=150)
     type = models.CharField(max_length=20, choices=PAYMENT_TYPE_CHOICES)
-    amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(0.01)])
+    amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(Decimal('0.01'))])
     payment_mode = models.CharField(max_length=20, default='upi')
     ref_number = models.CharField(max_length=50, blank=True)
 
@@ -208,7 +209,7 @@ class ReturnTransaction(TenantScopedModel):
     type = models.CharField(max_length=30, choices=RETURN_TYPE_CHOICES)
     invoice_ref = models.CharField(max_length=50)
     product_name = models.CharField(max_length=150)
-    qty = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(0.001)])
+    qty = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(Decimal('0.001'))])
     refund_amount = models.DecimalField(max_digits=15, decimal_places=4, validators=[MinValueValidator(0)])
 
     class Meta:

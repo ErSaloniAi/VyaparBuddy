@@ -74,26 +74,63 @@ api.interceptors.request.use((config) => {
 
 let refreshTokenPromise = null;
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
-    const isRefreshEndpoint = original?.url?.includes('/auth/token/refresh/');
     const isPublic = PUBLIC_ENDPOINTS.some((u) => original?.url?.includes(u));
 
-    // If refresh token endpoint itself returns 401 (token expired/blacklisted), clear stale session immediately
-    if (isRefreshEndpoint && error.response?.status === 401) {
-      clearSession();
-      return Promise.reject(error);
-    }
-
     // Never retry login/register public endpoints
-    if (isPublic && !isRefreshEndpoint) return Promise.reject(error);
+    if (isPublic) return Promise.reject(error);
 
     const refresh = localStorage.getItem(REFRESH_TOKEN_KEY);
 
     if (error.response?.status === 401 && refresh && !original._retry) {
       original._retry = true;
+
+      // ─── Cross-Tab Sync & Locking Mechanism ───
+      
+      // 1. If the access token in localStorage has already changed, it was already refreshed!
+      const currentAccessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+      const sentHeader = original.headers.Authorization;
+      const sentToken = sentHeader ? sentHeader.replace('Bearer ', '').trim() : '';
+
+      if (currentAccessToken && currentAccessToken !== sentToken) {
+        // Retry request immediately with the new token
+        original.headers.Authorization = `Bearer ${currentAccessToken}`;
+        return api(original);
+      }
+
+      // 2. Acquire or wait for the cross-tab refresh lock
+      const LOCK_KEY = 'vyaparbuddy_refresh_lock';
+      const LOCK_TIMEOUT_MS = 3000; // max time to wait for another tab's refresh
+      
+      let lockVal = localStorage.getItem(LOCK_KEY);
+      let lockTime = lockVal ? parseInt(lockVal, 10) : 0;
+      const now = Date.now();
+
+      // If another tab is refreshing (lock is less than 3 seconds old)
+      if (lockTime && now - lockTime < LOCK_TIMEOUT_MS) {
+        // Wait and poll for the token to be updated or lock released
+        const pollStart = Date.now();
+        while (Date.now() - pollStart < LOCK_TIMEOUT_MS) {
+          await sleep(150);
+          const updatedAccessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+          if (updatedAccessToken && updatedAccessToken !== sentToken) {
+            original.headers.Authorization = `Bearer ${updatedAccessToken}`;
+            return api(original);
+          }
+          // If the lock has been cleared and no new token, break out to run refresh ourselves
+          if (!localStorage.getItem(LOCK_KEY)) {
+            break;
+          }
+        }
+      }
+
+      // 3. Acquire lock and run the refresh
+      localStorage.setItem(LOCK_KEY, Date.now().toString());
 
       if (!refreshTokenPromise) {
         refreshTokenPromise = axios
@@ -103,11 +140,15 @@ api.interceptors.response.use(
             return data.access;
           })
           .catch((refreshErr) => {
-            clearSession();
+            // ONLY clear the session if the refresh token is actually invalid or expired (401 status)
+            if (refreshErr.response?.status === 401) {
+              clearSession();
+            }
             throw refreshErr;
           })
           .finally(() => {
             refreshTokenPromise = null;
+            localStorage.removeItem(LOCK_KEY);
           });
       }
 
@@ -120,7 +161,7 @@ api.interceptors.response.use(
       }
     }
 
-    // 401 with no valid refresh — clear session silently
+    // 401 with no valid refresh token (e.g., already logged out or cleared) — clear session silently
     if (error.response?.status === 401) {
       clearSession();
     }

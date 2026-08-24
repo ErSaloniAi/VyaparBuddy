@@ -23,7 +23,10 @@ def custom_exception_handler(exc, context):
 
     # Log the exception server-side with rich context
     log_msg = f"User: {user} | Business: {business_id} | Request ID: {request_id} | Exception: {str(exc)}"
-    logger.error(log_msg, exc_info=exc)
+    if response is not None and response.status_code < 500:
+        logger.warning(log_msg)
+    else:
+        logger.error(log_msg, exc_info=exc)
 
     if isinstance(exc, VyaparBuddyException):
         return Response({

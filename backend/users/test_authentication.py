@@ -180,9 +180,8 @@ class ComprehensiveAuthenticationTests(TestCase):
         """Verify logout blacklists refresh token and revokes active session."""
         reg_res = self.client.post(self.reg_url, self.valid_user_data, format="json")
         refresh_token = reg_res.data["refresh"]
-        access_token = reg_res.data["access"]
 
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access_token}")
+        # Note: we do not set authentication credentials here to match frontend logout behavior!
         logout_res = self.client.post(self.logout_url, {"refresh": refresh_token}, format="json")
         self.assertEqual(logout_res.status_code, status.HTTP_205_RESET_CONTENT)
 
