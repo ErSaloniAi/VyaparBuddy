@@ -2,549 +2,1225 @@
 
 # 🏪 VyaparBuddy
 
-**AI-Powered Business Intelligence & Bookkeeping for Indian SMEs**
+### AI-Powered Business Intelligence Platform for Indian SMEs
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-Bundler-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Django](https://img.shields.io/badge/Django-6.0-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
-[![DRF](https://img.shields.io/badge/DRF-REST%20Framework-red)](https://www.django-rest-framework.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](#)
-[![Deployment](https://img.shields.io/badge/deploy-active-blue)](#)
+**Simplifying sales, inventory, customer dues, business reports, and daily decisions — all in one place.**
 
-*Made with ❤️ for Indian SMEs (Vyaparis)*
+<p>
+  <a href="https://github.com/ErSaloniAi/VyaparBuddy">
+    <img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" />
+  </a>
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
+  <img src="https://img.shields.io/badge/Django-6.0-092E20?style=for-the-badge&logo=django&logoColor=white" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Neon-336791?style=for-the-badge&logo=postgresql&logoColor=white" />
+  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
+  <img src="https://img.shields.io/badge/AI-Gemini-4285F4?style=for-the-badge&logo=google" />
+</p>
+
+<p>
+  <strong>React + Django REST Framework + PostgreSQL + Redis + Gemini + Docker</strong>
+</p>
+
+<p>
+  🇮🇳 Built for Indian Vyaparis • 🌐 English / Hindi / Gujarati • 🤖 AI-assisted
+</p>
 
 </div>
 
 ---
 
-## 📖 Table of Contents
+## 🚀 Live Application
 
-- [Overview](#-overview)
+| Service | Platform | Status |
+|---|---|---|
+| 🎨 Frontend | Vercel | 🟢 Live |
+| ⚙️ Backend API | Render | 🟢 Live |
+| 🗄️ PostgreSQL | Neon | 🟢 Configured |
+| ⚡ Redis | Upstash | 🟢 Configured |
+| 🐳 Local Development | Docker Compose | 🟢 Supported |
+
+### 🌐 Frontend
+
+**VyaparBuddy:**  
+https://vyapar-buddy.vercel.app
+
+### ⚙️ Backend API
+
+**Django API:**  
+https://vyaparbuddybackend.onrender.com
+
+---
+
+# 📌 Table of Contents
+
+- [About VyaparBuddy](#-about-vyaparbuddy)
+- [The Problem](#-the-problem)
+- [The Solution](#-the-solution)
 - [Key Features](#-key-features)
-- [Tech Stack](#-tech-stack)
-- [Screenshots](#-screenshots)
-- [Feature Comparison](#-feature-comparison)
-- [Architecture](#-architecture)
-- [Installation & Setup](#-installation--setup)
-  - [Option A: Docker Compose](#option-a-docker-compose-recommended)
-  - [Option B: Local Development](#option-b-local-development)
-- [Environment Configuration](#-environment-configuration)
+- [AI Assistant](#-ai-assistant)
+- [Tech Stack](#️-tech-stack)
+- [System Architecture](#️-system-architecture)
+- [Production Deployment](#-production-deployment)
 - [Project Structure](#-project-structure)
-- [Core Design Patterns](#-core-design-patterns)
-- [Feature Deep-Dive](#-feature-deep-dive)
-- [API Documentation](#-api-documentation)
-- [Development Guide](#-development-guide)
-- [Database Schema](#-database-schema-quick-reference)
-- [Troubleshooting & FAQs](#-troubleshooting--faqs)
-- [Deployment Guide](#-deployment-guide)
-- [Performance & Scalability](#-performance--scalability)
+- [Local Installation](#-local-installation)
+- [Environment Variables](#-environment-variables)
+- [Database Architecture](#️-database-architecture)
+- [Authentication](#-authentication)
+- [API Overview](#-api-overview)
+- [Background Processing](#-background-processing)
+- [Security](#-security)
+- [Development](#-development)
+- [Troubleshooting](#-troubleshooting)
+- [Roadmap](#️-roadmap)
 - [Contributing](#-contributing)
-- [Roadmap](#-roadmap)
-- [License](#-license--attribution)
-- [Support & Community](#-support--community)
-
-*⏱ Estimated reading time: ~18 minutes*
+- [License](#-license)
 
 ---
 
-## 🎯 Overview
+# 🎯 About VyaparBuddy
 
-**VyaparBuddy** is a modern AI-powered business intelligence, bookkeeping, and inventory management platform engineered specifically for Indian SMEs (MSMEs/Vyaparis).
+**VyaparBuddy** is an AI-powered business intelligence platform designed for Indian small and medium-sized businesses.
 
-Running a small business in India means juggling paper khatas, WhatsApp reminders for pending payments, manual GST calculations, and spreadsheets that never quite match up. VyaparBuddy replaces that chaos with a single, unified dashboard that speaks your language — literally, with native English, Hindi (हिंदी), and Gujarati (ગુજરાતી) support.
+Small businesses often manage their operations using:
 
-Whether you run a kirana store, a cloth shop, or a wholesale supply business, VyaparBuddy gives you a **today-first view** of your sales, dues, and stock — powered by an AI assistant that answers questions like *"कितनी शर्ट बची है?"* in plain conversation.
+- 📒 Physical khatas
+- 📊 Spreadsheets
+- 📱 WhatsApp reminders
+- 🧾 Manual reports
+- 📦 Manual stock tracking
+- 🧮 Repetitive calculations
 
-> 💡 **Example use case:** A cloth retailer sets a reorder threshold of 50 units per SKU. VyaparBuddy's AI engine monitors stock levels automatically and sends a restock alert the moment inventory dips below that line — before a customer ever has to walk away empty-handed.
+VyaparBuddy brings these operations into a single digital platform.
+
+The goal is simple:
+
+> **Give business owners a clear picture of their business without requiring them to be accounting or technology experts.**
 
 ---
 
-## ✨ Key Features
+# ❗ The Problem
 
-| Feature | Description |
+A typical small business owner may need to manually track:
+
+```text
+Sales
+  ↓
+Customer dues
+  ↓
+Supplier payments
+  ↓
+Inventory
+  ↓
+Expenses
+  ↓
+Profit
+  ↓
+Reports
+```
+
+This creates several problems:
+
+- Data gets scattered across multiple places.
+- Stock information becomes outdated.
+- Customer dues are difficult to track.
+- Business insights require manual calculations.
+- Reports take time to prepare.
+- Important business decisions are often based on incomplete information.
+
+---
+
+# 💡 The Solution
+
+VyaparBuddy provides a centralized business dashboard where owners can manage:
+
+```text
+┌─────────────────────────────────────┐
+│          VYAPARBUDDY                │
+├─────────────────────────────────────┤
+│ 📊 Dashboard                        │
+│ 📦 Inventory                        │
+│ 👥 Customers                        │
+│ 🏭 Suppliers                        │
+│ 💰 Transactions                     │
+│ 📒 Khata / Ledger                   │
+│ 📑 Reports                          │
+│ 🤖 AI Assistant                     │
+└─────────────────────────────────────┘
+```
+
+The platform combines business data with AI-assisted insights to make daily operations easier.
+
+---
+
+# ✨ Key Features
+
+## 📊 Today-First Dashboard
+
+Get an immediate overview of:
+
+- Today's sales
+- Collections
+- Customer dues
+- Expenses
+- Cash position
+- Business performance
+- Priority actions
+
+---
+
+## 📦 Inventory Management
+
+Manage products and stock from one place.
+
+Features include:
+
+- Product management
+- Stock quantity tracking
+- Product categorization
+- Low-stock monitoring
+- Supplier management
+- Stock-related alerts
+
+---
+
+## 📒 Digital Khata
+
+Replace manual customer ledgers with a digital system.
+
+Track:
+
+- Customer balances
+- Credit transactions
+- Payment history
+- Running balances
+- Supplier payment records
+
+---
+
+## 👥 Customer Management
+
+Maintain customer information and transaction history.
+
+```text
+Customer
+   ↓
+Transactions
+   ↓
+Payments
+   ↓
+Outstanding Balance
+```
+
+---
+
+## 🏭 Supplier Management
+
+Manage supplier information and purchase-related records.
+
+---
+
+## 💰 Transaction Management
+
+Track important business transactions such as:
+
+- Sales
+- Purchases
+- Expenses
+- Payments
+- Cash entries
+
+---
+
+## 📑 Business Reports
+
+Generate useful business reports including:
+
+- Financial summaries
+- GST-related summaries
+- Profit & loss information
+- Cash-flow insights
+- Sales analysis
+
+Supported export formats include:
+
+- PDF
+- Excel
+- CSV
+- HTML
+
+---
+
+# 🤖 AI Assistant
+
+One of VyaparBuddy's main features is its AI-powered business assistant.
+
+The assistant is designed to allow business owners to interact with their business data using natural language.
+
+### Example
+
+Instead of searching through inventory manually:
+
+> **"कितनी शर्ट बची है?"**
+
+The AI can be used to answer business-related questions based on available business information.
+
+Other examples:
+
+```text
+"Which products are running low?"
+
+"Show my recent sales."
+
+"Which customers have pending payments?"
+
+"What was my latest customer payment?"
+
+"How is my business performing?"
+```
+
+### AI Technology
+
+VyaparBuddy integrates **Google Gemini** for conversational business intelligence and AI-powered recommendations.
+
+---
+
+# 🌐 Multi-Language Support
+
+VyaparBuddy is designed with Indian users in mind.
+
+Currently supported:
+
+| Language | Support |
 |---|---|
-| 📊 **Today-First Dashboard** | Instant visibility into daily sales (आज का विक्रय), collections, pending debts (बकाया), and priority tasks |
-| 🤖 **AI-Powered Gemini Assistant** | Natural language querying for inventory lookups, sales trend analysis, and intelligent restock alerts |
-| 📒 **Unified Ledger System (Khata)** | Customer credit ledgers, supplier accounts, and daily cash management in one place |
-| 🧾 **GST & Financial Reports** | One-click GST summaries, tax snapshots, and growth analytics — downloadable as PDF/HTML/CSV |
-| 📦 **Inventory Management** | Real-time stock tracking, product categorization, and supplier order management |
-| 🌐 **Multi-Language Support** | Native support for English, Hindi (हिंदी), and Gujarati (ગુજરાતી) |
-| 📥 **Import Hub** | Bulk CSV/Excel import for legacy data migration with validation and error handling |
-| 🔒 **Multi-Tenant Architecture** | Secure data isolation per business using PostgreSQL Row-Level Security (RLS) policies |
-| ⚙️ **Async Task Processing** | Celery + Redis for background reporting, email alerts, and AI processing without blocking the UI |
+| 🇬🇧 English | ✅ |
+| 🇮🇳 Hindi | ✅ |
+| 🇮🇳 Gujarati | ✅ |
+
+The goal is to make business technology accessible to users who may be more comfortable communicating in their native language.
 
 ---
 
-## 🛠 Tech Stack
+# 🛠️ Tech Stack
 
-### Frontend Architecture
-- **React 19** — Hooks-based components with lazy code splitting
-- **Vite** — Rapid development server and optimized production builds
-- **Vanilla CSS + Design Tokens** — Glassmorphism and aurora-gradient visual language
-- **Recharts** — Responsive, interactive data visualizations
-- **Lucide React** — Comprehensive icon library
-- **i18next** — Robust internationalization (EN / HI / GU)
-- **React Hook Form + Zod** — Type-safe, performant form validation
-- **Axios** — HTTP client with JWT token interceptors and refresh logic
+## Frontend
 
-### Backend Architecture
-- **Django 6.0** with **Django REST Framework (DRF)**
-- **SimpleJWT** — Stateless JWT authentication
-- **PostgreSQL** — Multi-tenant data isolation via advanced RLS policies
-- **Celery** — Asynchronous task queue
-- **Redis** — Caching layer and Celery message broker
-- **Google GenAI SDK (Gemini API)** — Conversational AI and business intelligence features
-- **SMTP Integration** — Transactional email and alerting
-- **DRF-YASG** — Auto-generated Swagger/OpenAPI documentation
+| Technology | Purpose |
+|---|---|
+| React 19 | UI |
+| Vite | Frontend tooling |
+| Tailwind / CSS | Styling |
+| Recharts | Data visualization |
+| Axios | API communication |
+| React Hook Form | Form management |
+| Zod | Validation |
+| i18next | Internationalization |
+| Lucide React | Icons |
 
 ---
 
-## 🖼 Screenshots
+## Backend
 
-> _Screenshots go here once available. Suggested captures:_
-- `docs/screenshots/dashboard.png` — Today-first operations dashboard
-- `docs/screenshots/khata.png` — Customer ledger / Khata view
-- `docs/screenshots/ai-assistant.png` — Gemini AI chat panel
-- `docs/screenshots/reports.png` — GST report generation flow
-
-*(Add real screenshots to `docs/screenshots/` and reference them here with descriptive alt text, e.g. `![VyaparBuddy Dashboard showing today's sales and dues](docs/screenshots/dashboard.png)`)*
-
----
-
-## 📊 Feature Comparison
-
-| Capability | VyaparBuddy | Excel/Spreadsheets | GST Portal |
-|---|:---:|:---:|:---:|
-| Real-time inventory tracking | ✅ | ⚠️ Manual | ❌ |
-| Multi-language interface | ✅ | ❌ | ⚠️ Limited |
-| AI-powered insights | ✅ | ❌ | ❌ |
-| Automated GST summaries | ✅ | ❌ | ✅ |
-| Customer credit ledger (Khata) | ✅ | ⚠️ Manual | ❌ |
-| Multi-device sync | ✅ | ⚠️ Manual (cloud only) | ✅ |
-| Automated restock alerts | ✅ | ❌ | ❌ |
-| No accounting expertise required | ✅ | ❌ | ❌ |
+| Technology | Purpose |
+|---|---|
+| Django 6.0 | Backend framework |
+| Django REST Framework | REST APIs |
+| SimpleJWT | Authentication |
+| PostgreSQL | Primary database |
+| Celery | Background processing |
+| Redis | Message broker / caching |
+| Google Gemini API | AI functionality |
+| SMTP | Email functionality |
+| DRF-YASG | API documentation |
 
 ---
 
-## 🏗 Architecture
+## Infrastructure
 
+| Technology | Role |
+|---|---|
+| Vercel | Frontend deployment |
+| Render | Backend deployment |
+| Neon | PostgreSQL hosting |
+| Upstash | Redis hosting |
+| Docker | Containerization |
+| GitHub | Source control |
+
+---
+
+# 🏗️ System Architecture
+
+## Production Architecture
+
+```text
+                       INTERNET
+                           │
+                           ▼
+              ┌─────────────────────────┐
+              │        Vercel           │
+              │     React + Vite        │
+              │       Frontend          │
+              └────────────┬────────────┘
+                           │
+                           │ HTTPS
+                           │
+                           ▼
+              ┌─────────────────────────┐
+              │        Render           │
+              │ Django + DRF Backend    │
+              │       REST API          │
+              └───────┬─────────┬───────┘
+                      │         │
+             ┌────────▼───┐ ┌───▼──────────┐
+             │    Neon    │ │   Upstash    │
+             │ PostgreSQL │ │    Redis     │
+             └────────────┘ └──────┬───────┘
+                                   │
+                                   ▼
+                             Celery Tasks
+                                   │
+                                   ▼
+                         Background Processing
+
+
+                      ┌─────────────────┐
+                      │ Google Gemini   │
+                      │      API        │
+                      └────────┬────────┘
+                               │
+                               ▼
+                         AI Engine
 ```
-                    ┌─────────────────────────┐
-                    │      React 19 SPA        │
-                    │   (Vite • i18next • RHF)  │
-                    └────────────┬──────────────┘
-                                 │ JWT / HTTPS
-                    ┌────────────▼──────────────┐
-                    │   Django REST Framework    │
-                    │  (Auth • DRF • DRF-YASG)   │
-                    └───┬─────────────┬──────────┘
-                        │             │
-           ┌────────────▼──┐   ┌──────▼───────────┐
-           │  PostgreSQL     │   │   Celery + Redis  │
-           │  (RLS Tenancy)  │   │ (Async Tasks/Cache)│
-           └─────────────────┘   └──────┬─────────────┘
-                                          │
-                                 ┌────────▼─────────┐
-                                 │  Google Gemini API │
-                                 │  (AI Engine)        │
-                                 └─────────────────────┘
+
+---
+
+# 🔐 Authentication Flow
+
+VyaparBuddy uses JWT-based authentication.
+
+```text
+User
+ │
+ ▼
+Login
+ │
+ ▼
+Django REST API
+ │
+ ├── Access Token
+ │
+ └── Refresh Token
+       │
+       ▼
+Authenticated API Requests
+```
+
+Access tokens are used for API authentication while refresh tokens are used to obtain new access tokens.
+
+---
+
+# 🏢 Multi-Tenant Architecture
+
+VyaparBuddy is designed to keep business data isolated between businesses.
+
+The backend uses:
+
+- Business profiles
+- Tenant-scoped models
+- PostgreSQL Row-Level Security (RLS)
+- Business-aware middleware
+
+Conceptually:
+
+```text
+Business A
+ ├── Customers
+ ├── Products
+ ├── Suppliers
+ └── Transactions
+
+Business B
+ ├── Customers
+ ├── Products
+ ├── Suppliers
+ └── Transactions
+```
+
+Business A should never be able to access Business B's records.
+
+---
+
+# 🗄️ Database Architecture
+
+The primary database is PostgreSQL.
+
+Core entities include:
+
+```text
+User
+ │
+ └── BusinessProfile
+       │
+       ├── Customers
+       ├── Products
+       ├── Suppliers
+       ├── Invoices
+       ├── Bills
+       ├── Expenses
+       └── DailyCashEntry
+```
+
+Supporting entities include:
+
+- Audit logs
+- Idempotency records
+- Report files
+
+Production PostgreSQL is hosted using **Neon**.
+
+---
+
+# ⚡ Background Processing
+
+Time-consuming operations can be handled asynchronously using:
+
+```text
+Django
+   │
+   ▼
+Celery
+   │
+   ▼
+Redis
+   │
+   ▼
+Background Worker
+```
+
+This architecture can be used for:
+
+- Report generation
+- Email notifications
+- AI processing
+- Scheduled tasks
+
+---
+
+# 🚀 Production Deployment
+
+VyaparBuddy is currently deployed using a split-cloud architecture.
+
+### Frontend
+
+```text
+GitHub
+   ↓
+Vercel
+   ↓
+React Production Build
+```
+
+Frontend:
+
+```text
+https://vyapar-buddy.vercel.app
+```
+
+### Backend
+
+```text
+GitHub
+   ↓
+Render
+   ↓
+Docker
+   ↓
+Django + Gunicorn
+```
+
+Backend:
+
+```text
+https://vyaparbuddybackend.onrender.com
+```
+
+### Database
+
+```text
+Render Backend
+      ↓
+Neon PostgreSQL
+```
+
+### Redis
+
+```text
+Render Backend
+      ↓
+Upstash Redis
 ```
 
 ---
 
-## 🚀 Installation & Setup
+# 🔗 Frontend → Backend Connection
 
-### Option A: Docker Compose (Recommended)
+The frontend uses the Vite environment variable:
 
-Get up and running in under 5 minutes with a single command.
+```env
+VITE_API_BASE_URL=https://vyaparbuddybackend.onrender.com/api
+```
 
-**Prerequisites:** Docker & Docker Compose installed.
+The frontend API configuration supports environment-specific URLs.
+
+For local development:
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+```
+
+For production:
+
+```env
+VITE_API_BASE_URL=https://vyaparbuddybackend.onrender.com/api
+```
+
+---
+
+# 🌍 CORS Configuration
+
+The backend must allow the deployed frontend origin.
+
+Production configuration:
+
+```env
+CORS_ALLOWED_ORIGINS=https://vyapar-buddy.vercel.app
+```
+
+Notice that `/api` is **not** included in the CORS origin.
+
+---
+
+# 🐳 Local Development with Docker
+
+Docker Compose is the recommended way to run the complete application locally.
+
+## Prerequisites
+
+Install:
+
+- Docker Desktop
+- Git
+
+---
+
+## Clone Repository
 
 ```bash
 git clone https://github.com/ErSaloniAi/VyaparBuddy.git
 cd VyaparBuddy
-cp .env.example .env  # Configure with your API keys
-docker-compose up --build
 ```
 
-Once running:
-- **Frontend:** http://localhost
-- **API:** http://localhost/api/
-- **API Docs (Swagger):** http://localhost/api/docs/
+---
 
-**Required environment variables:** `SECRET_KEY`, `POSTGRES_PASSWORD`, `GEMINI_API_KEY`, and SMTP/email credentials (see [Environment Configuration](#-environment-configuration)).
+## Configure Environment
 
-### Option B: Local Development
+Create your environment file from the example:
 
-#### 1. Backend Setup
+```bash
+cp .env.example .env
+```
+
+On Windows, you can create/copy the file manually if `cp` is unavailable.
+
+Configure the required variables before starting the application.
+
+---
+
+## Start the Application
+
+```bash
+docker compose up --build
+```
+
+Run in detached mode:
+
+```bash
+docker compose up --build -d
+```
+
+---
+
+## Stop the Application
+
+```bash
+docker compose down
+```
+
+---
+
+## View Logs
+
+```bash
+docker compose logs
+```
+
+Backend logs:
+
+```bash
+docker compose logs vyaparbuddy-backend
+```
+
+Frontend logs:
+
+```bash
+docker compose logs vyaparbuddy-frontend
+```
+
+---
+
+# 🔧 Django Commands with Docker
+
+Create migrations:
+
+```bash
+docker compose exec vyaparbuddy-backend python manage.py makemigrations
+```
+
+Apply migrations:
+
+```bash
+docker compose exec vyaparbuddy-backend python manage.py migrate
+```
+
+Check Django:
+
+```bash
+docker compose exec vyaparbuddy-backend python manage.py check
+```
+
+Create superuser:
+
+```bash
+docker compose exec vyaparbuddy-backend python manage.py createsuperuser
+```
+
+View migrations:
+
+```bash
+docker compose exec vyaparbuddy-backend python manage.py showmigrations
+```
+
+---
+
+# 💻 Local Development Without Docker
+
+## Backend
+
 ```bash
 cd backend
+
 python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
+```
+
+### Windows
+
+```bash
+venv\Scripts\activate
+```
+
+### macOS / Linux
+
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
-cp .env.example .env       # Configure environment variables
+```
+
+Run migrations:
+
+```bash
 python manage.py migrate
-python manage.py createsuperuser
+```
+
+Start Django:
+
+```bash
 python manage.py runserver
 ```
 
-#### 2. Frontend Setup
+---
+
+## Frontend
+
 ```bash
 cd frontend
 npm install
-cp .env.example .env       # Set VITE_API_BASE_URL
 npm run dev
 ```
 
-#### 3. Redis Setup (required for Celery)
+Build production frontend:
+
 ```bash
-# macOS
-brew install redis && redis-server
-
-# Ubuntu/Debian
-sudo apt install redis-server && redis-server
+npm run build
 ```
-
-#### 4. Celery Worker & Beat Scheduler
-```bash
-# In separate terminals, from /backend
-celery -A config worker --loglevel=info
-celery -A config beat --loglevel=info
-```
-
-#### 5. Testing Endpoints
-```bash
-# Login example
-curl -X POST http://localhost:8000/api/auth/login/ \
-  -H "Content-Type: application/json" \
-  -d '{"username": "demo", "password": "demo1234"}'
-
-# Authenticated request
-curl -X GET http://localhost:8000/api/dashboard/today/ \
-  -H "Authorization: Bearer <access_token>"
-```
-
-Or import the Postman collection at `docs/postman/VyaparBuddy.postman_collection.json` (if available).
 
 ---
 
-## ⚙️ Environment Configuration
+# ⚙️ Environment Variables
 
-**Backend (`backend/.env`):**
+## Backend
+
+Example:
+
 ```env
-SECRET_KEY=your-django-secret-key
-DEBUG=False
-ALLOWED_HOSTS=localhost,127.0.0.1
+DJANGO_DEBUG=False
+DJANGO_SECRET_KEY=your-secret-key
 
-# Database
-POSTGRES_DB=vyaparbuddy
-POSTGRES_USER=vyaparbuddy_user
-POSTGRES_PASSWORD=your-secure-password
-POSTGRES_HOST=db
-POSTGRES_PORT=5432
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
 
-# AI
+DB_ENGINE=django.db.backends.postgresql
+DB_NAME=your-database-name
+DB_USER=your-database-user
+DB_PASSWORD=your-database-password
+DB_HOST=your-database-host
+DB_PORT=5432
+
+REDIS_URL=your-redis-url
+
 GEMINI_API_KEY=your-gemini-api-key
-AI_MODEL=gemini-2.0-flash
+GEMINI_MODEL=gemini-2.0-flash
 
-# Redis / Celery
-REDIS_URL=redis://redis:6379/0
+CORS_ALLOWED_ORIGINS=http://localhost:5173
 
-# CORS
-CORS_ALLOWED_ORIGINS=http://localhost,http://localhost:5173
-
-# Email
-EMAIL_HOST=smtp.example.com
-EMAIL_PORT=587
-EMAIL_HOST_USER=your-email@example.com
-EMAIL_HOST_PASSWORD=your-email-password
-
-# JWT
-ACCESS_TOKEN_LIFETIME_MINUTES=60
+ACCESS_TOKEN_LIFETIME_MIN=60
 REFRESH_TOKEN_LIFETIME_DAYS=7
+
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=your-email
+EMAIL_HOST_PASSWORD=your-app-password
+DEFAULT_FROM_EMAIL=your-email
 ```
 
-**Frontend (`frontend/.env`):**
+## Frontend
+
 ```env
-VITE_API_BASE_URL=http://localhost/api
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
 ```
 
-> ⚠️ Never commit `.env` files. Use `.env.example` as a template and manage real secrets via your deployment platform's secret store.
+For production:
+
+```env
+VITE_API_BASE_URL=https://vyaparbuddybackend.onrender.com/api
+```
+
+> ⚠️ **Never commit `.env` files or API keys to GitHub.**
 
 ---
 
-## 📁 Project Structure
+# 📁 Project Structure
 
-```
+```text
 VyaparBuddy/
-├── backend/                  # Django REST API
-│   ├── config/                # Django settings, URLs, Celery config
-│   ├── users/                 # Authentication, BusinessProfile, multi-tenancy RLS
-│   ├── products/               # Inventory, stock levels, categories
-│   ├── customers/               # Customer directory, credit limits
-│   ├── suppliers/                # Vendor management, purchase orders
-│   ├── transactions/              # Sales invoices, purchase bills, expenses
-│   ├── dashboard/                  # Real-time KPIs, financial health metrics
-│   ├── reports/                     # GST reports, PDF/Excel export, email automation
-│   └── ai_engine/                    # Gemini integration, chat, recommendations
-├── frontend/                  # React 19 Vite SPA
+│
+├── backend/
+│   ├── config/
+│   │   ├── settings.py
+│   │   ├── urls.py
+│   │   └── celery.py
+│   │
+│   ├── users/
+│   ├── business/
+│   ├── products/
+│   ├── customers/
+│   ├── suppliers/
+│   ├── transactions/
+│   ├── dashboard/
+│   ├── reports/
+│   ├── ai_engine/
+│   └── Dockerfile
+│
+├── frontend/
 │   ├── src/
-│   │   ├── api/                 # HTTP services, Auth, API clients
-│   │   ├── components/           # Reusable UI components + layouts
-│   │   ├── locales/                # i18n translations (EN, HI, GU)
-│   │   ├── services/                # Business logic, data fetching
-│   │   └── context/                  # React Context for global state
-│   ├── public/                # Static assets, logos
-│   └── Dockerfile             # Multi-stage production build
-├── docs/                      # Architecture, API specs, database design
-├── docker-compose.yml         # Complete stack orchestration
-├── .env.example                # Template environment variables
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── locales/
+│   │   └── services/
+│   │
+│   ├── public/
+│   ├── Dockerfile
+│   └── package.json
+│
+├── docs/
+│   ├── API_Documentation.md
+│   └── Database_Design.md
+│
+├── docker-compose.yml
+├── .env.example
+├── .gitignore
 └── README.md
 ```
 
 ---
 
-## 🧩 Core Design Patterns
+# 📚 API Overview
 
-- **Multi-Tenancy** — All tenant-scoped models inherit from a shared `TenantScopedModel` base, with `BusinessProfile` acting as the isolation boundary. PostgreSQL Row-Level Security (RLS) policies enforce that a business can only ever see its own rows, even if application-layer filtering is bypassed.
-- **Idempotency** — Mutating endpoints (invoice creation, payments) accept an idempotency key, tracked via `IdempotencyRecord`, to safely handle retried requests from flaky mobile connections.
-- **Transaction Safety** — Critical write paths use deadlock-retry decorators and consistent lock ordering to keep concurrent ledger updates consistent.
-- **Async Processing** — Report generation, email dispatch, and AI calls are offloaded to Celery tasks so the UI never blocks on slow I/O.
-- **AI Integration** — The `ai_engine` app wraps Gemini chat sessions, business recommendation generation, and includes cost-control mechanisms (token budgets, request throttling) to keep API usage predictable.
-- **Error Handling** — A custom DRF exception handler normalizes error responses and provides graceful fallbacks when external services (Gemini, SMTP) are unavailable.
+Main API areas include:
 
----
-
-## 🔍 Feature Deep-Dive
-
-### Dashboard & Daily Operations
-- "Today" view with a quick cash-entry form
-- Real-time transaction tracking as sales happen
-- Pending debt aggregation across all customers
-- One-tap quick-action buttons for common tasks
-
-### Ledger System (Khata)
-- Customer credit tracking with running balance
-- Supplier payment history
-- Aging reports at 30/60/90-day intervals
-
-### AI Assistant
-- Natural language queries, e.g. *"कितनी शर्ट बची है?"* or *"Latest customer payment?"*
-- Proactive business recommendations
-- Inventory reorder alerts based on configurable thresholds
-- Cost optimization tips derived from sales patterns
-
-### Reporting
-- GST reconciliation (GSTR-1, GSTR-2)
-- Monthly/quarterly financial summaries
-- Profit & loss statements
-- Cash flow projections
-- Export formats: PDF, Excel, CSV, HTML
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/api/auth/login/` | POST | User login |
+| `/api/auth/refresh/` | POST | Refresh JWT |
+| `/api/dashboard/today/` | GET | Dashboard data |
+| `/api/products/` | GET/POST | Product management |
+| `/api/customers/` | GET/POST | Customer management |
+| `/api/suppliers/` | GET/POST | Supplier management |
+| `/api/reports/` | GET | Business reports |
+| `/api/ai/chat/` | POST | AI assistant |
 
 ---
 
-## 📚 API Documentation
+# 📖 API Documentation
 
-Full interactive API reference is available via Swagger/OpenAPI at:
+During local development, API documentation is available through Swagger/OpenAPI.
 
+```text
+http://localhost:8000/api/docs/
 ```
+
+When running through the Docker stack:
+
+```text
 http://localhost/api/docs/
 ```
 
-**Authentication flow:**
-```bash
-# Obtain tokens
-curl -X POST http://localhost/api/auth/login/ \
-  -H "Content-Type: application/json" \
-  -d '{"username": "demo", "password": "demo1234"}'
+---
 
-# Refresh access token
-curl -X POST http://localhost/api/auth/refresh/ \
-  -H "Content-Type: application/json" \
-  -d '{"refresh": "<refresh_token>"}'
+# 🧠 Core Engineering Patterns
+
+### Multi-Tenancy
+
+Business data is isolated using tenant-aware models and PostgreSQL Row-Level Security.
+
+### JWT Authentication
+
+Stateless authentication using access and refresh tokens.
+
+### Idempotency
+
+Important mutation requests can use idempotency records to prevent duplicate operations.
+
+### Transaction Safety
+
+Critical database writes use transaction management and locking strategies.
+
+### Async Processing
+
+Celery handles operations that should not block API requests.
+
+### AI Abstraction
+
+The `ai_engine` application separates AI functionality from the rest of the business logic.
+
+### Centralized Error Handling
+
+The API uses consistent error responses for easier frontend integration.
+
+---
+
+# 🔒 Security
+
+Security considerations include:
+
+- JWT authentication
+- PostgreSQL Row-Level Security
+- Tenant isolation
+- CORS restrictions
+- Environment-based secrets
+- HTTPS in production
+- Django security configuration
+- Protected API endpoints
+- Refresh-token handling
+
+### Important
+
+Never commit:
+
+```text
+.env
+API keys
+Database passwords
+SMTP passwords
+JWT secrets
+Cloud credentials
 ```
 
-| Endpoint | Method | Description |
-|---|---|---|
-| `/api/auth/login/` | POST | Obtain JWT access/refresh tokens |
-| `/api/auth/refresh/` | POST | Refresh an expired access token |
-| `/api/dashboard/today/` | GET | Today's sales, dues, and priority tasks |
-| `/api/products/` | GET/POST | List or create inventory items |
-| `/api/customers/{id}/ledger/` | GET | Customer khata / running balance |
-| `/api/reports/gst/` | GET | Generate GST summary report |
-| `/api/ai/chat/` | POST | Send a query to the Gemini assistant |
-
-- **Rate limiting:** Standard DRF throttling is applied per-user and per-endpoint (see `config/settings.py`).
-- **Response format:** All responses follow a consistent `{ "success": bool, "data": ..., "error": ... }` envelope.
-
 ---
 
-## 🧑‍💻 Development Guide
+# 🧪 Testing & Development
 
-**Recommended IDEs:** VS Code (with Python, ESLint, Prettier extensions) or PyCharm Professional for backend-heavy work.
+Backend:
 
-**Backend:**
 ```bash
-python manage.py startapp <app_name>       # New Django app
-python manage.py makemigrations             # After model changes
-python manage.py migrate
-pytest                                        # Run test suite
-black . && isort .                            # Format code
-flake8                                          # Lint
+pytest
 ```
 
-**Frontend:**
+Frontend:
+
 ```bash
-npm run dev          # Dev server
-npm run build         # Production build
-npm run lint            # ESLint
-npm run test              # Test suite
+npm run lint
+npm run test
 ```
 
-**Git Workflow:**
-- Branch naming: `feature/<short-description>`, `fix/<short-description>`, `chore/<short-description>`
-- Commit messages: Conventional Commits style, e.g. `feat(dashboard): add today cash-entry widget`
-- Open a PR against `main`, ensure CI passes, and request at least one review before merging
+Production build:
+
+```bash
+npm run build
+```
+
+Django checks:
+
+```bash
+python manage.py check
+```
 
 ---
 
-## 🗄 Database Schema Quick Reference
+# 🩹 Troubleshooting
 
-**Core tables:** `User`, `BusinessProfile`, `Customer`, `Product`, `Supplier`
+## CORS Error
 
-**Transaction tables:** `Invoice`, `Bill`, `Expense`, `DailyCashEntry`
+If the browser shows a CORS error, check:
 
-**Supporting tables:** Audit logs, `IdempotencyRecord`, `ReportFile`
+```env
+CORS_ALLOWED_ORIGINS=https://your-frontend-domain
+```
 
-📄 See [`docs/Database_Design.md`](docs/Database_Design.md) for the full entity-relationship diagram and column-level documentation.
-
----
-
-## 🩹 Troubleshooting & FAQs
-
-<details>
-<summary><strong>Docker container won't start</strong></summary>
-
-Check that the Docker daemon is running and you have sufficient free disk space. Run `docker-compose logs` to inspect the failing service.
-</details>
-
-<details>
-<summary><strong>CORS errors in the browser console</strong></summary>
-
-Add your frontend origin to `CORS_ALLOWED_ORIGINS` in the backend `.env` file and restart the backend service.
-</details>
-
-<details>
-<summary><strong>Celery tasks not running</strong></summary>
-
-Verify Redis is reachable at the configured `REDIS_URL` and check worker logs with `celery -A config worker --loglevel=debug`.
-</details>
-
-<details>
-<summary><strong>Gemini API errors</strong></summary>
-
-Confirm `GEMINI_API_KEY` is valid, check your API quota in Google AI Studio, and ensure the configured `AI_MODEL` name is currently available.
-</details>
-
-<details>
-<summary><strong>Authentication failures</strong></summary>
-
-Check JWT access token expiry and confirm the refresh token hasn't expired or been revoked.
-</details>
-
-<details>
-<summary><strong>Database migration issues</strong></summary>
-
-Run `python manage.py migrate --run-syncdb` for a clean setup, and verify RLS policies were applied via the migration in `users/migrations/`.
-</details>
-
-<details>
-<summary><strong>Image upload fails</strong></summary>
-
-Verify the media directory has write permissions and there's sufficient storage space on the volume.
-</details>
+Then restart/redeploy the backend.
 
 ---
 
-## 🚢 Deployment Guide
+## Database Connection Error
 
-**Production checklist:**
-- [ ] Build and deploy via `docker-compose -f docker-compose.prod.yml up --build -d`
-- [ ] Store secrets in a secrets manager (AWS Secrets Manager, Vault, etc.) — **never** in a committed `.env`
-- [ ] Configure PostgreSQL automated backups and test restore procedures regularly
-- [ ] Enable Redis persistence (AOF or RDB snapshots) for durability
-- [ ] Terminate TLS with Nginx and enforce HTTPS redirects
-- [ ] Set up centralized logging and uptime monitoring (e.g. Sentry, Grafana)
-- [ ] Tune PostgreSQL query performance with appropriate indexes and connection pooling
+Check:
 
----
+```text
+DB_NAME
+DB_USER
+DB_PASSWORD
+DB_HOST
+DB_PORT
+```
 
-## ⚡ Performance & Scalability
-
-- Designed to comfortably handle **1,000+ daily transactions** per tenant without degradation
-- **Caching strategy:** Redis caches dashboard aggregates with short TTLs to balance freshness and load
-- **Database optimization:** Indexed foreign keys, composite indexes on frequently filtered columns, and RLS policies scoped for minimal overhead
-- **Frontend optimization:** Route-based code splitting and lazy loading keep initial bundle size small
-- **Load testing:** Recommended tools include `locust` or `k6` against a staging environment before major releases
+For production PostgreSQL, ensure the database connection uses SSL.
 
 ---
 
-## 🤝 Contributing
+## Redis Connection Error
 
-We welcome contributions from developers of all experience levels!
+Check:
 
-1. Fork the repository and create a branch: `feature/<short-description>`
-2. Set up your local development environment (see [Development Guide](#-development-guide))
-3. Follow existing code style — `black`/`isort` for Python, `eslint`/`prettier` for JS
-4. Ensure `pytest` and `npm run test` pass before opening a PR
-5. Update relevant documentation for any new feature
-6. Use Conventional Commits for commit messages
-7. Submit a PR with a clear description; at least one maintainer review is required before merge
+```env
+REDIS_URL=your-redis-url
+```
+
+Make sure the Redis service is available.
 
 ---
 
-## 🗺 Roadmap
+## JWT Authentication Error
 
-- [ ] Mobile app (React Native)
-- [ ] Additional language support (Tamil, Marathi, Punjabi)
+Check:
+
+- Access token expiry
+- Refresh token expiry
+- Token storage
+- Backend JWT configuration
+
+---
+
+## Gemini API Error
+
+Check:
+
+```text
+GEMINI_API_KEY
+GEMINI_MODEL
+```
+
+Also verify that the selected Gemini model is available for your API account.
+
+---
+
+# 📈 Performance & Scalability
+
+The application is structured to scale through:
+
+- Database indexing
+- PostgreSQL
+- Redis caching
+- Celery background workers
+- API pagination
+- Frontend code splitting
+- Lazy loading
+- Asynchronous processing
+
+The architecture separates:
+
+```text
+Frontend
+Backend
+Database
+Cache
+Background Workers
+AI Services
+```
+
+This makes individual components easier to scale independently.
+
+---
+
+# 🗺️ Roadmap
+
+## Completed / Current
+
+- [x] React frontend
+- [x] Django REST backend
+- [x] PostgreSQL database
+- [x] JWT authentication
+- [x] Customer management
+- [x] Supplier management
+- [x] Product management
+- [x] Transaction management
+- [x] Dashboard
+- [x] Reports
+- [x] Multi-language UI
+- [x] Gemini AI integration
+- [x] Dockerized application
+- [x] Vercel frontend deployment
+- [x] Render backend deployment
+- [x] Neon PostgreSQL production setup
+- [x] Upstash Redis production setup
+
+## Planned
+
+- [ ] Mobile application
+- [ ] More Indian languages
 - [ ] Advanced predictive analytics
-- [ ] Integration with GST portal APIs
-- [ ] Offline-first PWA capabilities
-- [ ] Role-based access control (RBAC)
+- [ ] GST portal integrations
+- [ ] Offline-first PWA
+- [ ] Role-based access control
 - [ ] Custom report builder
-- [ ] API webhooks for third-party integrations
+- [ ] Third-party webhooks
+- [ ] Advanced business forecasting
 
 ---
 
-## 📄 License & Attribution
+# 🤝 Contributing
 
-This project is licensed under the **MIT License** — see the [`LICENSE`](LICENSE) file for details.
+Contributions are welcome.
 
-**Acknowledgments:**
-- Google Gemini API for AI capabilities
-- The Django and React open-source communities
-- All contributors who have helped shape VyaparBuddy
+### 1. Fork the repository
+
+```bash
+git clone https://github.com/ErSaloniAi/VyaparBuddy.git
+```
+
+### 2. Create a feature branch
+
+```bash
+git checkout -b feature/your-feature
+```
+
+### 3. Make your changes
+
+### 4. Test the application
+
+```bash
+pytest
+npm run build
+```
+
+### 5. Commit
+
+```bash
+git add .
+git commit -m "feat: add your feature"
+```
+
+### 6. Push
+
+```bash
+git push origin feature/your-feature
+```
+
+### 7. Open a Pull Request
 
 ---
 
-## 💬 Support & Community
+# 📜 License
 
-- 🐛 **Bug reports:** [GitHub Issues](https://github.com/ErSaloniAi/VyaparBuddy/issues)
-- 💡 **Feature requests:** [GitHub Discussions](https://github.com/ErSaloniAi/VyaparBuddy/discussions)
-- 📧 **Business inquiries:** contact via the repository's listed email
-- 📘 **Docs:** [`/docs`](docs/) folder for architecture and database design references
+This project is licensed under the **MIT License**.
+
+See:
+
+```text
+LICENSE
+```
+
+---
+
+# 👩‍💻 Developer
+
+### Saloni Gorsiya
+
+Computer Engineering Student & Full-Stack Developer
+
+Interested in:
+
+- Full-Stack Development
+- Backend Engineering
+- AI Applications
+- Data & Business Intelligence
+- Cloud & DevOps
+- Web3 / Blockchain
+
+---
+
+# ⭐ Support the Project
+
+If you find VyaparBuddy interesting:
+
+⭐ Star the repository  
+🍴 Fork the project  
+🐛 Report bugs  
+💡 Suggest features  
+🤝 Contribute
 
 ---
 
 <div align="center">
 
-**Made with ❤️ for Indian SMEs**
+## 🏪 VyaparBuddy
 
-[Documentation](docs/) · [API Reference](http://localhost/api/docs/) · [GitHub](https://github.com/ErSaloniAi/VyaparBuddy)
+**Business intelligence made simpler for Indian Vyaparis.**
 
-*Last updated: August 2026*
+Built with ❤️ using
+
+**React • Django • PostgreSQL • Redis • Gemini • Docker**
+
+<br>
+
+<a href="https://github.com/ErSaloniAi/VyaparBuddy">
+GitHub Repository
+</a>
+
+<br><br>
+
+*Last updated: September 2026*
 
 </div>
